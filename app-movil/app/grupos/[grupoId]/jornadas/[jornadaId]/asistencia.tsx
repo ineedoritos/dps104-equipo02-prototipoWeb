@@ -392,20 +392,25 @@ export default function AsistenciaManualScreen() {
                       <Text style={styles.correoParticipante}>{integrante.usuario.correo}</Text>
                     </View>
 
-                    <View style={styles.grupoBotonesEstado}>
+                    <View
+                      accessibilityLabel={`Asistencia de ${integrante.usuario.nombre}`}
+                      accessibilityRole="radiogroup"
+                      style={styles.grupoBotonesEstado}
+                    >
                       {(
                         [
-                          { codigo: 'P', estado: 'presente' as const },
-                          { codigo: 'A', estado: 'ausente' as const },
-                          { codigo: 'J', estado: 'justificada' as const },
+                          { codigo: 'P', nombre: 'Presente', estado: 'presente' as const },
+                          { codigo: 'A', nombre: 'Ausente', estado: 'ausente' as const },
+                          { codigo: 'J', nombre: 'Justificada', estado: 'justificada' as const },
                         ] as const
                       ).map((item) => {
                         const activo = borrador.estado === item.estado;
                         return (
                           <Pressable
                             key={item.codigo}
-                            accessibilityLabel={`${item.codigo} para ${integrante.usuario.nombre}`}
-                            accessibilityRole="button"
+                            accessibilityLabel={`${item.nombre} para ${integrante.usuario.nombre}`}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: activo }}
                             hitSlop={4}
                             onPress={() => seleccionarEstado(integrante.usuario_id, item.estado)}
                             style={[
@@ -463,6 +468,7 @@ export default function AsistenciaManualScreen() {
                         {borrador.resumenHoras ?? 'Sin horas registradas'}
                       </Text>
                       <Pressable
+                        accessibilityLabel={`Registrar o ajustar horas de ${integrante.usuario.nombre}`}
                         accessibilityRole="button"
                         onPress={() => irAAjustarHoras(integrante.usuario_id)}
                         style={styles.enlaceHoras}

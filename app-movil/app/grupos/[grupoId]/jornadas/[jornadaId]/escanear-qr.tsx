@@ -302,18 +302,21 @@ export default function EscanearQRScreen() {
               {__DEV__ ? (
                 <View style={styles.barraPruebas}>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => setEstadoCamara('sin_permiso')}
                     style={styles.chipPrueba}
                   >
                     <Text style={styles.textoChipPrueba}>Simular sin permiso</Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => procesarLectura('EXPIRADO')}
                     style={styles.chipPrueba}
                   >
                     <Text style={styles.textoChipPrueba}>Simular código vencido</Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => procesarLectura('REVOCADO')}
                     style={styles.chipPrueba}
                   >
