@@ -1,7 +1,7 @@
 import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import type { BottomSheetMethods } from '@expo/ui/community/bottom-sheet';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icono } from '@/components/ui/Icono';
 import type { NombreIcono } from '@/components/ui/Icono';
@@ -21,6 +21,8 @@ export interface HojaAccionesProps {
   onCerrar: () => void;
 }
 
+const ANCHO_MAXIMO_SHEET_ANDROID = 640;
+
 /**
  * Hoja inferior de acciones (Sheet de Forma), sobre la hoja nativa de Expo UI.
  * La acción elegida se ejecuta cuando la hoja ya se cerró, para que no choque
@@ -29,6 +31,11 @@ export interface HojaAccionesProps {
 export function HojaAcciones({ visible, acciones, onCerrar }: HojaAccionesProps) {
   const hoja = useRef<BottomSheetMethods>(null);
   const pendiente = useRef<(() => void) | null>(null);
+  const { width } = useWindowDimensions();
+  // Material 3 limita el ModalBottomSheet a 640 dp en tablet, pero @expo/ui mide el ancho completo
+  // de la ventana; centramos el contenido a ese tope para que no se recorte a los lados.
+  const anchoContenido =
+    Platform.OS === 'android' ? Math.min(width, ANCHO_MAXIMO_SHEET_ANDROID) : undefined;
 
   useEffect(() => {
     if (visible) {
@@ -56,7 +63,12 @@ export function HojaAcciones({ visible, acciones, onCerrar }: HojaAccionesProps)
       }}
       ref={hoja}
     >
-      <BottomSheetView style={styles.contenedor}>
+      <BottomSheetView
+        style={[
+          styles.contenedor,
+          anchoContenido ? { alignSelf: 'center', width: anchoContenido } : null,
+        ]}
+      >
         {acciones.map((accion) => {
           const color = accion.peligro ? forma.roseInk : forma.ink;
           return (
