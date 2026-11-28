@@ -172,7 +172,13 @@ export default function ConfiguracionGrupoScreen() {
         </View>
 
         <View style={styles.tarjeta}>
-          <View style={styles.filaSwitch}>
+          <Pressable
+            accessibilityLabel="Control de horas"
+            accessibilityRole="switch"
+            accessibilityState={{ checked: controlHoras }}
+            onPress={() => guardarCambio({ control_horas: !controlHoras })}
+            style={styles.filaSwitch}
+          >
             <View style={styles.opcionTexto}>
               <Text style={styles.tituloBloque}>Control de horas</Text>
               <Text style={styles.descOpcion}>
@@ -185,7 +191,7 @@ export default function ConfiguracionGrupoScreen() {
               trackColor={{ false: colores.bordeFuerte, true: colores.acento }}
               value={controlHoras}
             />
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.tarjeta}>

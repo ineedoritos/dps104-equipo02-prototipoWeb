@@ -53,6 +53,8 @@ export function CampoTexto({
       <View style={[styles.campoContenedor, error ? styles.campoConError : null]}>
         <Animated.View pointerEvents="none" style={[styles.anillo, { opacity: anillo }]} />
         <TextInput
+          accessibilityHint={error ? error : undefined}
+          accessibilityLabel={etiqueta}
           {...propiedades}
           multiline={multilinea}
           onBlur={(evento) => {
@@ -71,7 +73,11 @@ export function CampoTexto({
         {accesorio}
       </View>
 
-      {error ? <Text style={styles.textoError}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.textoError}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
