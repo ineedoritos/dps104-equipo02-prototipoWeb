@@ -60,6 +60,7 @@ export default function AsistenciaManualScreen() {
     actualizar();
     return suscribirFotos(actualizar);
   }, [jornadaId]));
+  const [marcados, setMarcados] = useState<Record<string, true>>({});
   const [errorGuardar, setErrorGuardar] = useState('');
   const [avisoValidacion, setAvisoValidacion] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -68,6 +69,8 @@ export default function AsistenciaManualScreen() {
   const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
   const rol = grupoId ? obtenerMiRolEnGrupo(grupoId) : null;
   const jornada = jornadaId ? obtenerJornadaPorId(jornadaId) : undefined;
+
+  const estadoInicial = jornada?.modalidad_asistencia === 'manual' ? 'presente' : null;
 
   const sincronizarDesdeStore = useCallback(() => {
     if (!grupoId || !jornadaId) {
@@ -85,7 +88,7 @@ export default function AsistenciaManualScreen() {
         siguienteRegistros[p.usuario_id] = reg;
       }
       siguiente[p.usuario_id] = {
-        estado: reg?.estado ?? null,
+        estado: reg?.estado ?? estadoInicial,
         motivoAusencia: reg?.motivo_ausencia ?? '',
         teniaHorasRegistradas: Boolean(reg?.hora_entrada || reg?.hora_salida),
         resumenHoras: formatearResumenHoras(reg),
@@ -94,8 +97,9 @@ export default function AsistenciaManualScreen() {
 
     setParticipantes(lista);
     setBorradores(siguiente);
+    setMarcados({});
     setRegistrosMapa(siguienteRegistros);
-  }, [grupoId, jornadaId]);
+  }, [estadoInicial, grupoId, jornadaId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -110,7 +114,7 @@ export default function AsistenciaManualScreen() {
     let justificadas = 0;
 
     for (const p of participantes) {
-      const estado = borradores[p.usuario_id]?.estado;
+      const estado = borradores[p.usuario_id]?.estado ?? estadoInicial;
       if (estado === 'presente') {
         presentes += 1;
       } else if (estado === 'ausente') {
@@ -120,7 +124,7 @@ export default function AsistenciaManualScreen() {
       }
     }
     return { presentes, ausentes, justificadas };
-  }, [borradores, participantes]);
+  }, [borradores, estadoInicial, participantes]);
 
   if (!grupo || !jornada || rol !== 'responsable') {
     return (
@@ -146,14 +150,15 @@ export default function AsistenciaManualScreen() {
 
   const seleccionarEstado = (usuarioId: string, nuevoEstado: EstadoAsistencia) => {
     setErrorGuardar('');
+    setMarcados((prev) => ({ ...prev, [usuarioId]: true }));
     setBorradores((prev) => {
       const actual = prev[usuarioId] ?? {
-        estado: null,
+        estado: estadoInicial,
         motivoAusencia: '',
         teniaHorasRegistradas: false,
         resumenHoras: null,
       };
-      const estadoFinal = actual.estado === nuevoEstado ? null : nuevoEstado;
+      const estadoFinal = estadoInicial === null && actual.estado === nuevoEstado ? null : nuevoEstado;
       return {
         ...prev,
         [usuarioId]: {
@@ -181,12 +186,17 @@ export default function AsistenciaManualScreen() {
     }));
   };
 
-  const construirCambios = () =>
-    participantes.map((p) => {
+  const construirCambios = (ajustarHorasDe?: string) =>
+    participantes.filter(({ usuario_id }) =>
+      ajustarHorasDe === undefined ||
+      usuario_id === ajustarHorasDe ||
+      registrosMapa[usuario_id] ||
+      marcados[usuario_id],
+    ).map((p) => {
       const b = borradores[p.usuario_id];
       return {
         participanteId: p.usuario_id,
-        estado: b?.estado ?? null,
+        estado: b ? b.estado : estadoInicial,
         motivoAusencia: b?.motivoAusencia ?? '',
       };
     });
@@ -211,7 +221,7 @@ export default function AsistenciaManualScreen() {
   const irAAjustarHoras = (participanteId: string) => {
     setErrorGuardar('');
     try {
-      guardarAsistenciasManual(jornada.id, construirCambios());
+      guardarAsistenciasManual(jornada.id, construirCambios(participanteId));
       router.push({
         pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/ajustar-horas',
         params: {
@@ -303,7 +313,10 @@ export default function AsistenciaManualScreen() {
                 {subtituloModalidad}
               </Text>
               <Text style={styles.leyenda}>
-                P presente · A ausente · J justificada (sin marca = sin registro)
+                P presente · A ausente · J justificada
+                {estadoInicial === 'presente'
+                  ? ' · Marca las excepciones y guarda la lista.'
+                  : ' · Sin marca = sin registro.'}
               </Text>
               {jornada.requiere_validacion ? (
                 <Text style={styles.notaValidacionCabecera}>

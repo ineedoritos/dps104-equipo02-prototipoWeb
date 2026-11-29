@@ -11,7 +11,7 @@
 - Leyenda rápida: `P presente` · `A ausente` · `J justificada`.
 - Lista únicamente de integrantes activos con rol actual **`participante`** (sin responsables):
   - Nombre del participante.
-  - Botones de estado `P` | `A` | `J` (ninguno seleccionado = sin registro, no cuenta como ausente).
+  - Botones de estado `P` | `A` | `J`. En jornada manual, quienes no tienen registro empiezan con `P` en el borrador. Las marcas guardadas se conservan y los valores por defecto se registran al guardar la lista. En modo QR, quienes no tienen registro empiezan sin marca.
   - Si `J` está seleccionado: campo obligatorio **`Motivo de la ausencia`** (texto breve informativo, sin adjuntos).
   - Si `P` está seleccionado y `jornada.control_horas === true`: resumen de horas (*ej. "Entrada 8:02 · Salida 12:00"*) + acción **`Registrar / Ajustar horas ›`** → `SCREEN-10`.
   - Si `jornada.control_horas === false`: ocultar cualquier campo o enlace de horas (`HU09 CA05`).
