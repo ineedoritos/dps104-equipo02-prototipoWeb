@@ -64,9 +64,9 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 | `ref_latitud` | `double precision` | `NULL` | **Media (`HU11`).** Latitud puntual de referencia. |
 | `ref_longitud` | `double precision` | `NULL` | **Media (`HU11`).** Longitud puntual de referencia. |
 | `ref_ubicacion_en` | `timestamptz` | `NULL` | **Media (`HU11`).** |
-| `ref_precision_metros` | `integer` | `NULL CHECK (ref_precision_metros >= 0)` | **Propuesta (`HU11`, spec 06 tarea B).** Precisión en metros al fijar la referencia. |
-| `ref_origen` | `text` | `NULL CHECK (ref_origen IN ('gps','mapa'))` | **Propuesta condicionada (spec 06 tarea C).** Solo si el equipo aprueba el mapa del responsable. |
-| `ref_direccion` | `text` | `NULL` | **Propuesta condicionada (spec 06 tarea C).** Texto de la dirección elegida; no se valida. |
+| `ref_precision_metros` | `integer` | `NULL CHECK (ref_precision_metros >= 0)` | **Media (`HU11`, spec 06).** Precisión en metros de la captura GPS; `NULL` si salió de la búsqueda. |
+| `ref_origen` | `text` | `NULL CHECK (ref_origen IN ('gps','busqueda'))` | **Media (`HU11`, spec 06).** `'busqueda'` = punto aproximado del autocompletado, pendiente de confirmar con GPS. |
+| `ref_direccion` | `text` | `NULL` | **Media (`HU11`, spec 06).** Nombre y ciudad del lugar elegido; no se valida. |
 | `creado_por` | `uuid` | `NOT NULL REFERENCES public.usuarios(id)` | |
 | `creado_en` | `timestamptz` | `NOT NULL DEFAULT now()` | |
 

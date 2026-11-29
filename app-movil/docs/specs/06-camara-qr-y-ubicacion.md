@@ -1,4 +1,4 @@
-# Spec 06 · Cámara QR, ubicación y mapa (funciones nativas)
+# Spec 06 · Cámara QR, ubicación y búsqueda de lugar (funciones nativas)
 
 Implementa la función nativa de la clase (navegación + función nativa con permisos y respuesta cuando se niegan) sobre las pantallas de la T Fase 2: **14 / 14a–14d** (escáner y permiso de cámara), **07a** (ubicación de jornada) y la comprobación GPS de **HU11**.
 
@@ -6,7 +6,7 @@ Implementa la función nativa de la clase (navegación + función nativa con per
 |---|---|---|
 | [A · Cámara QR con fallback](#tarea-a) | Alta (`HU08`, `RNF04`) | Lista para implementar |
 | [B · Ubicación GPS puntual](#tarea-b) | Media (`HU11`) | Lista para implementar |
-| [C · Mapa y autocompletado para el responsable](#tarea-c) | Fuera del MVP hoy | **Bloqueada:** necesita decisión del equipo |
+| [C · Búsqueda del lugar sin mapa (responsable)](#tarea-c) | Media (`HU11`) | Lista para implementar (decisión del equipo, 2026-11-28) |
 
 ---
 
@@ -16,8 +16,8 @@ Implementa la función nativa de la clase (navegación + función nativa con per
 |---|---|---|---|
 | Leer QR | `expo-camera` (`CameraView` + `barcodeScannerSettings`), `react-native-vision-camera` | **`expo-camera` ~58** | Es del SDK, funciona en Expo Go, trae `useCameraPermissions` y lectura de QR integrada. Vision Camera exige build de desarrollo y más configuración. |
 | GPS puntual | `expo-location` | **`expo-location` ~58** | `requestForegroundPermissionsAsync` + `getCurrentPositionAsync` devuelven `coords.accuracy` en metros, que es lo que pide `HU11 CA02` (≤ 50 m). Funciona en Expo Go. |
-| Mapa (tarea C) | `react-native-maps`, `expo-maps` | **`react-native-maps`** (a confirmar en el spike) | Es la opción documentada por Expo y funciona en Expo Go. `expo-maps` exige build de desarrollo y salió como alpha (SDK 53); no se confirmó que sea estable en SDK 58. Ambas usan Google Maps en Android y piden API key en builds propios. |
-| Autocompletado (tarea C) | Google Places Autocomplete (New), Photon (OSM), Nominatim | **Photon detrás de una interfaz**; Google como reemplazo | Photon es gratis, sin key y hecho para "buscar mientras escribes", con uso razonable. **Nominatim prohíbe el autocompletado del lado del cliente** en su servidor público. Google tiene 10 000 solicitudes gratis al mes, pero exige cuenta de facturación y una key. |
+| Mapa (tarea C) | `react-native-maps`, `expo-maps` | **Descartado** | `HU11 CA04` y el alcance dejan los mapas interactivos fuera del MVP. Además, ambas librerías piden una API key de Google en builds propios. |
+| Autocompletado (tarea C) | Google Places Autocomplete (New), Photon (OSM), Nominatim | **Photon limitado a El Salvador** (aprobado), con `axios` | Photon es gratis, sin key y hecho para "buscar mientras escribes", con uso razonable. **Nominatim prohíbe el autocompletado del lado del cliente** en su servidor público. Google tiene 10 000 solicitudes gratis al mes, pero exige cuenta de facturación y una key. |
 
 Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), [expo-location](https://docs.expo.dev/versions/latest/sdk/location), [react-native-maps en Expo v58](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/), [expo-maps v58](https://docs.expo.dev/versions/v58.0.0/sdk/maps/), [anuncio de expo-maps (alpha)](https://expo.dev/blog/introducing-expo-maps-a-modern-maps-api-for-expo-developers), [política de Nominatim](https://operations.osmfoundation.org/policies/nominatim/), [Photon](https://github.com/komoot/photon), [precios de Places Autocomplete (New)](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing).
 
@@ -25,11 +25,11 @@ Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), 
 
 ## 2. Correcciones al planteamiento inicial
 
-1. **Mapa y autocompletado contradicen el alcance entregado.** `HU11 CA04` dice "no se muestran mapas interactivos" y `00-general.md` deja los mapas fuera del MVP (igual que la T Fase 2). Por eso la tarea C queda bloqueada hasta que el equipo decida si cambia ese criterio. Propuesta de nuevo `CA04`: *"El participante nunca ve un mapa ni se rastrea su ubicación. El responsable puede ajustar el punto de referencia en un mapa al crear la jornada."*
+1. **Sin mapa.** `HU11 CA04` y el alcance dejan fuera los mapas interactivos. El responsable busca el lugar por texto y confirma el punto con GPS al iniciar la jornada; `HU11 CA01` ya permite fijar la referencia "al crear o iniciar la jornada", así que ningún criterio cambia.
 2. **El participante ya tiene fallback; no hace falta un "bypass" en la base.** `HU11 CA03` + `HU07 CA05`: si no hay permiso, precisión o está fuera del radio, no se confirma el QR y **el responsable lo registra manualmente**. Después, el participante puede pedir revisión (`HU13`). Un permiso de excepción por jornada o grupo debilitaría la verificación y ya existe un apagado legítimo: el responsable desactiva "Ubicación" en Configuración para las jornadas siguientes. Recomendación: **no agregar tablas ni columnas de excepción**.
 3. **`asistencia-demo` solo puede existir en la demo.** Un código fijo no vence ni se revoca, así que no cumple `HU08 CA01`. Se acepta solo mientras la app use datos de prueba (sin Supabase) y nunca lo acepta el RPC real.
 4. **Las API keys no van al repositorio**, que es público. Si se usa Google (mapa en build propio o Places), la key va en variables de EAS o `app.config.ts` leyendo el entorno, restringida a la app Android.
-5. **El autocompletado no sustituye al GPS para validar.** Un punto elegido en el mapa es una referencia declarada por el responsable, no una lectura. Se guarda su origen (ver sección 6).
+5. **El autocompletado no sustituye al GPS.** El punto de un lugar buscado es su centro (un campus mide cientos de metros) y con un radio de 100 m puede dejar "fuera" a quien está en otro edificio. Por eso se guarda su origen y se confirma con GPS en el sitio (sección 5).
 
 ---
 
@@ -87,24 +87,45 @@ Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), 
 
 <a id="tarea-c"></a>
 
-## 5. Tarea C · Mapa y autocompletado para el responsable (bloqueada)
+## 5. Tarea C · Búsqueda del lugar sin mapa (responsable)
 
-**No se integra a `main` hasta que el equipo cambie `HU11 CA04` y el alcance** (sección 2.1). Se puede hacer como spike en una rama con un PR en borrador.
+**Pantalla:** 07a (ubicación de jornada). Solo la ve el responsable; el participante no busca lugares.
 
-**Flujo propuesto (solo responsable, en 07a)**
-1. "Buscar lugar": `CampoTexto` con autocompletado (desde 3 caracteres, espera de 400 ms, máximo 5 sugerencias, priorizando El Salvador).
-2. Al elegir una sugerencia, el mapa se centra con un pin.
-3. El pin se ajusta tocando el mapa o arrastrándolo.
-4. "Usar mi ubicación actual" (tarea B) centra el pin con GPS.
-5. "Confirmar ubicación" guarda latitud, longitud, origen y dirección.
+**Prueba contra Photon (2026-11-28):**
+
+| Búsqueda | Resultado limitado a El Salvador |
+|---|---|
+| `Fusalmo` | Centro Juvenil Salesiano FUSALMO, Ciudad Delgado (13.71775, -89.13947) |
+| `universidad don bosco` | UDB Soyapango (13.71605, -89.15401) y UDB Antiguo Cuscatlán (13.67418, -89.23678) |
+| `Metrocentro San Salvador` | Metrocentro, San Salvador (13.70607, -89.21162) |
+| `UDB` | Solo "Hangar UDB": las siglas dependen de cómo esté escrito el lugar en OpenStreetMap |
+
+Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: **el límite es obligatorio**.
+
+**Cliente HTTP reutilizable (axios)**
+- Instalar `axios` y crear `lib/httpCliente.ts`: una instancia `axios.create` con `timeout` de 8 s y `Accept: application/json`.
+- Exporta `crearCliente(baseURL)` para cada servicio externo y `mensajeDeErrorHttp(error)`, que traduce sin red, tiempo agotado, respuestas 4xx/5xx y cancelación a mensajes claros (cancelar no muestra error).
+- Las búsquedas reciben un `AbortSignal` para cancelar la anterior.
+- Ningún componente ni hook llama a `fetch` o `axios` directamente: usan `lib/lugares.ts` (y en el futuro, otros servicios sobre `httpCliente`). Supabase seguirá con su propio cliente.
 
 **Implementación**
-- `ProveedorLugares` (interfaz `buscar(texto) → Sugerencia[]`) con una implementación Photon. Mostrar la atribución "© OpenStreetMap". Google Places (New) queda como alternativa si se consigue una key.
-- Mapa con `react-native-maps` (`MapView` + `Marker` arrastrable). Confirmar en el spike que funciona en Expo Go y qué hace falta para un build propio (key de Google Maps fuera del repo).
-- El participante **nunca** ve el mapa.
-- Fallback sin red o sin resultados: queda "Usar mi ubicación actual" (GPS).
+- `lib/lugares.ts` con la interfaz `ProveedorLugares` (`buscar(texto, signal) → Sugerencia[]`, donde `Sugerencia = { nombre, detalle, latitud, longitud }`) y una implementación Photon sobre `httpCliente`: `GET https://photon.komoot.io/api/?q=<texto>&bbox=-90.13,13.15,-87.68,14.45&limit=5`. Se busca desde 3 caracteres, con una espera de 400 ms entre teclas, y se cancela la búsqueda anterior.
+- Cada sugerencia muestra nombre y ciudad (hay lugares repetidos, como los dos campus de la UDB). Agregar la atribución "Datos © OpenStreetMap".
+- Al elegir una sugerencia se fija la referencia con `ref_origen = 'busqueda'` y `ref_direccion = "<nombre>, <ciudad>"`, y se muestra: *"Ubicación aproximada. Cuando inicie la jornada, confírmala en el lugar."*
+- En el detalle de la jornada (responsable), si `ref_origen = 'busqueda'` y la jornada está en curso, aparece "Confirmar ubicación con GPS"; usa la tarea B y cambia `ref_origen` a `'gps'`.
+- "Usar mi ubicación actual" (tarea B) sigue como opción directa en 07a.
+- Errores: sin red o error del servicio → *"No pudimos buscar lugares. Usa tu ubicación actual o intenta de nuevo."* Sin resultados → *"No encontramos ese lugar. Prueba con el nombre completo, por ejemplo Universidad Don Bosco."*
+- No usar el servidor público de Nominatim. No usar Google ni subir API keys.
 
-**Entrega del spike:** PR en borrador con capturas, prueba en Expo Go y en un build si es posible, más una nota de costos y límites de Photon y Google.
+**Criterios de aceptación**
+- `CA-C1`: Escribir "universidad don bosco" muestra los dos campus de El Salvador con su ciudad, y ningún resultado de otro país.
+- `CA-C2`: Al elegir un lugar, la jornada guarda la referencia aproximada y el responsable ve el aviso para confirmarla.
+- `CA-C3`: En una jornada en curso con referencia aproximada, el responsable la confirma con GPS y el aviso desaparece.
+- `CA-C4`: Sin red, la búsqueda muestra el error y "Usar mi ubicación actual" sigue funcionando.
+- `CA-C5`: No se muestra ningún mapa y el participante nunca ve la búsqueda.
+- `CA-C6`: Toda llamada HTTP pasa por `lib/httpCliente.ts`.
+
+**Fuera de alcance:** mapa, mover el pin, Google Places y búsquedas guardadas.
 
 ---
 
@@ -112,9 +133,9 @@ Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), 
 
 | Tabla | Columna | Tarea | Estado |
 |---|---|---|---|
-| `jornadas` | `ref_precision_metros integer NULL CHECK (ref_precision_metros >= 0)` | B | Propuesta: la app ya muestra la precisión al fijar la referencia. |
-| `jornadas` | `ref_origen text NULL CHECK (ref_origen IN ('gps','mapa'))` | C | Solo si se aprueba la tarea C. |
-| `jornadas` | `ref_direccion text NULL` | C | Solo si se aprueba la tarea C; es un texto para mostrar, no se valida. |
+| `jornadas` | `ref_precision_metros integer NULL CHECK (ref_precision_metros >= 0)` | B | Precisión de la captura GPS; `NULL` si salió de la búsqueda. |
+| `jornadas` | `ref_origen text NULL CHECK (ref_origen IN ('gps','busqueda'))` | B y C | `'gps'` si se capturó en el sitio; `'busqueda'` si salió del autocompletado y falta confirmarla. |
+| `jornadas` | `ref_direccion text NULL` | C | Nombre y ciudad del lugar elegido; solo para mostrar, no se valida. |
 
 - El RPC `registrar_asistencia_qr` **no cambia**: compara siempre contra `(ref_latitud, ref_longitud)` con radio de 100 m y precisión ≤ 50 m, sin importar `ref_origen`.
 - **No se agregan** columnas ni tablas de excepción para el participante (sección 2.2).
