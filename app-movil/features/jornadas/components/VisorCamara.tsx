@@ -8,6 +8,7 @@ import { espaciados, forma, radios } from '@/lib/tema';
 const TEXTO_FASE: Record<FaseEscaner, string> = {
   visor: 'Enfoca el código que muestra el responsable.',
   comprobando_gps: 'Comprobando tu ubicación…',
+  confirmar_ubicacion: 'Revisa tu ubicación antes de confirmar.',
   procesando: 'Verificando el código…',
   error: 'Enfoca el código que muestra el responsable.',
 };
