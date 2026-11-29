@@ -28,6 +28,7 @@ export interface UbicacionReferencia {
   longitud: number;
   capturadaEn: string;
   precision: number | null;
+  lugar: string | null;
 }
 
 /**
@@ -58,6 +59,7 @@ export function useFormularioJornada() {
           longitud: existente.ref_longitud,
           capturadaEn: existente.ref_ubicacion_en,
           precision: existente.ref_precision_metros ?? null,
+          lugar: existente.ref_direccion ?? null,
         }
       : null,
   );
@@ -100,6 +102,7 @@ export function useFormularioJornada() {
         longitud: lectura.longitud,
         capturadaEn: aISOConOffset(),
         precision: lectura.precision_metros,
+        lugar: lectura.lugar ?? null,
       });
     } finally {
       setCapturando(false);
@@ -130,6 +133,7 @@ export function useFormularioJornada() {
         refUbicacionEn: ubicacion?.capturadaEn ?? null,
         refPrecisionMetros: ubicacion?.precision ?? null,
         refOrigen: ubicacion ? ('gps' as const) : null,
+        refDireccion: ubicacion?.lugar ?? null,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));

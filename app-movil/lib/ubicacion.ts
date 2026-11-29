@@ -7,6 +7,7 @@ export interface Coordenadas {
 
 export interface LecturaUbicacion extends Coordenadas {
   precision_metros: number;
+  lugar?: string | null;
 }
 
 export type ResultadoUbicacion = LecturaUbicacion | 'sin_permiso' | 'sin_senal';
@@ -20,10 +21,60 @@ export type CasoUbicacionSimulada =
 
 const RADIO_TIERRA_METROS = 6371000;
 const TIMEOUT_GPS_MS = 15_000;
+const TIMEOUT_GEOCODER_MS = 4_000;
 const PUNTO_BASE_SAN_SALVADOR: Coordenadas = {
   latitud: 13.7013,
   longitud: -89.2244,
 };
+
+function formatearDireccion(dir: Location.LocationGeocodedAddress): string | null {
+  const candidatos = [dir.district ?? dir.street, dir.city ?? dir.subregion, dir.region];
+  const partes: string[] = [];
+
+  for (const candidato of candidatos) {
+    const limpio = candidato?.trim();
+    if (!limpio) continue;
+    const yaIncluido = partes.some((p) => p.toLowerCase() === limpio.toLowerCase());
+    if (!yaIncluido) {
+      partes.push(limpio);
+    }
+    if (partes.length === 2) break;
+  }
+
+  if (partes.length > 0) {
+    return partes.join(', ');
+  }
+
+  const respaldo = dir.name?.trim() || dir.country?.trim();
+  return respaldo || null;
+}
+
+async function obtenerNombreLugar(coordenadas: Coordenadas): Promise<string | null> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const direcciones = await Promise.race([
+      Location.reverseGeocodeAsync({
+        latitude: coordenadas.latitud,
+        longitude: coordenadas.longitud,
+      }),
+      new Promise<null>((resolve) => {
+        temporizador = setTimeout(() => resolve(null), TIMEOUT_GEOCODER_MS);
+      }),
+    ]);
+
+    if (!direcciones || direcciones.length === 0) {
+      return null;
+    }
+
+    return formatearDireccion(direcciones[0]);
+  } catch {
+    return null;
+  } finally {
+    if (temporizador !== undefined) {
+      clearTimeout(temporizador);
+    }
+  }
+}
 
 /** Calcula la distancia en metros entre dos coordenadas mediante Haversine. */
 export function distanciaMetros(a: Coordenadas, b: Coordenadas): number {
@@ -76,10 +127,13 @@ export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
       return 'sin_senal';
     }
 
+    const lugar = await obtenerNombreLugar({ latitud: latitude, longitud: longitude });
+
     return {
       latitud: latitude,
       longitud: longitude,
       precision_metros: Math.round(accuracy),
+      lugar,
     };
   } catch {
     return 'sin_senal';
@@ -113,6 +167,7 @@ export function obtenerUbicacionSimulada(
       latitud: base.latitud + 0.00315,
       longitud: base.longitud,
       precision_metros: 15,
+      lugar: 'San Salvador (prueba)',
     };
   }
 
@@ -121,6 +176,7 @@ export function obtenerUbicacionSimulada(
       latitud: base.latitud + 0.0001,
       longitud: base.longitud,
       precision_metros: 120,
+      lugar: 'San Salvador (prueba)',
     };
   }
 
@@ -128,5 +184,6 @@ export function obtenerUbicacionSimulada(
     latitud: base.latitud + 0.0001,
     longitud: base.longitud,
     precision_metros: 12,
+    lugar: 'San Salvador (prueba)',
   };
 }

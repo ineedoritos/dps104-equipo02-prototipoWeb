@@ -523,6 +523,7 @@ export function crearJornada(
     refUbicacionEn?: string | null;
     refPrecisionMetros?: number | null;
     refOrigen?: OrigenUbicacion | null;
+    refDireccion?: string | null;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -568,6 +569,7 @@ export function crearJornada(
       grupo.gps_habilitado ? (datos.refUbicacionEn ?? aISOConOffset()) : null,
     ref_precision_metros: grupo.gps_habilitado ? (datos.refPrecisionMetros ?? null) : null,
     ref_origen: grupo.gps_habilitado ? (datos.refOrigen ?? 'gps') : null,
+    ref_direccion: grupo.gps_habilitado ? (datos.refDireccion ?? null) : null,
     creado_por: actual.id,
     creado_en: aISOConOffset(),
   };
@@ -590,6 +592,7 @@ export function editarJornada(
     refUbicacionEn?: string | null;
     refPrecisionMetros?: number | null;
     refOrigen?: OrigenUbicacion | null;
+    refDireccion?: string | null;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -623,6 +626,8 @@ export function editarJornada(
       : existente.ref_precision_metros;
   const refOrigenFinal =
     datos.refOrigen !== undefined ? datos.refOrigen : existente.ref_origen;
+  const refDireccionFinal =
+    datos.refDireccion !== undefined ? datos.refDireccion : existente.ref_direccion;
 
   if (existente.gps_habilitado && (refLatFinal == null || refLngFinal == null)) {
     throw new ErrorDominio('ERR_VALIDACION', 'Captura la ubicación de la jornada antes de guardar.');
@@ -653,6 +658,7 @@ export function editarJornada(
     ref_ubicacion_en: existente.gps_habilitado ? refFechaFinal : null,
     ref_precision_metros: existente.gps_habilitado ? refPrecisionFinal : null,
     ref_origen: existente.gps_habilitado ? (refOrigenFinal ?? 'gps') : null,
+    ref_direccion: existente.gps_habilitado ? refDireccionFinal : null,
   };
 
   jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));

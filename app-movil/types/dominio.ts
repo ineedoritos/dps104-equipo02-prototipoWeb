@@ -67,6 +67,7 @@ export interface Jornada {
   ref_ubicacion_en: string | null;
   ref_precision_metros: number | null;
   ref_origen: OrigenUbicacion | null;
+  ref_direccion: string | null;
   creado_por: string;
   creado_en: string;
 }

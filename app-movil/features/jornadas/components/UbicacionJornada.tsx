@@ -34,6 +34,7 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
           <Texto tono="exito" variante="etiqueta">
             Ubicación obtenida
           </Texto>
+          {ubicacion.lugar ? <Texto variante="cuerpo">{ubicacion.lugar}</Texto> : null}
           <Texto cifras variante="cuerpoSm">
             {ubicacion.precision != null ? `Precisión: ${ubicacion.precision} m · ` : ''}
             Registrada a las {horaCorta(ubicacion.capturadaEn)}

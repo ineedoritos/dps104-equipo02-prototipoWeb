@@ -45,7 +45,13 @@ export function CabeceraJornada({ grupo, jornada, estado }: CabeceraJornadaProps
       {jornada.gps_habilitado ? (
         <Dato
           icono="lugar"
-          texto={jornada.ref_ubicacion_en ? 'Se comprueba la cercanía (100 m)' : 'Falta fijar la ubicación de referencia'}
+          texto={
+            jornada.ref_ubicacion_en
+              ? jornada.ref_direccion
+                ? `${jornada.ref_direccion} · Cercanía 100 m`
+                : 'Se comprueba la cercanía (100 m)'
+              : 'Falta fijar la ubicación de referencia'
+          }
         />
       ) : null}
     </View>
