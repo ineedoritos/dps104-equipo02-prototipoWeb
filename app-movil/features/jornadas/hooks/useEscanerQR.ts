@@ -8,6 +8,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerMiAsistenciaEnJornada, registrarAsistenciaQR } from '@/lib/gruposStore';
+import { esCodigoQRDemoValido, MENSAJE_QR_INVALIDO_DEMO } from '@/lib/qrDemo';
 import { rutas } from '@/lib/rutas';
 import {
   type CasoUbicacionSimulada,
@@ -32,8 +33,8 @@ export interface UbicacionPendienteQR {
 }
 
 /**
- * Escanear QR (14): permiso, lectura y registro de la marca. Cancelar o
- * denegar vuelve a la jornada sin registrar nada; confirmar reemplaza el
+ * Escanear QR (14): permiso, lectura real (o fallback por codigo) y registro de la marca.
+ * Cancelar o denegar vuelve a la jornada sin registrar nada; confirmar reemplaza el
  * escaner por la confirmacion para que "atras" no lo reabra.
  */
 export function useEscanerQR() {
@@ -45,6 +46,8 @@ export function useEscanerQR() {
   const [fase, setFase] = useState<FaseEscaner>('visor');
   const [error, setError] = useState<{ titulo: string; texto: string; requiereAjustes?: boolean } | null>(null);
   const [ubicacionPendiente, setUbicacionPendiente] = useState<UbicacionPendienteQR | null>(null);
+  const [camaraFallida, setCamaraFallida] = useState(false);
+  const [codigoManual, setCodigoManualEstado] = useState('');
 
   const miAsistencia = useDatosStore(() => (jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined));
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
@@ -75,9 +78,16 @@ export function useEscanerQR() {
     );
   };
 
-  const manejarErrorRegistro = (err: unknown) => {
+  const manejarErrorRegistro = (err: unknown, codigo?: CodigoSimulado) => {
     setFase('error');
     setUbicacionPendiente(null);
+    if (codigo === 'INVALIDO') {
+      setError({
+        titulo: 'Código no válido.',
+        texto: MENSAJE_QR_INVALIDO_DEMO,
+      });
+      return;
+    }
     if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_FUERA_DE_RADIO') {
       setError({
         titulo: 'Estás lejos del lugar de la jornada.',
@@ -151,8 +161,27 @@ export function useEscanerQR() {
       }
       registrarMarca(codigo);
     } catch (err) {
-      manejarErrorRegistro(err);
+      manejarErrorRegistro(err, codigo);
     }
+  };
+
+  /** Valida el texto leido por camara o escrito en el fallback con la misma regla de demo. */
+  const procesarCodigo = (texto: string) => {
+    const codigo: CodigoSimulado = esCodigoQRDemoValido(texto) ? 'VALIDO' : 'INVALIDO';
+    void escanear(codigo);
+  };
+
+  const setCodigoManual = (texto: string) => {
+    setCodigoManualEstado(texto);
+    if (error) {
+      setError(null);
+      setFase('visor');
+    }
+  };
+
+  const registrarCodigoManual = () => {
+    if (!codigoManual.trim()) return;
+    procesarCodigo(codigoManual);
   };
 
   const confirmarConUbicacion = () => {
@@ -160,7 +189,7 @@ export function useEscanerQR() {
     try {
       registrarMarca(ubicacionPendiente.codigo, ubicacionPendiente.ubicacion);
     } catch (err) {
-      manejarErrorRegistro(err);
+      manejarErrorRegistro(err, ubicacionPendiente.codigo);
     }
   };
 
@@ -176,8 +205,14 @@ export function useEscanerQR() {
     fase,
     error,
     ubicacionPendiente,
+    camaraFallida,
+    codigoManual,
+    setCodigoManual,
     ocupado: fase === 'procesando' || fase === 'comprobando_gps',
     escanear,
+    procesarCodigo,
+    registrarCodigoManual,
+    marcarCamaraFallida: () => setCamaraFallida(true),
     confirmarConUbicacion,
     abrirAjustesUbicacion,
     reintentar: () => {

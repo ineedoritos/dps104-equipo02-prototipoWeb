@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Boton } from '@/components/ui/Boton';
+import { CampoTexto } from '@/components/ui/CampoTexto';
 import { Icono } from '@/components/ui/Icono';
 import { Texto } from '@/components/ui/Texto';
 import type { MarcaQR } from '@/features/jornadas/hooks/useEscanerQR';
@@ -13,9 +14,9 @@ const PARA_QUE: Record<MarcaQR, string> = {
 };
 
 const SIN_CAMARA: Record<MarcaQR, string> = {
-  presencia: 'No se registró tu presencia. Puedes habilitar la cámara o pedir al responsable que registre tu asistencia.',
-  entrada: 'No se registró tu entrada. Puedes habilitar la cámara o pedir al responsable que registre tu asistencia.',
-  salida: 'No se registró tu salida. Tu entrada sigue registrada. Pide ayuda al responsable o habilita la cámara.',
+  presencia: 'No se registró tu presencia. Puedes escribir el código de la jornada, habilitar la cámara o pedir ayuda al responsable.',
+  entrada: 'No se registró tu entrada. Puedes escribir el código de la jornada, habilitar la cámara o pedir ayuda al responsable.',
+  salida: 'No se registró tu salida. Tu entrada sigue registrada. Escribe el código de la jornada, habilita la cámara o pide ayuda al responsable.',
 };
 
 export interface AvisoPermisoProps {
@@ -25,13 +26,29 @@ export interface AvisoPermisoProps {
   onNoPermitir: () => void;
   onVolver: () => void;
   onAbrirAjustes: () => void;
+  codigoManual?: string;
+  onCambiarCodigoManual?: (texto: string) => void;
+  onRegistrarCodigoManual?: () => void;
+  ocupado?: boolean;
 }
 
 /**
  * AvisoPermiso: explicacion previa (14a, 14c) y recuperacion cuando se
- * niega la camara (14b, 14d). Negar nunca borra el estado anterior.
+ * niega la camara (14b, 14d), con fallback por codigo escrito.
+ * Negar nunca borra el estado anterior.
  */
-export function AvisoPermiso({ marca, denegado, onPermitir, onNoPermitir, onVolver, onAbrirAjustes }: AvisoPermisoProps) {
+export function AvisoPermiso({
+  marca,
+  denegado,
+  onPermitir,
+  onNoPermitir,
+  onVolver,
+  onAbrirAjustes,
+  codigoManual = '',
+  onCambiarCodigoManual,
+  onRegistrarCodigoManual,
+  ocupado = false,
+}: AvisoPermisoProps) {
   return (
     <View style={estilos.contenedor}>
       <View style={[estilos.circulo, denegado && estilos.circuloDenegado]}>
@@ -44,10 +61,32 @@ export function AvisoPermiso({ marca, denegado, onPermitir, onNoPermitir, onVolv
         {denegado ? SIN_CAMARA[marca] : PARA_QUE[marca]}
       </Texto>
 
+      {denegado && onCambiarCodigoManual && onRegistrarCodigoManual ? (
+        <View style={estilos.fallback}>
+          <CampoTexto
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!ocupado}
+            etiqueta="Escribe el código que muestra el responsable"
+            onChangeText={onCambiarCodigoManual}
+            onSubmitEditing={onRegistrarCodigoManual}
+            placeholder="Ej. asistencia-demo"
+            returnKeyType="done"
+            value={codigoManual}
+          />
+          <Boton
+            cargando={ocupado}
+            deshabilitado={!codigoManual.trim() || ocupado}
+            onPress={onRegistrarCodigoManual}
+            titulo="Registrar"
+          />
+        </View>
+      ) : null}
+
       <View style={estilos.acciones}>
         {denegado ? (
           <>
-            <Boton onPress={onPermitir} titulo="Volver a solicitar permiso" />
+            <Boton onPress={onPermitir} titulo="Volver a solicitar permiso" variante="secundario" />
             <Boton onPress={onVolver} titulo="Volver a la jornada" variante="secundario" />
             <Boton onPress={onAbrirAjustes} tamano="sm" titulo="Abrir ajustes del teléfono" variante="fantasma" />
           </>
@@ -81,6 +120,11 @@ const estilos = StyleSheet.create({
   },
   circuloDenegado: {
     backgroundColor: forma.rose,
+  },
+  fallback: {
+    alignSelf: 'stretch',
+    gap: espaciados.sm,
+    marginTop: espaciados.xs,
   },
   acciones: {
     alignSelf: 'stretch',

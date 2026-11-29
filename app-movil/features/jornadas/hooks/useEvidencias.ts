@@ -65,8 +65,13 @@ export function useEvidencias() {
   };
 
   const permitir = async () => {
-    await permiso.solicitar();
-    capturar();
+    const concedido = await permiso.solicitar();
+    if (concedido) {
+      capturar();
+    } else {
+      setFase('galeria');
+      setError('No se tomó la fotografía. Tu asistencia no cambia; puedes continuar sin foto o volver a intentarlo.');
+    }
   };
 
   const guardar = () => {

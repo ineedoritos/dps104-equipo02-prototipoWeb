@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
+import { CampoTexto } from '@/components/ui/CampoTexto';
 import { HojaAcciones } from '@/components/ui/HojaAcciones';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Tarjeta } from '@/components/ui/Tarjeta';
@@ -16,7 +17,7 @@ import { espaciados } from '@/lib/tema';
 const TITULO_MARCA = { presencia: 'Registrar presencia', entrada: 'Registrar entrada', salida: 'Registrar salida' };
 
 /**
- * 14 · Escanear QR, con 14a–14d (permiso de camara y su denegacion).
+ * 14 · Escanear QR, con 14a–14d (permiso de camara, su denegacion y fallback por codigo).
  * Cancelar o negar el permiso vuelve a la jornada sin registrar la marca.
  */
 export default function EscanearQRScreen() {
@@ -43,45 +44,25 @@ export default function EscanearQRScreen() {
     );
   }
 
-  if (q.permiso.estado !== 'concedido') {
-    const denegado = q.permiso.estado === 'denegado';
+  // Confirmacion de ubicacion GPS (aplica tanto al escaneo con camara como al fallback por codigo).
+  if (q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente) {
     return (
-      <Pantalla onVolver={q.volver} titulo={denegado ? 'Cámara no disponible' : 'Permiso de cámara'}>
-        <AvisoPermiso
-          denegado={denegado}
-          marca={q.marca}
-          onAbrirAjustes={q.permiso.abrirAjustes}
-          onNoPermitir={q.permiso.denegar}
-          onPermitir={q.permiso.solicitar}
-          onVolver={q.volver}
-        />
-      </Pantalla>
-    );
-  }
-
-  return (
-    <Pantalla
-      onVolver={q.volver}
-      pie={
-        q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+      <Pantalla
+        onVolver={q.volver}
+        pie={
           <>
             <Boton cargando={q.ocupado} icono="hecho" onPress={q.confirmarConUbicacion} titulo={TITULO_MARCA[q.marca]} />
-            <Boton deshabilitado={q.ocupado} onPress={q.reintentar} titulo="Volver a escanear" variante="secundario" />
+            <Boton
+              deshabilitado={q.ocupado}
+              onPress={q.reintentar}
+              titulo={q.permiso.estado === 'concedido' && !q.camaraFallida ? 'Volver a escanear' : 'Volver'}
+              variante="secundario"
+            />
           </>
-        ) : (
-          <>
-            <Boton cargando={q.ocupado} icono="escanear" onPress={() => q.escanear()} titulo="Escanear código QR" />
-            <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
-            {__DEV__ ? (
-              <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
-            ) : null}
-          </>
-        )
-      }
-      titulo="Escanear QR"
-    >
-      <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
-      {q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+        }
+        titulo="Confirmar ubicación"
+      >
+        <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
         <Tarjeta tinte="mint">
           <Texto tono="exito" variante="etiqueta">
             Tu ubicación actual
@@ -100,8 +81,93 @@ export default function EscanearQRScreen() {
               : ''}
           </Texto>
         </Tarjeta>
+      </Pantalla>
+    );
+  }
+
+  if (q.permiso.estado !== 'concedido') {
+    const denegado = q.permiso.estado === 'denegado';
+    return (
+      <Pantalla onVolver={q.volver} titulo={denegado ? 'Cámara no disponible' : 'Permiso de cámara'}>
+        <AvisoPermiso
+          codigoManual={q.codigoManual}
+          denegado={denegado}
+          marca={q.marca}
+          ocupado={q.ocupado}
+          onAbrirAjustes={q.permiso.abrirAjustes}
+          onCambiarCodigoManual={q.setCodigoManual}
+          onNoPermitir={q.permiso.denegar}
+          onPermitir={q.permiso.solicitar}
+          onRegistrarCodigoManual={q.registrarCodigoManual}
+          onVolver={q.volver}
+        />
+
+        {q.error ? (
+          <Aviso
+            accion={
+              q.error.requiereAjustes ? (
+                <View style={estilos.accionesError}>
+                  <Boton onPress={q.abrirAjustesUbicacion} tamano="sm" titulo="Abrir ajustes" variante="secundario" />
+                  <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+                </View>
+              ) : (
+                <Boton onPress={q.reintentar} tamano="sm" titulo="Intentar de nuevo" variante="secundario" />
+              )
+            }
+            texto={`${q.error.titulo} ${q.error.texto}`}
+            tipo="error"
+          />
+        ) : null}
+      </Pantalla>
+    );
+  }
+
+  return (
+    <Pantalla
+      onVolver={q.volver}
+      pie={
+        <>
+          <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
+          {__DEV__ ? (
+            <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
+          ) : null}
+        </>
+      }
+      titulo="Escanear QR"
+    >
+      <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
+
+      {q.camaraFallida ? (
+        <Tarjeta>
+          <Texto variante="etiqueta">Cámara no disponible</Texto>
+          <Texto tono="suave" variante="cuerpoSm">
+            No pudimos iniciar la cámara en este dispositivo. Escribe el código que muestra el responsable para registrar tu
+            asistencia.
+          </Texto>
+          <CampoTexto
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!q.ocupado}
+            etiqueta="Escribe el código que muestra el responsable"
+            onChangeText={q.setCodigoManual}
+            onSubmitEditing={q.registrarCodigoManual}
+            placeholder="Ej. asistencia-demo"
+            returnKeyType="done"
+            value={q.codigoManual}
+          />
+          <Boton
+            cargando={q.ocupado}
+            deshabilitado={!q.codigoManual.trim() || q.ocupado}
+            onPress={q.registrarCodigoManual}
+            titulo="Registrar"
+          />
+        </Tarjeta>
       ) : (
-        <VisorCamara fase={q.fase} />
+        <VisorCamara
+          fase={q.fase}
+          onCodigoLeido={q.procesarCodigo}
+          onErrorCamara={q.marcarCamaraFallida}
+        />
       )}
 
       {q.error ? (
@@ -110,10 +176,20 @@ export default function EscanearQRScreen() {
             q.error.requiereAjustes ? (
               <View style={estilos.accionesError}>
                 <Boton onPress={q.abrirAjustesUbicacion} tamano="sm" titulo="Abrir ajustes" variante="secundario" />
-                <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+                <Boton
+                  onPress={q.reintentar}
+                  tamano="sm"
+                  titulo={q.camaraFallida ? 'Reintentar' : 'Volver a escanear'}
+                  variante="secundario"
+                />
               </View>
             ) : (
-              <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+              <Boton
+                onPress={q.reintentar}
+                tamano="sm"
+                titulo={q.camaraFallida ? 'Intentar de nuevo' : 'Volver a escanear'}
+                variante="secundario"
+              />
             )
           }
           texto={`${q.error.titulo} ${q.error.texto}`}
@@ -138,7 +214,6 @@ export default function EscanearQRScreen() {
                   { etiqueta: 'Ubicación sin permiso', icono: 'cerrar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
                 ]
               : []),
-            { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
           ]}
           onCerrar={() => setPruebasAbiertas(false)}
           visible={pruebasAbiertas}
