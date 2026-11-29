@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
@@ -14,12 +14,21 @@ import {
   jornadaTieneRegistros,
   obtenerJornadaPorId,
 } from '@/lib/gruposStore';
+import { esErrorCancelacionHttp } from '@/lib/httpCliente';
+import {
+  buscarLugares,
+  ESPERA_BUSQUEDA_MS,
+  formatearDireccionLugar,
+  MIN_CARACTERES_BUSQUEDA,
+  type SugerenciaLugar,
+} from '@/lib/lugares';
 import { rutas } from '@/lib/rutas';
 import {
   type CasoUbicacionSimulada,
   obtenerUbicacionActual,
   obtenerUbicacionSimulada,
 } from '@/lib/ubicacion';
+import type { OrigenUbicacion } from '@/types/dominio';
 
 export type CampoJornada = 'titulo' | 'descripcion' | 'fecha' | 'horaFin' | 'ubicacion';
 
@@ -29,6 +38,7 @@ export interface UbicacionReferencia {
   capturadaEn: string;
   precision: number | null;
   lugar: string | null;
+  origen: OrigenUbicacion;
 }
 
 /**
@@ -60,17 +70,102 @@ export function useFormularioJornada() {
           capturadaEn: existente.ref_ubicacion_en,
           precision: existente.ref_precision_metros ?? null,
           lugar: existente.ref_direccion ?? null,
+          origen: existente.ref_origen ?? 'gps',
         }
       : null,
   );
   const [capturando, setCapturando] = useState(false);
   const [errorUbicacion, setErrorUbicacion] = useState('');
   const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
+  const [consultaLugar, setConsultaLugarState] = useState('');
+  const [buscandoLugares, setBuscandoLugares] = useState(false);
+  const [sugerenciasLugar, setSugerenciasLugar] = useState<SugerenciaLugar[]>([]);
+  const [errorBusquedaLugar, setErrorBusquedaLugar] = useState('');
+  const [sinResultadosLugar, setSinResultadosLugar] = useState(false);
+  const temporizadorBusqueda = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const controladorBusqueda = useRef<AbortController | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   const usaUbicacion = Boolean(existente ? existente.gps_habilitado : grupo?.gps_habilitado);
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorBusqueda.current !== null) {
+        clearTimeout(temporizadorBusqueda.current);
+      }
+      controladorBusqueda.current?.abort();
+    };
+  }, []);
+
+  const setConsultaLugar = (nuevoTexto: string) => {
+    setConsultaLugarState(nuevoTexto);
+    if (temporizadorBusqueda.current !== null) {
+      clearTimeout(temporizadorBusqueda.current);
+      temporizadorBusqueda.current = null;
+    }
+    controladorBusqueda.current?.abort();
+
+    const texto = nuevoTexto.trim();
+    if (!usaUbicacion || texto.length < MIN_CARACTERES_BUSQUEDA) {
+      setBuscandoLugares(false);
+      setSugerenciasLugar([]);
+      setErrorBusquedaLugar('');
+      setSinResultadosLugar(false);
+      return;
+    }
+
+    setBuscandoLugares(true);
+    setErrorBusquedaLugar('');
+    setSinResultadosLugar(false);
+
+    temporizadorBusqueda.current = setTimeout(() => {
+      const controlador = new AbortController();
+      controladorBusqueda.current = controlador;
+
+      buscarLugares(texto, controlador.signal)
+        .then((resultados) => {
+          if (controlador.signal.aborted) return;
+          setSugerenciasLugar(resultados);
+          setSinResultadosLugar(resultados.length === 0);
+        })
+        .catch((err) => {
+          if (controlador.signal.aborted || esErrorCancelacionHttp(err)) return;
+          setSugerenciasLugar([]);
+          setSinResultadosLugar(false);
+          setErrorBusquedaLugar('No pudimos buscar lugares. Usa tu ubicación actual o intenta de nuevo.');
+        })
+        .finally(() => {
+          if (!controlador.signal.aborted) {
+            setBuscandoLugares(false);
+          }
+        });
+    }, ESPERA_BUSQUEDA_MS);
+  };
+
+  const seleccionarLugar = (sugerencia: SugerenciaLugar) => {
+    if (temporizadorBusqueda.current !== null) {
+      clearTimeout(temporizadorBusqueda.current);
+      temporizadorBusqueda.current = null;
+    }
+    controladorBusqueda.current?.abort();
+    setBuscandoLugares(false);
+    setErrorUbicacion('');
+    setSinPermisoUbicacion(false);
+    setErrorBusquedaLugar('');
+    setSinResultadosLugar(false);
+    setSugerenciasLugar([]);
+    setConsultaLugarState('');
+    setUbicacion({
+      latitud: sugerencia.latitud,
+      longitud: sugerencia.longitud,
+      capturadaEn: aISOConOffset(),
+      precision: null,
+      lugar: formatearDireccionLugar(sugerencia),
+      origen: 'busqueda',
+    });
+  };
 
   const errores: Partial<Record<CampoJornada, string>> = {};
   if (!titulo.trim()) errores.titulo = 'Escribe un título para la jornada.';
@@ -105,6 +200,7 @@ export function useFormularioJornada() {
         capturadaEn: aISOConOffset(),
         precision: lectura.precision_metros,
         lugar: lectura.lugar ?? null,
+        origen: 'gps',
       });
     } finally {
       setCapturando(false);
@@ -134,7 +230,7 @@ export function useFormularioJornada() {
         refLongitud: ubicacion?.longitud ?? null,
         refUbicacionEn: ubicacion?.capturadaEn ?? null,
         refPrecisionMetros: ubicacion?.precision ?? null,
-        refOrigen: ubicacion ? ('gps' as const) : null,
+        refOrigen: ubicacion?.origen ?? null,
         refDireccion: ubicacion?.lugar ?? null,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
@@ -169,6 +265,13 @@ export function useFormularioJornada() {
     sinPermisoUbicacion,
     capturarUbicacion,
     abrirAjustesUbicacion,
+    consultaLugar,
+    setConsultaLugar,
+    buscandoLugares,
+    sugerenciasLugar,
+    errorBusquedaLugar,
+    sinResultadosLugar,
+    seleccionarLugar,
     errores: mostrarErrores ? errores : {},
     errorHorario: errores.horaFin,
     errorGeneral,

@@ -681,6 +681,44 @@ export function cancelarJornada(jornadaId: string): Jornada {
   return actualizada;
 }
 
+export function confirmarUbicacionJornadaConGPS(
+  jornadaId: string,
+  lectura: LecturaUbicacion,
+): Jornada {
+  let { jornadas } = estadoGrupos();
+  const existente = obtenerJornadaPorId(jornadaId);
+  if (!existente) {
+    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
+  }
+
+  exigirResponsable(existente.grupo_id);
+
+  if (existente.cancelada) {
+    throw new ErrorDominio(
+      'ERR_JORNADA_CANCELADA',
+      'No se puede actualizar la ubicación de una jornada cancelada.',
+    );
+  }
+
+  if (!existente.gps_habilitado) {
+    throw new ErrorDominio('ERR_VALIDACION', 'Esta jornada no utiliza validación por ubicación.');
+  }
+
+  const actualizada: Jornada = {
+    ...existente,
+    ref_latitud: lectura.latitud,
+    ref_longitud: lectura.longitud,
+    ref_ubicacion_en: aISOConOffset(),
+    ref_precision_metros: lectura.precision_metros,
+    ref_origen: 'gps',
+    ref_direccion: lectura.lugar ?? existente.ref_direccion,
+  };
+
+  jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));
+  guardarEstadoGrupos({ jornadas });
+  return actualizada;
+}
+
 export function obtenerParticipantesActivos(grupoId: string): IntegranteConUsuario[] {
   return obtenerIntegrantesActivos(grupoId).filter((i) => i.rol === 'participante');
 }

@@ -93,13 +93,20 @@ export default function FormularioJornadaScreen() {
       {f.usaUbicacion ? (
         <Seccion titulo="Ubicación de jornada">
           <UbicacionJornada
+            buscandoLugares={f.buscandoLugares}
             capturando={f.capturando}
+            consultaLugar={f.consultaLugar}
             error={f.errorUbicacion}
+            errorBusquedaLugar={f.errorBusquedaLugar}
             errorFormulario={f.errores.ubicacion}
             onAbrirAjustes={f.abrirAjustesUbicacion}
+            onCambiarConsultaLugar={f.setConsultaLugar}
             onCapturar={() => f.capturarUbicacion()}
             onCasosPrueba={__DEV__ ? () => setCasosAbiertos(true) : undefined}
+            onSeleccionarLugar={f.seleccionarLugar}
             sinPermiso={f.sinPermisoUbicacion}
+            sinResultadosLugar={f.sinResultadosLugar}
+            sugerenciasLugar={f.sugerenciasLugar}
             ubicacion={f.ubicacion}
           />
         </Seccion>
