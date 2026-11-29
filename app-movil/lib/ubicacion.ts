@@ -118,7 +118,8 @@ export async function obtenerUbicacionActual(): Promise<ResultadoUbicacion> {
   try {
     const posicion = await Promise.race([
       Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
+        accuracy: Location.Accuracy.Highest,
+        mayShowUserSettingsDialog: true,
       }),
       new Promise<null>((resolve) => {
         temporizador = setTimeout(() => resolve(null), TIMEOUT_GPS_MS);

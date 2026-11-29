@@ -1,3 +1,5 @@
+import * as Clipboard from 'expo-clipboard';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
@@ -37,8 +39,17 @@ export interface UbicacionJornadaProps {
  */
 export function UbicacionJornada(props: UbicacionJornadaProps) {
   const { ubicacion } = props;
+  const [copiado, setCopiado] = useState(false);
   const esAproximada = ubicacion?.origen === 'busqueda';
   const senalDebil = ubicacion?.origen === 'gps' && ubicacion.precision != null && ubicacion.precision > 50;
+
+  const copiarCoordenadas = async () => {
+    if (!ubicacion) return;
+    const texto = `${ubicacion.latitud.toFixed(7)}, ${ubicacion.longitud.toFixed(7)}`;
+    await Clipboard.setStringAsync(texto);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
+  };
 
   return (
     <>
@@ -103,9 +114,19 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
             {esAproximada ? 'Lugar seleccionado' : 'Ubicación obtenida'}
           </Texto>
           {ubicacion.lugar ? <Texto variante="cuerpo">{ubicacion.lugar}</Texto> : null}
-          <Texto cifras tono="suave" variante="leyenda">
-            Coordenadas: {ubicacion.latitud.toFixed(7)}, {ubicacion.longitud.toFixed(7)}
-          </Texto>
+          <Pressable
+            accessibilityLabel="Copiar coordenadas"
+            accessibilityRole="button"
+            onPress={() => void copiarCoordenadas()}
+            style={({ pressed }) => [estilos.filaCoordenadas, pressed && estilos.sugerenciaPresionada]}
+          >
+            <Texto cifras tono="suave" variante="leyenda">
+              Coordenadas: {ubicacion.latitud.toFixed(7)}, {ubicacion.longitud.toFixed(7)}
+            </Texto>
+            <Texto tono={copiado ? 'exito' : 'suave'} variante="leyenda">
+              {copiado ? '· Copiado' : '· Copiar'}
+            </Texto>
+          </Pressable>
           <Texto cifras variante="cuerpoSm">
             {ubicacion.precision != null ? `Precisión: ${ubicacion.precision} m · ` : ''}
             Registrada a las {horaCorta(ubicacion.capturadaEn)}
@@ -189,5 +210,13 @@ const estilos = StyleSheet.create({
   textoSugerencia: {
     flex: 1,
     gap: 2,
+  },
+  filaCoordenadas: {
+    alignItems: 'center',
+    borderRadius: radios.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: espaciados.xs,
+    paddingVertical: 2,
   },
 });
