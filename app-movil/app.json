@@ -34,16 +34,6 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "La ubicación se usa solo al fijar el lugar de una jornada o al registrar tu asistencia por QR.",
-          "locationAlwaysAndWhenInUsePermission": false,
-          "locationAlwaysPermission": false,
-          "isIosBackgroundLocationEnabled": false,
-          "isAndroidBackgroundLocationEnabled": false
-        }
       ]
     ],
     "experiments": {

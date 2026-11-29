@@ -93,37 +93,24 @@ export default function FormularioJornadaScreen() {
       {f.usaUbicacion ? (
         <Seccion titulo="Ubicación de jornada">
           <UbicacionJornada
-            buscandoLugares={f.buscandoLugares}
             capturando={f.capturando}
-            consultaLugar={f.consultaLugar}
             error={f.errorUbicacion}
-            errorBusquedaLugar={f.errorBusquedaLugar}
             errorFormulario={f.errores.ubicacion}
-            onAbrirAjustes={f.abrirAjustesUbicacion}
-            onCambiarConsultaLugar={f.setConsultaLugar}
             onCapturar={() => f.capturarUbicacion()}
             onCasosPrueba={__DEV__ ? () => setCasosAbiertos(true) : undefined}
-            onSeleccionarLugar={f.seleccionarLugar}
-            sinPermiso={f.sinPermisoUbicacion}
-            sinResultadosLugar={f.sinResultadosLugar}
-            sugerenciasLugar={f.sugerenciasLugar}
             ubicacion={f.ubicacion}
           />
         </Seccion>
       ) : null}
 
-      {__DEV__ ? (
-        <HojaAcciones
-          acciones={[
-            { etiqueta: 'Ubicación precisa (12 m)', icono: 'lugar', onPress: () => f.capturarUbicacion('dentro_radio') },
-            { etiqueta: 'Señal débil (120 m)', icono: 'alerta', onPress: () => f.capturarUbicacion('poca_precision') },
-            { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj', peligro: true, onPress: () => f.capturarUbicacion('sin_senal') },
-            { etiqueta: 'Permiso de ubicación negado', icono: 'alerta', peligro: true, onPress: () => f.capturarUbicacion('sin_permiso') },
-          ]}
-          onCerrar={() => setCasosAbiertos(false)}
-          visible={casosAbiertos}
-        />
-      ) : null}
+      <HojaAcciones
+        acciones={[
+          { etiqueta: 'Ubicación precisa (12 m)', icono: 'lugar', onPress: () => f.capturarUbicacion('dentro_radio') },
+          { etiqueta: 'Permiso de ubicación negado', icono: 'alerta', peligro: true, onPress: () => f.capturarUbicacion('sin_permiso') },
+        ]}
+        onCerrar={() => setCasosAbiertos(false)}
+        visible={casosAbiertos}
+      />
     </Pantalla>
   );
 }

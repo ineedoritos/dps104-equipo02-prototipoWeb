@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
 
 import { calcularMiParticipacion } from '@/features/jornadas/participacion';
 import { useContextoJornada } from '@/hooks/useContexto';
@@ -9,14 +8,12 @@ import { mensajeDeError } from '@/lib/errores';
 import { obtenerFotosDeJornada } from '@/lib/fotosStore';
 import {
   cancelarJornada,
-  confirmarUbicacionJornadaConGPS,
   contarPendientesValidacion,
   obtenerMiAsistenciaEnJornada,
   obtenerResumenAsistenciaJornada,
 } from '@/lib/gruposStore';
 import { contarPendientes, obtenerSolicitudesDeJornada } from '@/lib/revisionesStore';
 import { rutas } from '@/lib/rutas';
-import { obtenerUbicacionActual } from '@/lib/ubicacion';
 
 const FUENTES = ['grupos', 'revisiones', 'fotos'] as const;
 
@@ -31,10 +28,6 @@ export function useDetalleJornada() {
   const volver = useVolver(rutas.grupo(contexto.grupoId));
   const [confirmarCancelacion, setConfirmarCancelacion] = useState(false);
   const [error, setError] = useState('');
-  const [confirmandoUbicacion, setConfirmandoUbicacion] = useState(false);
-  const [errorUbicacion, setErrorUbicacion] = useState('');
-  const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
-  const [avisoUbicacion, setAvisoUbicacion] = useState('');
 
   const datos = useDatosStore(
     () =>
@@ -62,40 +55,6 @@ export function useDetalleJornada() {
     }
   };
 
-  const confirmarUbicacionConGPS = async () => {
-    if (!jornada || confirmandoUbicacion) return;
-    setErrorUbicacion('');
-    setSinPermisoUbicacion(false);
-    setAvisoUbicacion('');
-    setConfirmandoUbicacion(true);
-    try {
-      const lectura = await obtenerUbicacionActual();
-      if (lectura === 'sin_permiso') {
-        setSinPermisoUbicacion(true);
-        setErrorUbicacion('Sin permiso de ubicación no se puede confirmar el punto. Actívalo en los ajustes del teléfono.');
-        return;
-      }
-      if (lectura === 'sin_senal') {
-        setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
-        return;
-      }
-      confirmarUbicacionJornadaConGPS(jornada.id, lectura);
-      if (lectura.precision_metros > 50) {
-        setAvisoUbicacion(
-          `La señal es débil (precisión de ${lectura.precision_metros} m). Acércate a un lugar abierto y vuelve a confirmar desde Editar jornada si lo necesitas.`,
-        );
-      }
-    } catch (err) {
-      setErrorUbicacion(mensajeDeError(err, 'No pudimos confirmar la ubicación. Intenta de nuevo.'));
-    } finally {
-      setConfirmandoUbicacion(false);
-    }
-  };
-
-  const abrirAjustesUbicacion = () => {
-    void Linking.openSettings().catch(() => undefined);
-  };
-
   const misFotos = datos?.fotos.filter((foto) => foto.autor_id === sesion?.id) ?? [];
 
   return {
@@ -111,12 +70,6 @@ export function useDetalleJornada() {
     miAsistencia: datos?.miAsistencia,
     miParticipacion: jornada ? calcularMiParticipacion(jornada, datos?.miAsistencia) : 'sin_registrar',
     error,
-    confirmandoUbicacion,
-    errorUbicacion,
-    sinPermisoUbicacion,
-    avisoUbicacion,
-    confirmarUbicacionConGPS,
-    abrirAjustesUbicacion,
     confirmarCancelacion,
     pedirCancelacion: () => setConfirmarCancelacion(true),
     cerrarCancelacion: () => setConfirmarCancelacion(false),
