@@ -2,7 +2,6 @@ import { Encabezado } from '@/components/ui/Encabezado';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,

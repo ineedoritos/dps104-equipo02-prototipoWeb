@@ -1,11 +1,7 @@
 import dayjs from 'dayjs';
 
-import asistenciasJson from '@/data/asistenciasGrupo.json';
-import gruposJson from '@/data/grupos.json';
-import integrantesJson from '@/data/integrantes.json';
-import jornadasJson from '@/data/jornadas.json';
-import usuariosJson from '@/data/usuarios.json';
 import { aISOConOffset, fechaEnZona, fechaHoraEnZona, horaEnZona } from '@/lib/fecha';
+import { estadoGrupos, guardarEstadoGrupos, store } from '@/lib/store';
 import { crearNotificacion } from '@/lib/notificacionesStore';
 import { distanciaMetros, type LecturaUbicacion } from '@/lib/ubicacionSimulada';
 import {
@@ -30,34 +26,16 @@ import {
   type UsuarioCuenta,
 } from '@/types/dominio';
 
-let usuarios: UsuarioCuenta[] = (usuariosJson as UsuarioCuenta[]).map((u) => ({ ...u }));
-let grupos: Grupo[] = (gruposJson as Grupo[]).map((g) => ({ ...g }));
-let integrantes: IntegranteGrupo[] = (integrantesJson as IntegranteGrupo[]).map((i) => ({ ...i }));
-let jornadas: Jornada[] = (jornadasJson as Jornada[]).map((j) => ({ ...j }));
-let asistencias: Asistencia[] = (asistenciasJson as Asistencia[]).map((a) => ({ ...a }));
-let codigosQR: CodigoQR[] = [];
-
-let sesionActual: UsuarioCuenta | null = null;
-
-type Listener = () => void;
-const listeners = new Set<Listener>();
-
-function notificar(): void {
-  listeners.forEach((listener) => listener());
-}
-
-export function suscribirStore(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const suscribirStore = store.subscribe;
 
 export function obtenerSesionActual(): UsuarioCuenta | null {
+  const { sesionActual } = estadoGrupos();
   return sesionActual;
 }
 
 export function iniciarSesion(correo: string, contrasena: string): UsuarioCuenta {
+  const { usuarios } = estadoGrupos();
+  let { sesionActual } = estadoGrupos();
   const correoNormalizado = correo.trim().toLowerCase();
   if (contrasena.length < 6) {
     throw new ErrorDominio('ERR_CREDENCIALES', 'La contraseña debe tener al menos 6 caracteres.');
@@ -72,11 +50,12 @@ export function iniciarSesion(correo: string, contrasena: string): UsuarioCuenta
   }
 
   sesionActual = encontrado;
-  notificar();
+  guardarEstadoGrupos({ sesionActual });
   return encontrado;
 }
 
 export function crearCuenta(nombre: string, correo: string, contrasena: string): UsuarioCuenta {
+  let { usuarios, sesionActual } = estadoGrupos();
   const nombreLimpio = nombre.trim();
   const correoNormalizado = correo.trim().toLowerCase();
 
@@ -101,13 +80,14 @@ export function crearCuenta(nombre: string, correo: string, contrasena: string):
 
   usuarios = [...usuarios, nuevoUsuario];
   sesionActual = nuevoUsuario;
-  notificar();
+  guardarEstadoGrupos({ usuarios, sesionActual });
   return nuevoUsuario;
 }
 
 export function cerrarSesion(): void {
+  let { sesionActual } = estadoGrupos();
   sesionActual = null;
-  notificar();
+  guardarEstadoGrupos({ sesionActual });
 }
 
 export function derivarEstadoJornada(jornada: Jornada, ahora = dayjs()): EstadoJornada {
@@ -126,6 +106,7 @@ export function derivarEstadoJornada(jornada: Jornada, ahora = dayjs()): EstadoJ
 }
 
 export function obtenerMisGrupos(): ResumenGrupoUsuario[] {
+  const { grupos, integrantes, jornadas, sesionActual } = estadoGrupos();
   if (!sesionActual) {
     return [];
   }
@@ -161,10 +142,12 @@ export function obtenerMisGrupos(): ResumenGrupoUsuario[] {
 }
 
 export function obtenerGrupoPorId(grupoId: string): Grupo | undefined {
+  const { grupos } = estadoGrupos();
   return grupos.find((g) => g.id === grupoId);
 }
 
 export function obtenerMiRolEnGrupo(grupoId: string): RolGrupo | null {
+  const { integrantes, sesionActual } = estadoGrupos();
   if (!sesionActual) {
     return null;
   }
@@ -175,6 +158,8 @@ export function obtenerMiRolEnGrupo(grupoId: string): RolGrupo | null {
 }
 
 export function crearGrupo(datos: { nombre: string; descripcion?: string }): Grupo {
+  const { sesionActual } = estadoGrupos();
+  let { grupos, integrantes } = estadoGrupos();
   if (!sesionActual) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para crear un grupo.');
   }
@@ -208,11 +193,12 @@ export function crearGrupo(datos: { nombre: string; descripcion?: string }): Gru
 
   grupos = [nuevoGrupo, ...grupos];
   integrantes = [...integrantes, nuevaMembresia];
-  notificar();
+  guardarEstadoGrupos({ grupos, integrantes });
   return nuevoGrupo;
 }
 
 function exigirResponsable(grupoId: string): UsuarioCuenta {
+  const { sesionActual } = estadoGrupos();
   if (!sesionActual || obtenerMiRolEnGrupo(grupoId) !== 'responsable') {
     throw new ErrorDominio(
       'ERR_NO_AUTORIZADO',
@@ -232,6 +218,7 @@ export function actualizarConfiguracionGrupo(
     requiere_validacion?: boolean;
   },
 ): Grupo {
+  let { grupos } = estadoGrupos();
   exigirResponsable(grupoId);
 
   const gpsFinal = config.modalidad_asistencia === 'qr' ? config.gps_habilitado : false;
@@ -256,11 +243,12 @@ export function actualizarConfiguracionGrupo(
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró el grupo solicitado.');
   }
 
-  notificar();
+  guardarEstadoGrupos({ grupos });
   return actualizado;
 }
 
 export function obtenerIntegrantesActivos(grupoId: string): IntegranteConUsuario[] {
+  const { usuarios, integrantes } = estadoGrupos();
   return integrantes
     .filter((i) => i.grupo_id === grupoId && i.retirado_en === null)
     .map((i) => {
@@ -284,6 +272,8 @@ export function agregarIntegrantePorCorreo(
   correo: string,
   rol: RolGrupo,
 ): IntegranteConUsuario {
+  const { usuarios } = estadoGrupos();
+  let { integrantes } = estadoGrupos();
   exigirResponsable(grupoId);
 
   const correoNormalizado = correo.trim().toLowerCase();
@@ -314,11 +304,12 @@ export function agregarIntegrantePorCorreo(
   };
 
   integrantes = [...integrantes, nuevo];
-  notificar();
+  guardarEstadoGrupos({ integrantes });
   return { ...nuevo, usuario };
 }
 
 function contarResponsablesActivos(grupoId: string): number {
+  const { integrantes } = estadoGrupos();
   return integrantes.filter(
     (i) => i.grupo_id === grupoId && i.retirado_en === null && i.rol === 'responsable',
   ).length;
@@ -329,6 +320,7 @@ export function cambiarRolIntegrante(
   integranteId: string,
   nuevoRol: RolGrupo,
 ): void {
+  let { integrantes } = estadoGrupos();
   exigirResponsable(grupoId);
 
   const objetivo = integrantes.find(
@@ -349,10 +341,11 @@ export function cambiarRolIntegrante(
   }
 
   integrantes = integrantes.map((i) => (i.id === integranteId ? { ...i, rol: nuevoRol } : i));
-  notificar();
+  guardarEstadoGrupos({ integrantes });
 }
 
 export function retirarIntegrante(grupoId: string, integranteId: string): void {
+  let { integrantes } = estadoGrupos();
   const actual = exigirResponsable(grupoId);
 
   const objetivo = integrantes.find(
@@ -377,7 +370,7 @@ export function retirarIntegrante(grupoId: string, integranteId: string): void {
 
   // Si se retiró a sí mismo, no rompe la lista: la UI detecta pérdida de rol.
   void actual;
-  notificar();
+  guardarEstadoGrupos({ integrantes });
 }
 
 /**
@@ -386,6 +379,7 @@ export function retirarIntegrante(grupoId: string, integranteId: string): void {
  * paso: el grupo nunca queda sin responsable (`ERR_ULTIMO_RESPONSABLE`).
  */
 export function salirDelGrupo(grupoId: string, sucesorIntegranteId?: string): void {
+  let { integrantes } = estadoGrupos();
   const actual = exigirResponsable(grupoId);
   const miMembresia = integrantes.find(
     (i) => i.grupo_id === grupoId && i.usuario_id === actual.id && i.retirado_en === null,
@@ -424,10 +418,11 @@ export function salirDelGrupo(grupoId: string, sucesorIntegranteId?: string): vo
     }
     return i;
   });
-  notificar();
+  guardarEstadoGrupos({ integrantes });
 }
 
 export function obtenerJornadasDeGrupo(grupoId: string): Jornada[] {
+  const { jornadas } = estadoGrupos();
   return jornadas
     .filter((j) => j.grupo_id === grupoId)
     .sort((a, b) => a.inicio_en.localeCompare(b.inicio_en));
@@ -458,10 +453,12 @@ export function agruparJornadas(lista: Jornada[]): {
 }
 
 export function obtenerJornadaPorId(jornadaId: string): Jornada | undefined {
+  const { jornadas } = estadoGrupos();
   return jornadas.find((j) => j.id === jornadaId);
 }
 
 export function jornadaTieneRegistros(jornadaId: string): boolean {
+  const { asistencias } = estadoGrupos();
   return asistencias.some((a) => a.jornada_id === jornadaId);
 }
 
@@ -522,6 +519,7 @@ export function crearJornada(
     refUbicacionEn?: string | null;
   },
 ): Jornada {
+  let { jornadas } = estadoGrupos();
   const actual = exigirResponsable(grupoId);
   const grupo = obtenerGrupoPorId(grupoId);
   if (!grupo) {
@@ -567,7 +565,7 @@ export function crearJornada(
   };
 
   jornadas = [nueva, ...jornadas];
-  notificar();
+  guardarEstadoGrupos({ jornadas });
   return nueva;
 }
 
@@ -584,6 +582,7 @@ export function editarJornada(
     refUbicacionEn?: string | null;
   },
 ): Jornada {
+  let { jornadas } = estadoGrupos();
   const existente = obtenerJornadaPorId(jornadaId);
   if (!existente) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -639,11 +638,12 @@ export function editarJornada(
   };
 
   jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));
-  notificar();
+  guardarEstadoGrupos({ jornadas });
   return actualizada;
 }
 
 export function cancelarJornada(jornadaId: string): Jornada {
+  let { jornadas } = estadoGrupos();
   const existente = obtenerJornadaPorId(jornadaId);
   if (!existente) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -653,7 +653,7 @@ export function cancelarJornada(jornadaId: string): Jornada {
 
   const actualizada: Jornada = { ...existente, cancelada: true };
   jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));
-  notificar();
+  guardarEstadoGrupos({ jornadas });
   return actualizada;
 }
 
@@ -662,6 +662,7 @@ export function obtenerParticipantesActivos(grupoId: string): IntegranteConUsuar
 }
 
 export function obtenerAsistenciasDeJornada(jornadaId: string): Asistencia[] {
+  const { asistencias } = estadoGrupos();
   return asistencias.filter((a) => a.jornada_id === jornadaId);
 }
 
@@ -707,6 +708,7 @@ export function guardarAsistenciasManual(
     motivoAusencia?: string | null;
   }>,
 ): void {
+  let { asistencias } = estadoGrupos();
   const jornada = obtenerJornadaPorId(jornadaId);
   if (!jornada) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -827,7 +829,7 @@ export function guardarAsistenciasManual(
     });
   }
 
-  notificar();
+  guardarEstadoGrupos({ asistencias });
 }
 
 export function ajustarHorasAsistencia(
@@ -840,6 +842,7 @@ export function ajustarHorasAsistencia(
     motivoAjuste?: string;
   },
 ): Asistencia {
+  let { asistencias } = estadoGrupos();
   const jornada = obtenerJornadaPorId(jornadaId);
   if (!jornada) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -978,7 +981,7 @@ export function ajustarHorasAsistencia(
     mensaje: `Se registraron ${datos.minutosReconocidos} min reconocidos en ${jornada.titulo}.`,
   });
 
-  notificar();
+  guardarEstadoGrupos({ asistencias });
   return actualizada;
 }
 
@@ -991,6 +994,7 @@ export function tieneHorasIncompletas(jornada: Jornada, asistencia: Asistencia):
 }
 
 export function contarPendientesValidacion(jornadaId: string): number {
+  const { asistencias } = estadoGrupos();
   const jornada = obtenerJornadaPorId(jornadaId);
   if (!jornada || !jornada.requiere_validacion) {
     return 0;
@@ -1001,6 +1005,7 @@ export function contarPendientesValidacion(jornadaId: string): number {
 }
 
 export function aprobarAsistencia(asistenciaId: string): Asistencia {
+  let { asistencias } = estadoGrupos();
   const existente = asistencias.find((a) => a.id === asistenciaId);
   if (!existente) {
     throw new ErrorDominio('ERR_VALIDACION', 'No se encontró el registro de asistencia.');
@@ -1051,7 +1056,7 @@ export function aprobarAsistencia(asistenciaId: string): Asistencia {
     mensaje: `Tu registro en ${jornada.titulo} fue aprobado.`,
   });
 
-  notificar();
+  guardarEstadoGrupos({ asistencias });
   return actualizada;
 }
 
@@ -1059,6 +1064,7 @@ export function aprobarCompletos(jornadaId: string): {
   aprobados: number;
   omitidos: number;
 } {
+  let { asistencias } = estadoGrupos();
   const jornada = obtenerJornadaPorId(jornadaId);
   if (!jornada) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -1106,19 +1112,21 @@ export function aprobarCompletos(jornadaId: string): {
   });
 
   if (aprobados > 0) {
-    notificar();
+    guardarEstadoGrupos({ asistencias });
   }
 
   return { aprobados, omitidos };
 }
 
 export function obtenerCodigoQRVigente(jornadaId: string): CodigoQR | undefined {
+  const { codigosQR } = estadoGrupos();
   return codigosQR.find(
     (c) => c.jornada_id === jornadaId && c.revocado_en === null,
   );
 }
 
 export function generarCodigoQR(jornadaId: string, caducidadMinutos: 5 | 10 | 15 | 30): CodigoQR {
+  let { codigosQR } = estadoGrupos();
   const jornada = obtenerJornadaPorId(jornadaId);
   if (!jornada) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No se encontró la jornada solicitada.');
@@ -1163,7 +1171,7 @@ export function generarCodigoQR(jornadaId: string, caducidadMinutos: 5 | 10 | 15
   };
 
   codigosQR = [nuevo, ...codigosQR];
-  notificar();
+  guardarEstadoGrupos({ codigosQR });
   return nuevo;
 }
 
@@ -1177,6 +1185,7 @@ export function obtenerReporteGrupo(
     hasta?: string;
   },
 ): ResumenReporteGrupo {
+  const { jornadas, asistencias } = estadoGrupos();
   exigirResponsable(grupoId);
 
   const hoy = fechaEnZona();
@@ -1279,6 +1288,7 @@ export function obtenerReporteGrupo(
 }
 
 export function obtenerMiAsistenciaEnJornada(jornadaId: string): Asistencia | undefined {
+  const { asistencias, sesionActual } = estadoGrupos();
   if (!sesionActual) {
     return undefined;
   }
@@ -1288,6 +1298,7 @@ export function obtenerMiAsistenciaEnJornada(jornadaId: string): Asistencia | un
 }
 
 export function obtenerResponsableDeGrupo(grupoId: string): UsuarioCuenta | undefined {
+  const { usuarios, integrantes } = estadoGrupos();
   const integrante = integrantes.find(
     (i) => i.grupo_id === grupoId && i.rol === 'responsable' && i.retirado_en === null,
   );
@@ -1298,6 +1309,7 @@ export function obtenerResponsableDeGrupo(grupoId: string): UsuarioCuenta | unde
 }
 
 export function obtenerMisGruposParaHistorial(): Array<{ grupo: Grupo; retirado: boolean }> {
+  const { grupos, integrantes, sesionActual } = estadoGrupos();
   if (!sesionActual) {
     return [];
   }
@@ -1326,6 +1338,7 @@ export function obtenerMisGruposParaHistorial(): Array<{ grupo: Grupo; retirado:
 }
 
 export function obtenerMiHistorial(grupoId?: string): ResumenMiHistorial {
+  const { grupos, integrantes, jornadas, asistencias, sesionActual } = estadoGrupos();
   if (!sesionActual) {
     return {
       registros: [],
@@ -1446,6 +1459,8 @@ export function registrarAsistenciaQR(
   codigoSimulado?: 'VALIDO' | 'EXPIRADO' | 'REVOCADO' | 'INVALIDO',
   ubicacion?: LecturaUbicacion,
 ): ResultadoRegistroQR {
+  const { integrantes, sesionActual } = estadoGrupos();
+  let { asistencias } = estadoGrupos();
   if (!sesionActual) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para registrar asistencia.');
   }
@@ -1571,7 +1586,7 @@ export function registrarAsistenciaQR(
     asistencias = previa
       ? asistencias.map((a) => (a.id === previa.id ? nueva : a))
       : [...asistencias, nueva];
-    notificar();
+    guardarEstadoGrupos({ asistencias });
 
     return {
       tipo: 'presencia',
@@ -1606,7 +1621,7 @@ export function registrarAsistenciaQR(
     };
 
     asistencias = asistencias.map((a) => (a.id === previa.id ? actualizada : a));
-    notificar();
+    guardarEstadoGrupos({ asistencias });
 
     return {
       tipo: 'salida',
@@ -1637,7 +1652,7 @@ export function registrarAsistenciaQR(
   asistencias = previa
     ? asistencias.map((a) => (a.id === previa.id ? entrada : a))
     : [...asistencias, entrada];
-  notificar();
+  guardarEstadoGrupos({ asistencias });
 
   return {
     tipo: 'entrada',

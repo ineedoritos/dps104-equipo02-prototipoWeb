@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colores, espaciados, forma, fuentes, radios, tipografia } from '@/lib/tema';
-import type { EstadoActividad, EstadoAsistencia } from '@/types/actividad';
+import type { EstadoAsistencia } from '@/types/dominio';
 
 export type TonoEstado =
   | 'presente'
@@ -46,13 +46,6 @@ const CONFIGURACION: Record<TonoEstado, ConfiguracionEstado> = {
   rechazada: { fondo: forma.rose, texto: forma.roseInk, etiqueta: 'Rechazada' },
   pendienteValidacion: { fondo: forma.peach, texto: forma.peachInk, etiqueta: 'Pendiente' },
   aprobadoValidacion: { fondo: forma.mint, texto: forma.mintInk, etiqueta: 'Aprobado' },
-};
-
-/** Semántica única del estado de una jornada. */
-export const ESTADO_JORNADA: Record<EstadoActividad, { tono: TonoEstado; etiqueta: string }> = {
-  current: { tono: 'enCurso', etiqueta: 'En curso' },
-  upcoming: { tono: 'programada', etiqueta: 'Programada' },
-  completed: { tono: 'completada', etiqueta: 'Finalizada' },
 };
 
 /** Semántica única del estado de asistencia. */

@@ -9,7 +9,7 @@ import { Boton } from '@/components/ui/Boton';
 import { CampoTexto } from '@/components/ui/CampoTexto';
 import { PieAccion } from '@/components/ui/PieAccion';
 import { crearGrupo } from '@/lib/gruposStore';
-import { colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
+import { colores, espaciados, radios } from '@/lib/tema';
 import { ErrorDominio } from '@/types/dominio';
 
 export default function CrearGrupoScreen() {

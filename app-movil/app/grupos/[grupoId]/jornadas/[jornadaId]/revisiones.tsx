@@ -1,7 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -36,7 +35,6 @@ import {
 } from '@/lib/revisionesStore';
 import {
   cifrasTabulares,
-  colores,
   espaciados,
   forma,
   fuentes,
