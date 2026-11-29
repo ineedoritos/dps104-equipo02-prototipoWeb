@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -134,7 +135,10 @@ export default function MiHistorialScreen() {
   }
 
   const registrosVisibles = resumen.registros;
-  const meses = agruparPorMes(registrosVisibles);
+  const filas = agruparPorMes(registrosVisibles).flatMap((mes) => [
+    { tipo: 'mes' as const, clave: mes.clave, titulo: mes.titulo },
+    ...mes.items.map((item) => ({ tipo: 'registro' as const, clave: item.asistencia.id, item })),
+  ]);
 
   return (
     <SafeAreaView edges={[]} style={styles.pantalla}>
@@ -144,7 +148,7 @@ export default function MiHistorialScreen() {
         </Text>
       </View>
 
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.contenido}
         refreshControl={
           <RefreshControl
@@ -155,162 +159,156 @@ export default function MiHistorialScreen() {
           />
         }
         showsVerticalScrollIndicator={false}
-      >
-        <ScrollView
-          contentContainerStyle={styles.filtrosGrupo}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-        >
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setFiltroGrupoId(undefined)}
-            style={[styles.chipFiltro, !filtroGrupoId && styles.chipFiltroActivo]}
-          >
-            <Text style={[styles.textoChipFiltro, !filtroGrupoId && styles.textoChipFiltroActivo]}>
-              Todos
-            </Text>
-          </Pressable>
-
-          {gruposFiltro.map(({ grupo, retirado }) => {
-            const activo = filtroGrupoId === grupo.id;
-            return (
+        data={filas}
+        keyExtractor={(fila) => fila.clave}
+        ListHeaderComponent={
+          <View style={styles.cabeceraLista}>
+            <ScrollView
+              contentContainerStyle={styles.filtrosGrupo}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+            >
               <Pressable
-                key={grupo.id}
                 accessibilityRole="button"
-                onPress={() => setFiltroGrupoId(grupo.id)}
-                style={[styles.chipFiltro, activo && styles.chipFiltroActivo]}
+                onPress={() => setFiltroGrupoId(undefined)}
+                style={[styles.chipFiltro, !filtroGrupoId && styles.chipFiltroActivo]}
               >
-                <Text style={[styles.textoChipFiltro, activo && styles.textoChipFiltroActivo]}>
-                  {retirado ? `${grupo.nombre} (Retirado)` : grupo.nombre}
+                <Text style={[styles.textoChipFiltro, !filtroGrupoId && styles.textoChipFiltroActivo]}>
+                  Todos
                 </Text>
               </Pressable>
-            );
-          })}
-        </ScrollView>
 
+              {gruposFiltro.map(({ grupo, retirado }) => {
+                const activo = filtroGrupoId === grupo.id;
+                return (
+                  <Pressable
+                    key={grupo.id}
+                    accessibilityRole="button"
+                    onPress={() => setFiltroGrupoId(grupo.id)}
+                    style={[styles.chipFiltro, activo && styles.chipFiltroActivo]}
+                  >
+                    <Text style={[styles.textoChipFiltro, activo && styles.textoChipFiltroActivo]}>
+                      {retirado ? `${grupo.nombre} (Retirado)` : grupo.nombre}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
+            {registrosVisibles.length === 0 ? (
+              <EstadoVacio
+                descripcion="Cuando participes en una jornada aparecerá tu registro aquí."
+                icono="reloj"
+                titulo="Todavía no tienes registros de participación"
+              />
+            ) : null}
 
+            {registrosVisibles.length > 0 ? (
+                <View style={styles.gridResumen}>
+                  <View style={styles.tarjetaResumen}>
+                    <Text style={styles.etiquetaResumen}>Asistencia</Text>
+                    <Text style={[styles.valorResumen, cifrasTabulares]}>
+                      {resumen.tasaAsistencia !== null ? `${resumen.tasaAsistencia}%` : '—'}
+                    </Text>
+                    <Text style={[styles.desgloseResumen, cifrasTabulares]}>
+                      {resumen.presentes} presentes · {resumen.justificadas} justificadas ·{' '}
+                      {resumen.ausentes} ausentes
+                    </Text>
+                  </View>
 
-        {registrosVisibles.length === 0 ? (
-          <EstadoVacio
-            descripcion="Cuando participes en una jornada aparecerá tu registro aquí."
-            icono="reloj"
-            titulo="Todavía no tienes registros de participación"
-          />
-        ) : null}
+                  {resumen.aplicaControlHoras ? (
+                    <View style={styles.tarjetaResumen}>
+                      <Text style={styles.etiquetaResumen}>Horas</Text>
+                      <View style={styles.filaHoras}>
+                        <View style={styles.datoHora}>
+                          <Text style={styles.etiquetaDato}>Registradas</Text>
+                          <Text style={[styles.valorHora, cifrasTabulares]}>
+                            {formatearDuracion(resumen.minutosRegistrados)}
+                          </Text>
+                        </View>
+                        <View style={styles.datoHora}>
+                          <Text style={styles.etiquetaDato}>Reconocidas</Text>
+                          <Text style={[styles.valorHora, cifrasTabulares]}>
+                            {formatearDuracion(resumen.minutosReconocidos)}
+                          </Text>
+                        </View>
+                        {resumen.minutosPendientes > 0 ? (
+                          <View style={styles.datoHora}>
+                            <Text style={styles.etiquetaDato}>Pendientes</Text>
+                            <Text style={[styles.valorHora, cifrasTabulares]}>
+                              {formatearDuracion(resumen.minutosPendientes)}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+            ) : null}
+          </View>
+        }
+        renderItem={({ item: fila }) => {
+          if (fila.tipo === 'mes') {
+            return <Seccion titulo={fila.titulo} />;
+          }
+          const { item } = fila;
+          const badge = obtenerBadgeRegistro(item);
+          const fechaTexto = formatearDia(item.jornada.inicio_en.slice(0, 10), {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+          });
+          const tieneAjuste =
+            !item.jornada.cancelada &&
+            item.jornada.control_horas &&
+            item.asistencia.estado === 'presente' &&
+            item.asistencia.duracion_minutos !== null &&
+            item.asistencia.minutos_reconocidos !== null &&
+            item.asistencia.minutos_reconocidos < item.asistencia.duracion_minutos;
 
-        {registrosVisibles.length > 0 ? (
-          <>
-            <View style={styles.gridResumen}>
-              <View style={styles.tarjetaResumen}>
-                <Text style={styles.etiquetaResumen}>Asistencia</Text>
-                <Text style={[styles.valorResumen, cifrasTabulares]}>
-                  {resumen.tasaAsistencia !== null ? `${resumen.tasaAsistencia}%` : '—'}
-                </Text>
-                <Text style={[styles.desgloseResumen, cifrasTabulares]}>
-                  {resumen.presentes} presentes · {resumen.justificadas} justificadas ·{' '}
-                  {resumen.ausentes} ausentes
-                </Text>
+          return (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({
+                  pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/mi-registro',
+                  params: {
+                    grupoId: item.grupo.id,
+                    jornadaId: item.jornada.id,
+                  },
+                })
+              }
+              style={({ pressed }) => [
+                styles.tarjetaRegistro,
+                pressed && styles.tarjetaPresionada,
+              ]}
+            >
+              <View style={styles.filaSuperior}>
+                <Text style={styles.tituloJornada}>{item.jornada.titulo}</Text>
+                <Estado etiqueta={badge.etiqueta} tono={badge.tono} />
               </View>
 
-              {resumen.aplicaControlHoras ? (
-                <View style={styles.tarjetaResumen}>
-                  <Text style={styles.etiquetaResumen}>Horas</Text>
-                  <View style={styles.filaHoras}>
-                    <View style={styles.datoHora}>
-                      <Text style={styles.etiquetaDato}>Registradas</Text>
-                      <Text style={[styles.valorHora, cifrasTabulares]}>
-                        {formatearDuracion(resumen.minutosRegistrados)}
-                      </Text>
-                    </View>
-                    <View style={styles.datoHora}>
-                      <Text style={styles.etiquetaDato}>Reconocidas</Text>
-                      <Text style={[styles.valorHora, cifrasTabulares]}>
-                        {formatearDuracion(resumen.minutosReconocidos)}
-                      </Text>
-                    </View>
-                    {resumen.minutosPendientes > 0 ? (
-                      <View style={styles.datoHora}>
-                        <Text style={styles.etiquetaDato}>Pendientes</Text>
-                        <Text style={[styles.valorHora, cifrasTabulares]}>
-                          {formatearDuracion(resumen.minutosPendientes)}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
+              <Text style={styles.metaRegistro}>
+                {item.grupo.nombre} · {fechaTexto}
+              </Text>
+
+              {item.asistencia.estado === 'justificada' &&
+              item.asistencia.motivo_ausencia ? (
+                <Text style={styles.notaDetalle}>
+                  Motivo: {item.asistencia.motivo_ausencia}
+                </Text>
               ) : null}
-            </View>
 
-            <View style={styles.listaMeses}>
-              {meses.map((mes) => (
-                <Seccion key={mes.clave} titulo={mes.titulo}>
-                  <View style={styles.listaRegistros}>
-                    {mes.items.map((item) => {
-                      const badge = obtenerBadgeRegistro(item);
-                      const fechaTexto = formatearDia(item.jornada.inicio_en.slice(0, 10), {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      });
-                      const tieneAjuste =
-                        !item.jornada.cancelada &&
-                        item.jornada.control_horas &&
-                        item.asistencia.estado === 'presente' &&
-                        item.asistencia.duracion_minutos !== null &&
-                        item.asistencia.minutos_reconocidos !== null &&
-                        item.asistencia.minutos_reconocidos < item.asistencia.duracion_minutos;
-
-                      return (
-                        <Pressable
-                          key={item.asistencia.id}
-                          accessibilityRole="button"
-                          onPress={() =>
-                            router.push({
-                              pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/mi-registro',
-                              params: {
-                                grupoId: item.grupo.id,
-                                jornadaId: item.jornada.id,
-                              },
-                            })
-                          }
-                          style={({ pressed }) => [
-                            styles.tarjetaRegistro,
-                            pressed && styles.tarjetaPresionada,
-                          ]}
-                        >
-                          <View style={styles.filaSuperior}>
-                            <Text style={styles.tituloJornada}>{item.jornada.titulo}</Text>
-                            <Estado etiqueta={badge.etiqueta} tono={badge.tono} />
-                          </View>
-
-                          <Text style={styles.metaRegistro}>
-                            {item.grupo.nombre} · {fechaTexto}
-                          </Text>
-
-                          {item.asistencia.estado === 'justificada' &&
-                          item.asistencia.motivo_ausencia ? (
-                            <Text style={styles.notaDetalle}>
-                              Motivo: {item.asistencia.motivo_ausencia}
-                            </Text>
-                          ) : null}
-
-                          {tieneAjuste ? (
-                            <Text style={[styles.notaAjuste, cifrasTabulares]}>
-                              Registrado: {formatearDuracion(item.asistencia.duracion_minutos)} ·
-                              Reconocido: {formatearDuracion(item.asistencia.minutos_reconocidos)}
-                            </Text>
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </Seccion>
-              ))}
-            </View>
-          </>
-        ) : null}
-      </ScrollView>
+              {tieneAjuste ? (
+                <Text style={[styles.notaAjuste, cifrasTabulares]}>
+                  Registrado: {formatearDuracion(item.asistencia.duracion_minutos)} ·
+                  Reconocido: {formatearDuracion(item.asistencia.minutos_reconocidos)}
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -416,10 +414,7 @@ const styles = StyleSheet.create({
     letterSpacing: interletrado.tituloSm,
     fontFamily: fuentes.fuerte,
   },
-  listaMeses: {
-    gap: espaciados.lg,
-  },
-  listaRegistros: {
+  cabeceraLista: {
     gap: espaciados.md,
   },
   tarjetaRegistro: {

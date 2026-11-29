@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
@@ -161,79 +161,83 @@ export default function IntegrantesScreen() {
   return (
     <View style={styles.pantalla}>
 
-      <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-        {errorAccion ? <Aviso texto={errorAccion} tipo="error" /> : null}
+      <FlatList
+        contentContainerStyle={styles.contenido}
+        data={otrosIntegrantes}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={
+          <View style={styles.cabeceraLista}>
+            {errorAccion ? <Aviso texto={errorAccion} tipo="error" /> : null}
 
-        <View style={styles.tarjeta}>
-          <Text style={styles.tituloBloque}>Agregar por correo</Text>
+            <View style={styles.tarjeta}>
+              <Text style={styles.tituloBloque}>Agregar por correo</Text>
 
-          <CampoTexto
-            autoCapitalize="none"
-            autoComplete="email"
-            error={errorCorreo}
-            etiqueta="Correo de cuenta existente"
-            keyboardType="email-address"
-            onChangeText={(valor) => {
-              setCorreoNuevo(valor);
-              if (errorCorreo) setErrorCorreo('');
-            }}
-            placeholder="persona@ejemplo.com"
-            value={correoNuevo}
-          />
+              <CampoTexto
+                autoCapitalize="none"
+                autoComplete="email"
+                error={errorCorreo}
+                etiqueta="Correo de cuenta existente"
+                keyboardType="email-address"
+                onChangeText={(valor) => {
+                  setCorreoNuevo(valor);
+                  if (errorCorreo) setErrorCorreo('');
+                }}
+                placeholder="persona@ejemplo.com"
+                value={correoNuevo}
+              />
 
-          <SelectorTarjeta
-            accessibilityLabel="Rol del nuevo integrante"
-            onCambiar={setRolInicial}
-            opciones={OPCIONES_ROL}
-            valor={rolInicial}
-          />
+              <SelectorTarjeta
+                accessibilityLabel="Rol del nuevo integrante"
+                onCambiar={setRolInicial}
+                opciones={OPCIONES_ROL}
+                valor={rolInicial}
+              />
 
-          <Boton cargando={cargando} onPress={manejarAgregar} titulo="Agregar" />
-        </View>
+              <Boton cargando={cargando} onPress={manejarAgregar} titulo="Agregar" />
+            </View>
 
-        <View style={styles.encabezadoLista}>
-          <Text style={[styles.contador, cifrasTabulares]}>
-            {otrosIntegrantes.length}{' '}
-            {otrosIntegrantes.length === 1 ? 'integrante además de ti' : 'integrantes además de ti'}
-          </Text>
-        </View>
-
-        <View style={styles.lista}>
-          {otrosIntegrantes.map((item) => {
-            return (
-              <View key={item.id} style={styles.tarjetaIntegrante}>
-                <View style={styles.filaInfo}>
-                  <View style={styles.datosPersona}>
-                    <Text style={styles.nombrePersona}>{item.usuario.nombre}</Text>
-                    <Text style={styles.correoPersona}>{item.usuario.correo}</Text>
-                  </View>
-
-                  <Pressable
-                    accessibilityLabel={`Retirar a ${item.usuario.nombre}`}
-                    accessibilityRole="button"
-                    onPress={() => confirmarRetiro(item)}
-                    style={styles.botonRetirar}
-                  >
-                    <Text style={styles.textoRetirar}>Retirar</Text>
-                  </Pressable>
-                </View>
-
-                <SelectorTarjeta
-                  accessibilityLabel={`Rol de ${item.usuario.nombre}`}
-                  onCambiar={(nuevoRol) => manejarCambiarRol(item, nuevoRol)}
-                  opciones={OPCIONES_ROL}
-                  valor={item.rol}
-                />
+            <View style={styles.encabezadoLista}>
+              <Text style={[styles.contador, cifrasTabulares]}>
+                {otrosIntegrantes.length}{' '}
+                {otrosIntegrantes.length === 1 ? 'integrante además de ti' : 'integrantes además de ti'}
+              </Text>
+            </View>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={styles.tarjetaIntegrante}>
+            <View style={styles.filaInfo}>
+              <View style={styles.datosPersona}>
+                <Text style={styles.nombrePersona}>{item.usuario.nombre}</Text>
+                <Text style={styles.correoPersona}>{item.usuario.correo}</Text>
               </View>
-            );
-          })}
-        </View>
 
-        <Text style={styles.notaPie}>
-          Un rol por grupo. Siempre debe quedar al menos un responsable. Al retirar a alguien, su
-          historial se conserva. Para salir tú del grupo, ve a Ajustes.
-        </Text>
-      </ScrollView>
+              <Pressable
+                accessibilityLabel={`Retirar a ${item.usuario.nombre}`}
+                accessibilityRole="button"
+                onPress={() => confirmarRetiro(item)}
+                style={styles.botonRetirar}
+              >
+                <Text style={styles.textoRetirar}>Retirar</Text>
+              </Pressable>
+            </View>
+
+            <SelectorTarjeta
+              accessibilityLabel={`Rol de ${item.usuario.nombre}`}
+              onCambiar={(nuevoRol) => manejarCambiarRol(item, nuevoRol)}
+              opciones={OPCIONES_ROL}
+              valor={item.rol}
+            />
+          </View>
+        )}
+        ListFooterComponent={
+          <Text style={styles.notaPie}>
+            Un rol por grupo. Siempre debe quedar al menos un responsable. Al retirar a alguien, su
+            historial se conserva. Para salir tú del grupo, ve a Ajustes.
+          </Text>
+        }
+      />
     </View>
   );
 }
@@ -269,7 +273,7 @@ const styles = StyleSheet.create({
     fontSize: tipografia.cuerpoSm,
     fontFamily: fuentes.fuerte,
   },
-  lista: {
+  cabeceraLista: {
     gap: espaciados.md,
   },
   tarjetaIntegrante: {
