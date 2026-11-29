@@ -459,9 +459,9 @@ const styles = StyleSheet.create({
   },
   botonIcono: {
     alignItems: 'center',
-    height: 44,
+    height: tamanos.toque,
     justifyContent: 'center',
-    width: 44,
+    width: tamanos.toque,
   },
   tituloBarra: {
     color: colores.tinta,
