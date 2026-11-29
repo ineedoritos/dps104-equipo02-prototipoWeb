@@ -128,7 +128,19 @@ export function useEscanerQR() {
           });
           return;
         }
+        if (lectura.precision_metros > 50) {
+          throw new ErrorDominio(
+            'ERR_GPS_SIN_PRECISION',
+            'No pudimos ubicarte con precisión. Sal a un lugar abierto y vuelve a intentar.',
+          );
+        }
         const distancia = referencia ? Math.round(distanciaMetros(lectura, referencia)) : null;
+        if (distancia !== null && distancia > 100) {
+          throw new ErrorDominio(
+            'ERR_GPS_FUERA_DE_RADIO',
+            'Estás lejos del lugar de la jornada. Acércate al punto de encuentro e intenta de nuevo.',
+          );
+        }
         setUbicacionPendiente({
           codigo,
           ubicacion: lectura,
