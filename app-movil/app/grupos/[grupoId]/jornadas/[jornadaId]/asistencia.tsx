@@ -36,7 +36,6 @@ import {
 import { cifrasTabulares, colores, espaciados, forma, fuentes, interlineado, interletrado, radios, tamanos, tipografia } from '@/lib/tema';
 import { ErrorDominio, type Asistencia, type EstadoAsistencia, type IntegranteConUsuario } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'vacio' | 'error';
 
 interface BorradorFila {
   estado: EstadoAsistencia | null;
@@ -66,7 +65,6 @@ export default function AsistenciaManualScreen() {
   );
   const [borradores, setBorradores] = useState<Record<string, BorradorFila>>({});
   const [registrosMapa, setRegistrosMapa] = useState<Record<string, Asistencia>>({});
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [fotos, setFotos] = useState(() => obtenerFotosDeJornada(jornadaId));
   useFocusEffect(useCallback(() => {
     const actualizar = () => setFotos(obtenerFotosDeJornada(jornadaId));
@@ -242,7 +240,7 @@ export default function AsistenciaManualScreen() {
     }
   };
 
-  const listaVisible = estadoVista === 'vacio' ? [] : participantes;
+  const listaVisible = participantes;
   const subtituloModalidad =
     jornada.modalidad_asistencia === 'qr'
       ? 'Registrada por QR · corrección excepcional'
@@ -323,7 +321,7 @@ export default function AsistenciaManualScreen() {
           )}
         </View>
 
-        {jornada.requiere_validacion && estadoVista === 'normal' && listaVisible.length > 0 ? (
+        {jornada.requiere_validacion && listaVisible.length > 0 ? (
           <Boton
             deshabilitado={completosAprobables === 0 || jornada.cancelada}
             icono="hecho"
@@ -337,32 +335,9 @@ export default function AsistenciaManualScreen() {
 
         {errorGuardar ? <Aviso texto={errorGuardar} tipo="error" /> : null}
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando participantes…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  sincronizarDesdeStore();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar la lista de asistencia. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista !== 'cargando' && estadoVista !== 'error' && listaVisible.length === 0 ? (
+        {listaVisible.length === 0 ? (
           <EstadoVacio
             descripcion="Agrega integrantes con rol participante al grupo para poder pasar lista."
             icono="gente"
@@ -370,7 +345,7 @@ export default function AsistenciaManualScreen() {
           />
         ) : null}
 
-        {estadoVista === 'normal' && listaVisible.length > 0 ? (
+        {listaVisible.length > 0 ? (
           <View style={styles.lista}>
             {listaVisible.map((integrante) => {
               const borrador = borradores[integrante.usuario_id] ?? {
@@ -521,7 +496,7 @@ export default function AsistenciaManualScreen() {
         ) : null}
       </ScrollView>
 
-      {estadoVista === 'normal' && listaVisible.length > 0 ? (
+      {listaVisible.length > 0 ? (
         <PieAccion>
           <Text style={[styles.resumenPie, cifrasTabulares]}>
             {resumenVivo.presentes} presentes · {resumenVivo.ausentes} ausentes ·{' '}
@@ -543,33 +518,6 @@ const styles = StyleSheet.create({
   pantalla: {
     backgroundColor: colores.papel,
     flex: 1,
-  },
-  barraSuperior: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  tituloBarra: {
-    color: colores.tinta,
-    flex: 1,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  espacioDerecha: {
-    width: 44,
   },
   contenido: {
     gap: espaciados.md,
@@ -598,11 +546,6 @@ const styles = StyleSheet.create({
     fontFamily: fuentes.normal,
     fontSize: tipografia.micro,
     marginTop: espaciados.xs,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

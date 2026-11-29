@@ -49,7 +49,6 @@ import {
   type Jornada,
 } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 
 const MAPA_ESTADO_JORNADA: Record<EstadoJornada, { tono: TonoEstado; etiqueta: string }> = {
   en_curso: { tono: 'enCurso', etiqueta: 'En curso' },
@@ -73,7 +72,6 @@ export default function DetalleJornadaScreen() {
       ? obtenerResumenAsistenciaJornada(jornadaId)
       : { presentes: 0, ausentesJustificadas: 0, sinRegistrar: 0, totalParticipantes: 0 },
   );
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [modalCancelar, setModalCancelar] = useState(false);
   const [hojaAbierta, setHojaAbierta] = useState(false);
   const [totalSolicitudes, setTotalSolicitudes] = useState(() =>
@@ -178,210 +176,185 @@ export default function DetalleJornadaScreen() {
 
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando detalle de jornada…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  recargar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar el detalle de esta jornada. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista === 'normal' ? (
-          <>
-            {jornada.cancelada ? (
-              <Aviso
-                texto="Jornada cancelada: sus registros no cuentan en los totales ni admiten nuevas marcas."
-                tipo="error"
-              />
+        <>
+          {jornada.cancelada ? (
+            <Aviso
+              texto="Jornada cancelada: sus registros no cuentan en los totales ni admiten nuevas marcas."
+              tipo="error"
+            />
+          ) : null}
+
+          <View style={styles.tarjetaPrincipal}>
+            <View style={styles.filaEstado}>
+              <Estado etiqueta={metaEstado.etiqueta} tono={metaEstado.tono} />
+              <Text style={styles.etiquetaModalidad}>
+                {esQR ? 'Modalidad QR' : 'Modalidad manual'} ·{' '}
+                {jornada.control_horas ? 'con horas' : 'sin horas'}
+              </Text>
+            </View>
+
+            <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
+            <Text style={styles.descripcionJornada}>{jornada.descripcion}</Text>
+
+            <View style={styles.filaHorario}>
+              <Icono color={colores.tintaSuave} nombre="reloj" tamano={16} />
+              <Text style={[styles.textoHorario, cifrasTabulares]}>
+                {fechaTexto} · {horaInicio} – {horaFin}
+              </Text>
+            </View>
+
+            {jornada.gps_habilitado ? (
+              jornada.ref_ubicacion_en ? (
+                <View style={styles.filaHorario}>
+                  <Icono color={forma.mintInk} nombre="lugar" tamano={16} />
+                  <Text style={styles.textoUbicacionFijada}>
+                    Ubicación de referencia fijada (radio 100 m)
+                  </Text>
+                </View>
+              ) : (
+                <Aviso
+                  texto="Falta capturar la ubicación de referencia para validar el escaneo QR."
+                  tipo="info"
+                />
+              )
             ) : null}
 
-            <View style={styles.tarjetaPrincipal}>
-              <View style={styles.filaEstado}>
-                <Estado etiqueta={metaEstado.etiqueta} tono={metaEstado.tono} />
-                <Text style={styles.etiquetaModalidad}>
-                  {esQR ? 'Modalidad QR' : 'Modalidad manual'} ·{' '}
-                  {jornada.control_horas ? 'con horas' : 'sin horas'}
-                </Text>
-              </View>
+            <View style={styles.filaHorario}>
+              <Icono
+                color={
+                  jornada.requiere_validacion && pendientesValidacion > 0
+                    ? forma.peachInk
+                    : forma.muted
+                }
+                nombre={jornada.requiere_validacion ? 'responsable' : 'info'}
+                tamano={16}
+              />
+              <Text
+                style={[
+                  styles.textoValidacion,
+                  jornada.requiere_validacion && pendientesValidacion > 0
+                    ? styles.textoValidacionPendiente
+                    : null,
+                  cifrasTabulares,
+                ]}
+              >
+                {jornada.requiere_validacion
+                  ? pendientesValidacion > 0
+                    ? `${pendientesValidacion} ${pendientesValidacion === 1 ? 'pendiente' : 'pendientes'} de aprobar`
+                    : 'Validación activa · sin registros pendientes'
+                  : 'Esta jornada no exige validación'}
+              </Text>
+            </View>
+          </View>
 
-              <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
-              <Text style={styles.descripcionJornada}>{jornada.descripcion}</Text>
+          <View style={styles.gridResumen}>
+            <View style={styles.tarjetaStat}>
+              <Text style={[styles.valorStat, styles.colorPresente, cifrasTabulares]}>
+                {resumen.presentes}
+              </Text>
+              <Text style={styles.etiquetaStat}>Presentes</Text>
+            </View>
 
-              <View style={styles.filaHorario}>
-                <Icono color={colores.tintaSuave} nombre="reloj" tamano={16} />
-                <Text style={[styles.textoHorario, cifrasTabulares]}>
-                  {fechaTexto} · {horaInicio} – {horaFin}
-                </Text>
-              </View>
+            <View style={styles.tarjetaStat}>
+              <Text style={[styles.valorStat, styles.colorAusente, cifrasTabulares]}>
+                {resumen.ausentesJustificadas}
+              </Text>
+              <Text style={styles.etiquetaStat}>Aus. / Justif.</Text>
+            </View>
 
-              {jornada.gps_habilitado ? (
-                jornada.ref_ubicacion_en ? (
-                  <View style={styles.filaHorario}>
-                    <Icono color={forma.mintInk} nombre="lugar" tamano={16} />
-                    <Text style={styles.textoUbicacionFijada}>
-                      Ubicación de referencia fijada (radio 100 m)
-                    </Text>
-                  </View>
-                ) : (
-                  <Aviso
-                    texto="Falta capturar la ubicación de referencia para validar el escaneo QR."
-                    tipo="info"
-                  />
-                )
-              ) : null}
+            <View style={styles.tarjetaStat}>
+              <Text style={[styles.valorStat, cifrasTabulares]}>{resumen.sinRegistrar}</Text>
+              <Text style={styles.etiquetaStat}>Sin registrar</Text>
+            </View>
+          </View>
 
-              <View style={styles.filaHorario}>
+          {totalSolicitudes > 0 ? (
+            <Pressable
+              accessibilityLabel={`Solicitudes de revisión, ${pendientesRevision} ${pendientesRevision === 1 ? 'pendiente' : 'pendientes'}`}
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({
+                  pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/revisiones',
+                  params: { grupoId: grupo.id, jornadaId: jornada.id },
+                })
+              }
+              style={({ pressed }) => [
+                styles.filaRevisiones,
+                pressed && styles.filaPresionada,
+              ]}
+            >
+              <View
+                style={[
+                  styles.iconoRevisiones,
+                  {
+                    backgroundColor: pendientesRevision > 0 ? forma.peach : forma.mint,
+                  },
+                ]}
+              >
                 <Icono
-                  color={
-                    jornada.requiere_validacion && pendientesValidacion > 0
-                      ? forma.peachInk
-                      : forma.muted
-                  }
-                  nombre={jornada.requiere_validacion ? 'responsable' : 'info'}
-                  tamano={16}
+                  color={pendientesRevision > 0 ? forma.peachInk : forma.mintInk}
+                  nombre={pendientesRevision > 0 ? 'alerta' : 'hecho'}
+                  tamano={20}
                 />
-                <Text
-                  style={[
-                    styles.textoValidacion,
-                    jornada.requiere_validacion && pendientesValidacion > 0
-                      ? styles.textoValidacionPendiente
-                      : null,
-                    cifrasTabulares,
-                  ]}
-                >
-                  {jornada.requiere_validacion
-                    ? pendientesValidacion > 0
-                      ? `${pendientesValidacion} ${pendientesValidacion === 1 ? 'pendiente' : 'pendientes'} de aprobar`
-                      : 'Validación activa · sin registros pendientes'
-                    : 'Esta jornada no exige validación'}
+              </View>
+              <View style={styles.textoRevisiones}>
+                <Text style={styles.tituloRevisiones}>Solicitudes de revisión</Text>
+                <Text style={styles.subtituloRevisiones}>
+                  {pendientesRevision > 0
+                    ? 'Reclamos de participantes por revisar'
+                    : 'Todas las solicitudes fueron atendidas'}
                 </Text>
               </View>
-            </View>
+              <Estado
+                etiqueta={
+                  pendientesRevision > 0
+                    ? `${pendientesRevision} ${pendientesRevision === 1 ? 'pendiente' : 'pendientes'}`
+                    : 'Al día'
+                }
+                tono={pendientesRevision > 0 ? 'pendiente' : 'resuelta'}
+              />
+              <Icono color={forma.muted} nombre="avanzar" tamano={18} />
+            </Pressable>
+          ) : null}
 
-            <View style={styles.gridResumen}>
-              <View style={styles.tarjetaStat}>
-                <Text style={[styles.valorStat, styles.colorPresente, cifrasTabulares]}>
-                  {resumen.presentes}
-                </Text>
-                <Text style={styles.etiquetaStat}>Presentes</Text>
-              </View>
-
-              <View style={styles.tarjetaStat}>
-                <Text style={[styles.valorStat, styles.colorAusente, cifrasTabulares]}>
-                  {resumen.ausentesJustificadas}
-                </Text>
-                <Text style={styles.etiquetaStat}>Aus. / Justif.</Text>
-              </View>
-
-              <View style={styles.tarjetaStat}>
-                <Text style={[styles.valorStat, cifrasTabulares]}>{resumen.sinRegistrar}</Text>
-                <Text style={styles.etiquetaStat}>Sin registrar</Text>
-              </View>
-            </View>
-
-            {totalSolicitudes > 0 ? (
-              <Pressable
-                accessibilityLabel={`Solicitudes de revisión, ${pendientesRevision} ${pendientesRevision === 1 ? 'pendiente' : 'pendientes'}`}
-                accessibilityRole="button"
+          <View style={styles.acciones}>
+            {puedeMostrarQR ? (
+              <Boton
                 onPress={() =>
                   router.push({
-                    pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/revisiones',
+                    pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/mostrar-qr',
                     params: { grupoId: grupo.id, jornadaId: jornada.id },
                   })
                 }
-                style={({ pressed }) => [
-                  styles.filaRevisiones,
-                  pressed && styles.filaPresionada,
-                ]}
-              >
-                <View
-                  style={[
-                    styles.iconoRevisiones,
-                    {
-                      backgroundColor: pendientesRevision > 0 ? forma.peach : forma.mint,
-                    },
-                  ]}
-                >
-                  <Icono
-                    color={pendientesRevision > 0 ? forma.peachInk : forma.mintInk}
-                    nombre={pendientesRevision > 0 ? 'alerta' : 'hecho'}
-                    tamano={20}
-                  />
-                </View>
-                <View style={styles.textoRevisiones}>
-                  <Text style={styles.tituloRevisiones}>Solicitudes de revisión</Text>
-                  <Text style={styles.subtituloRevisiones}>
-                    {pendientesRevision > 0
-                      ? 'Reclamos de participantes por revisar'
-                      : 'Todas las solicitudes fueron atendidas'}
-                  </Text>
-                </View>
-                <Estado
-                  etiqueta={
-                    pendientesRevision > 0
-                      ? `${pendientesRevision} ${pendientesRevision === 1 ? 'pendiente' : 'pendientes'}`
-                      : 'Al día'
-                  }
-                  tono={pendientesRevision > 0 ? 'pendiente' : 'resuelta'}
-                />
-                <Icono color={forma.muted} nombre="avanzar" tamano={18} />
-              </Pressable>
+                titulo="Mostrar QR"
+              />
             ) : null}
 
-            <View style={styles.acciones}>
-              {puedeMostrarQR ? (
-                <Boton
-                  onPress={() =>
-                    router.push({
-                      pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/mostrar-qr',
-                      params: { grupoId: grupo.id, jornadaId: jornada.id },
-                    })
-                  }
-                  titulo="Mostrar QR"
-                />
-              ) : null}
+            {puedePasarLista ? (
+              <Boton
+                onPress={() =>
+                  router.push({
+                    pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/asistencia',
+                    params: { grupoId: grupo.id, jornadaId: jornada.id },
+                  })
+                }
+                titulo={esQR ? 'Ver asistencia y corregir' : 'Pasar lista'}
+                variante={puedeMostrarQR ? 'secundario' : 'primario'}
+              />
+            ) : null}
 
-              {puedePasarLista ? (
-                <Boton
-                  onPress={() =>
-                    router.push({
-                      pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/asistencia',
-                      params: { grupoId: grupo.id, jornadaId: jornada.id },
-                    })
-                  }
-                  titulo={esQR ? 'Ver asistencia y corregir' : 'Pasar lista'}
-                  variante={puedeMostrarQR ? 'secundario' : 'primario'}
-                />
-              ) : null}
+            {!jornada.cancelada && estado === 'programada' ? (
+              <Aviso
+                texto="La jornada aún está programada. Podrás registrar asistencia cuando inicie su horario."
+                tipo="info"
+              />
+            ) : null}
 
-              {!jornada.cancelada && estado === 'programada' ? (
-                <Aviso
-                  texto="La jornada aún está programada. Podrás registrar asistencia cuando inicie su horario."
-                  tipo="info"
-                />
-              ) : null}
+          </View>
 
-            </View>
-
-          </>
-        ) : null}
+        </>
       </ScrollView>
 
 
@@ -447,42 +420,16 @@ const styles = StyleSheet.create({
     backgroundColor: colores.papel,
     flex: 1,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.sm,
-  },
   botonIcono: {
     alignItems: 'center',
     height: tamanos.toque,
     justifyContent: 'center',
     width: tamanos.toque,
   },
-  tituloBarra: {
-    color: colores.tinta,
-    flex: 1,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  espacioDerecha: {
-    width: 44,
-  },
   contenido: {
     gap: espaciados.lg,
     padding: espaciados.lg,
     paddingBottom: espaciados.xxxl,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

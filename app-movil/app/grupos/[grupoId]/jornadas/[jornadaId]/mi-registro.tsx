@@ -55,7 +55,6 @@ import {
 } from '@/lib/tema';
 import { ErrorDominio } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 
 function formatearHoraCorta(iso: string | null): string {
   if (!iso) {
@@ -71,7 +70,6 @@ export default function DetalleRegistroScreen() {
     jornadaId: string;
   }>();
 
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [tick, setTick] = useState(0);
   const [modalRevision, setModalRevision] = useState(false);
   const [motivoSolicitud, setMotivoSolicitud] = useState('');
@@ -236,241 +234,216 @@ export default function DetalleRegistroScreen() {
 
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando detalle…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  recargar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar el detalle de tu registro. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista === 'normal' ? (
-          <>
-            <View style={styles.tarjetaCabecera}>
-              <View style={styles.filaTitulo}>
-                <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
-                {metaEstado ? (
-                  <Estado etiqueta={metaEstado.etiqueta} tono={metaEstado.tono} />
-                ) : (
-                  <Estado etiqueta="Sin registro" tono="sinRegistro" />
-                )}
-              </View>
-              <Text style={styles.metaGrupo}>{grupo.nombre}</Text>
-              <Text style={styles.metaFecha}>{fechaTexto}</Text>
-              {jornada.requiere_validacion ? (
-                asistencia ? (
-                  <View style={styles.filaValidacion}>
-                    <Estado
-                      tono={
-                        asistencia.estado_validacion === 'aprobado'
-                          ? 'aprobadoValidacion'
-                          : 'pendienteValidacion'
-                      }
-                    />
-                    <Text style={styles.textoValidacion}>
-                      {asistencia.estado_validacion === 'aprobado'
-                        ? 'Este registro fue aprobado y cuenta en tus totales.'
-                        : 'Tus horas cuentan cuando el responsable las apruebe.'}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={styles.textoValidacion}>
-                    Esta jornada exige validación previa del responsable.
-                  </Text>
-                )
+        <>
+          <View style={styles.tarjetaCabecera}>
+            <View style={styles.filaTitulo}>
+              <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
+              {metaEstado ? (
+                <Estado etiqueta={metaEstado.etiqueta} tono={metaEstado.tono} />
               ) : (
-                <Text style={styles.textoValidacion}>Esta jornada no exige validación previa.</Text>
+                <Estado etiqueta="Sin registro" tono="sinRegistro" />
               )}
             </View>
-
-            {jornada.cancelada ? (
-              <Aviso
-                texto="Esta jornada fue cancelada. Sus registros no cuentan en tus totales."
-                tipo="error"
-              />
-            ) : null}
-
-            {!asistencia ? (
-              <Aviso
-                texto="Aún no hay un registro de asistencia para ti en esta jornada."
-                tipo="info"
-              />
-            ) : null}
-
-            {asistencia && jornada.control_horas && asistencia.estado === 'presente' ? (
-              <Seccion titulo="Tiempo registrado">
-                <View style={styles.tarjetaDatos}>
-                  <View style={styles.filaDato}>
-                    <Text style={styles.etiquetaDato}>Entrada</Text>
-                    <Text style={[styles.valorDato, cifrasTabulares]}>
-                      {formatearHoraCorta(asistencia.hora_entrada)}
-                    </Text>
-                  </View>
-                  <View style={styles.divisor} />
-                  <View style={styles.filaDato}>
-                    <Text style={styles.etiquetaDato}>Salida</Text>
-                    <Text style={[styles.valorDato, cifrasTabulares]}>
-                      {formatearHoraCorta(asistencia.hora_salida)}
-                    </Text>
-                  </View>
-                  <View style={styles.divisor} />
-                  <View style={styles.filaDato}>
-                    <Text style={styles.etiquetaDato}>Duración registrada</Text>
-                    <Text style={[styles.valorDato, cifrasTabulares]}>
-                      {formatearDuracion(asistencia.duracion_minutos)}
-                    </Text>
-                  </View>
-                  <View style={styles.divisor} />
-                  <View style={styles.filaDato}>
-                    <Text style={styles.etiquetaDato}>Tiempo reconocido</Text>
-                    <Text style={[styles.valorDato, cifrasTabulares]}>
-                      {formatearDuracion(
-                        asistencia.minutos_reconocidos ?? asistencia.duracion_minutos,
-                      )}
-                    </Text>
-                  </View>
+            <Text style={styles.metaGrupo}>{grupo.nombre}</Text>
+            <Text style={styles.metaFecha}>{fechaTexto}</Text>
+            {jornada.requiere_validacion ? (
+              asistencia ? (
+                <View style={styles.filaValidacion}>
+                  <Estado
+                    tono={
+                      asistencia.estado_validacion === 'aprobado'
+                        ? 'aprobadoValidacion'
+                        : 'pendienteValidacion'
+                    }
+                  />
+                  <Text style={styles.textoValidacion}>
+                    {asistencia.estado_validacion === 'aprobado'
+                      ? 'Este registro fue aprobado y cuenta en tus totales.'
+                      : 'Tus horas cuentan cuando el responsable las apruebe.'}
+                  </Text>
                 </View>
-              </Seccion>
-            ) : null}
-
-            {huboAjuste && asistencia?.motivo_ajuste ? (
-              <View style={styles.tarjetaMotivo}>
-                <Text style={styles.tituloMotivo}>
-                  Motivo del ajuste, escrito por el responsable
+              ) : (
+                <Text style={styles.textoValidacion}>
+                  Esta jornada exige validación previa del responsable.
                 </Text>
-                <Text style={styles.textoMotivo}>{asistencia.motivo_ajuste}</Text>
+              )
+            ) : (
+              <Text style={styles.textoValidacion}>Esta jornada no exige validación previa.</Text>
+            )}
+          </View>
+
+          {jornada.cancelada ? (
+            <Aviso
+              texto="Esta jornada fue cancelada. Sus registros no cuentan en tus totales."
+              tipo="error"
+            />
+          ) : null}
+
+          {!asistencia ? (
+            <Aviso
+              texto="Aún no hay un registro de asistencia para ti en esta jornada."
+              tipo="info"
+            />
+          ) : null}
+
+          {asistencia && jornada.control_horas && asistencia.estado === 'presente' ? (
+            <Seccion titulo="Tiempo registrado">
+              <View style={styles.tarjetaDatos}>
+                <View style={styles.filaDato}>
+                  <Text style={styles.etiquetaDato}>Entrada</Text>
+                  <Text style={[styles.valorDato, cifrasTabulares]}>
+                    {formatearHoraCorta(asistencia.hora_entrada)}
+                  </Text>
+                </View>
+                <View style={styles.divisor} />
+                <View style={styles.filaDato}>
+                  <Text style={styles.etiquetaDato}>Salida</Text>
+                  <Text style={[styles.valorDato, cifrasTabulares]}>
+                    {formatearHoraCorta(asistencia.hora_salida)}
+                  </Text>
+                </View>
+                <View style={styles.divisor} />
+                <View style={styles.filaDato}>
+                  <Text style={styles.etiquetaDato}>Duración registrada</Text>
+                  <Text style={[styles.valorDato, cifrasTabulares]}>
+                    {formatearDuracion(asistencia.duracion_minutos)}
+                  </Text>
+                </View>
+                <View style={styles.divisor} />
+                <View style={styles.filaDato}>
+                  <Text style={styles.etiquetaDato}>Tiempo reconocido</Text>
+                  <Text style={[styles.valorDato, cifrasTabulares]}>
+                    {formatearDuracion(
+                      asistencia.minutos_reconocidos ?? asistencia.duracion_minutos,
+                    )}
+                  </Text>
+                </View>
               </View>
-            ) : null}
+            </Seccion>
+          ) : null}
 
-            {asistencia?.estado === 'justificada' && asistencia.motivo_ausencia ? (
-              <View style={styles.tarjetaMotivo}>
-                <Text style={styles.tituloMotivo}>Motivo de ausencia justificada</Text>
-                <Text style={styles.textoMotivo}>{asistencia.motivo_ausencia}</Text>
-              </View>
-            ) : null}
+          {huboAjuste && asistencia?.motivo_ajuste ? (
+            <View style={styles.tarjetaMotivo}>
+              <Text style={styles.tituloMotivo}>
+                Motivo del ajuste, escrito por el responsable
+              </Text>
+              <Text style={styles.textoMotivo}>{asistencia.motivo_ajuste}</Text>
+            </View>
+          ) : null}
 
-            {rol === 'participante' && jornada.modo_fotos !== 'no_permitidas' ? (
-              <Seccion titulo="Fotos de la jornada">
-                {faltaFotoObligatoria ? (
-                  <Aviso
-                    texto="Esta jornada pide al menos una foto para completar tu asistencia."
-                    tipo="info"
-                  />
-                ) : null}
+          {asistencia?.estado === 'justificada' && asistencia.motivo_ausencia ? (
+            <View style={styles.tarjetaMotivo}>
+              <Text style={styles.tituloMotivo}>Motivo de ausencia justificada</Text>
+              <Text style={styles.textoMotivo}>{asistencia.motivo_ausencia}</Text>
+            </View>
+          ) : null}
 
-                {errorFoto === 'permiso' ? (
-                  <Aviso
-                    accion={
-                      <View style={styles.filaBotonesFoto}>
-                        <Boton
-                          onPress={solicitarAgregarFoto}
-                          tamano="sm"
-                          titulo="Reintentar"
-                          variante="secundario"
-                        />
-                        <Boton
-                          onPress={manejarAbrirAjustes}
-                          tamano="sm"
-                          titulo="Abrir ajustes"
-                          variante="fantasma"
-                        />
-                      </View>
-                    }
-                    texto={
-                      mensajeFoto ||
-                      'Necesitamos acceso a tu cámara para tomar la foto de evidencia.'
-                    }
-                    tipo="error"
-                  />
-                ) : null}
+          {rol === 'participante' && jornada.modo_fotos !== 'no_permitidas' ? (
+            <Seccion titulo="Fotos de la jornada">
+              {faltaFotoObligatoria ? (
+                <Aviso
+                  texto="Esta jornada pide al menos una foto para completar tu asistencia."
+                  tipo="info"
+                />
+              ) : null}
 
-                {errorFoto === 'subida' ? (
-                  <Aviso
-                    accion={
+              {errorFoto === 'permiso' ? (
+                <Aviso
+                  accion={
+                    <View style={styles.filaBotonesFoto}>
                       <Boton
                         onPress={solicitarAgregarFoto}
                         tamano="sm"
                         titulo="Reintentar"
                         variante="secundario"
                       />
-                    }
-                    texto={mensajeFoto || 'No pudimos subir la foto. Intenta de nuevo.'}
-                    tipo="error"
-                  />
-                ) : null}
-
-                <GaleriaFotos
-                  esResponsable={false}
-                  fotos={fotos}
-                  motivoBloqueoAgregar={motivoBloqueoFoto}
-                  onAgregarFoto={solicitarAgregarFoto}
-                  puedeAgregar={puedeAgregarFoto}
-                />
-              </Seccion>
-            ) : null}
-
-            {!jornada.cancelada || miSolicitud ? (
-              <Seccion titulo="Revisión">
-                {miSolicitud ? (
-                  <View style={styles.tarjetaRevision}>
-                    <View style={styles.filaEstadoRevision}>
-                      <Estado tono={miSolicitud.estado} />
-                      <Text style={[styles.fechaRevision, cifrasTabulares]}>
-                        {formatearFecha(miSolicitud.creado_en, {
-                          day: 'numeric',
-                          month: 'short',
-                        })}{' '}
-                        · {horaEnZona(miSolicitud.creado_en).slice(0, 5)}
-                      </Text>
+                      <Boton
+                        onPress={manejarAbrirAjustes}
+                        tamano="sm"
+                        titulo="Abrir ajustes"
+                        variante="fantasma"
+                      />
                     </View>
-                    <Text style={styles.textoMotivo}>{miSolicitud.motivo_solicitud}</Text>
-                    {miSolicitud.motivo_resolucion ? (
-                      <View style={styles.cajaResolucion}>
-                        <Text style={styles.etiquetaResolucion}>Respuesta del responsable</Text>
-                        <Text style={styles.textoResolucion}>
-                          {miSolicitud.motivo_resolucion}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : (
-                  <View style={styles.bloqueDuda}>
-                    <Text style={styles.tituloDuda}>¿Algo no está bien en tu registro?</Text>
-                    <Text style={styles.textoDuda}>
-                      Si falta una marca o tus horas no coinciden, envía una solicitud de revisión
-                      {responsable ? ` a ${responsable.nombre}` : ''}.
+                  }
+                  texto={
+                    mensajeFoto ||
+                    'Necesitamos acceso a tu cámara para tomar la foto de evidencia.'
+                  }
+                  tipo="error"
+                />
+              ) : null}
+
+              {errorFoto === 'subida' ? (
+                <Aviso
+                  accion={
+                    <Boton
+                      onPress={solicitarAgregarFoto}
+                      tamano="sm"
+                      titulo="Reintentar"
+                      variante="secundario"
+                    />
+                  }
+                  texto={mensajeFoto || 'No pudimos subir la foto. Intenta de nuevo.'}
+                  tipo="error"
+                />
+              ) : null}
+
+              <GaleriaFotos
+                esResponsable={false}
+                fotos={fotos}
+                motivoBloqueoAgregar={motivoBloqueoFoto}
+                onAgregarFoto={solicitarAgregarFoto}
+                puedeAgregar={puedeAgregarFoto}
+              />
+            </Seccion>
+          ) : null}
+
+          {!jornada.cancelada || miSolicitud ? (
+            <Seccion titulo="Revisión">
+              {miSolicitud ? (
+                <View style={styles.tarjetaRevision}>
+                  <View style={styles.filaEstadoRevision}>
+                    <Estado tono={miSolicitud.estado} />
+                    <Text style={[styles.fechaRevision, cifrasTabulares]}>
+                      {formatearFecha(miSolicitud.creado_en, {
+                        day: 'numeric',
+                        month: 'short',
+                      })}{' '}
+                      · {horaEnZona(miSolicitud.creado_en).slice(0, 5)}
                     </Text>
                   </View>
-                )}
+                  <Text style={styles.textoMotivo}>{miSolicitud.motivo_solicitud}</Text>
+                  {miSolicitud.motivo_resolucion ? (
+                    <View style={styles.cajaResolucion}>
+                      <Text style={styles.etiquetaResolucion}>Respuesta del responsable</Text>
+                      <Text style={styles.textoResolucion}>
+                        {miSolicitud.motivo_resolucion}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={styles.bloqueDuda}>
+                  <Text style={styles.tituloDuda}>¿Algo no está bien en tu registro?</Text>
+                  <Text style={styles.textoDuda}>
+                    Si falta una marca o tus horas no coinciden, envía una solicitud de revisión
+                    {responsable ? ` a ${responsable.nombre}` : ''}.
+                  </Text>
+                </View>
+              )}
 
-                {puedeSolicitarRevision ? (
-                  <Boton
-                    onPress={abrirModalRevision}
-                    titulo="Solicitar revisión"
-                    variante="secundario"
-                  />
-                ) : null}
-              </Seccion>
-            ) : null}
-          </>
-        ) : null}
+              {puedeSolicitarRevision ? (
+                <Boton
+                  onPress={abrirModalRevision}
+                  titulo="Solicitar revisión"
+                  variante="secundario"
+                />
+              ) : null}
+            </Seccion>
+          ) : null}
+        </>
       </ScrollView>
 
       <Modal
@@ -565,40 +538,10 @@ const styles = StyleSheet.create({
     backgroundColor: colores.papel,
     flex: 1,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.md,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    borderRadius: radios.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  tituloBarra: {
-    color: colores.tinta,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-  },
-  espacioDerecha: {
-    width: 40,
-  },
   contenido: {
     gap: espaciados.lg,
     padding: espaciados.lg,
     paddingBottom: espaciados.xxl,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

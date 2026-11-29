@@ -46,7 +46,6 @@ import {
 } from '@/lib/tema';
 import { ErrorDominio, type Asistencia, type SolicitudRevision } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 
 export default function RevisionesJornadaScreen() {
   const router = useRouter();
@@ -61,7 +60,6 @@ export default function RevisionesJornadaScreen() {
   const [asistencias, setAsistencias] = useState<Asistencia[]>(() =>
     jornadaId ? obtenerAsistenciasDeJornada(jornadaId) : [],
   );
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [solicitudActiva, setSolicitudActiva] = useState<SolicitudRevision | null>(null);
   const [accionModal, setAccionModal] = useState<'resuelta' | 'rechazada'>('resuelta');
   const [motivoResolucion, setMotivoResolucion] = useState('');
@@ -253,13 +251,11 @@ export default function RevisionesJornadaScreen() {
 
       <FlatList
         ListEmptyComponent={
-          estadoVista === 'normal' ? (
-            <EstadoVacio
-              descripcion="Cuando un participante envíe una solicitud de revisión sobre esta jornada, aparecerá aquí."
-              icono="alerta"
-              titulo="Sin solicitudes todavía."
-            />
-          ) : undefined
+          <EstadoVacio
+            descripcion="Cuando un participante envíe una solicitud de revisión sobre esta jornada, aparecerá aquí."
+            icono="alerta"
+            titulo="Sin solicitudes todavía."
+          />
         }
         ListHeaderComponent={
           <View style={styles.cabeceraLista}>
@@ -278,34 +274,11 @@ export default function RevisionesJornadaScreen() {
               />
             ) : null}
 
-            {estadoVista === 'cargando' ? (
-              <View style={styles.estadoCentro}>
-                <ActivityIndicator color={colores.acento} size="large" />
-                <Text style={styles.textoCarga}>Cargando solicitudes…</Text>
-              </View>
-            ) : null}
 
-            {estadoVista === 'error' ? (
-              <Aviso
-                accion={
-                  <Boton
-                    onPress={() => {
-                      setEstadoVista('normal');
-                      recargar();
-                    }}
-                    tamano="sm"
-                    titulo="Reintentar"
-                    variante="secundario"
-                  />
-                }
-                texto="No pudimos cargar las solicitudes. Intenta de nuevo."
-                tipo="error"
-              />
-            ) : null}
           </View>
         }
         contentContainerStyle={styles.contenido}
-        data={estadoVista === 'normal' ? solicitudes : []}
+        data={solicitudes}
         keyExtractor={(item) => item.id}
         renderItem={renderTarjeta}
         showsVerticalScrollIndicator={false}
@@ -404,11 +377,6 @@ const styles = StyleSheet.create({
     fontFamily: fuentes.normal,
     fontSize: tipografia.cuerpoSm,
     lineHeight: 20,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: forma.muted,

@@ -27,7 +27,6 @@ import {
 import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
 import { ErrorDominio, type CodigoQR } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 type CaducidadMinutos = 5 | 10 | 15 | 30;
 
 const OPCIONES_CADUCIDAD: readonly CaducidadMinutos[] = [5, 10, 15, 30];
@@ -56,7 +55,6 @@ export default function MostrarQRScreen() {
       ? obtenerResumenAsistenciaJornada(jornadaId)
       : { presentes: 0, ausentesJustificadas: 0, sinRegistrar: 0, totalParticipantes: 0 },
   );
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [errorAccion, setErrorAccion] = useState('');
 
   const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
@@ -151,112 +149,87 @@ export default function MostrarQRScreen() {
 
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Generando código de asistencia…</Text>
+
+
+        <>
+          <View style={styles.cabecera}>
+            <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
+            <Text style={styles.guia}>
+              {jornada.control_horas
+                ? 'Pide a cada participante que lo escanee al llegar y al irse.'
+                : 'Pide a cada participante que lo escanee para registrar su presencia.'}
+            </Text>
           </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  manejarRegenerar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos generar el código QR. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
-
-        {estadoVista === 'normal' ? (
-          <>
-            <View style={styles.cabecera}>
-              <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
-              <Text style={styles.guia}>
-                {jornada.control_horas
-                  ? 'Pide a cada participante que lo escanee al llegar y al irse.'
-                  : 'Pide a cada participante que lo escanee para registrar su presencia.'}
-              </Text>
-            </View>
-
-            {errorAccion ? <Aviso texto={errorAccion} tipo="error" /> : null}
-            {jornadaBloqueada ? (
-              <Aviso
-                texto="La jornada no está en curso o fue cancelada; no es posible regenerar el código."
-                tipo="error"
-              />
-            ) : null}
-
-            <View style={styles.bloqueCaducidad}>
-              <Text style={styles.etiquetaCaducidad}>Caducidad del código</Text>
-              <View style={styles.filaChips}>
-                {OPCIONES_CADUCIDAD.map((min) => {
-                  const activo = caducidad === min;
-                  return (
-                    <Pressable
-                      key={min}
-                      accessibilityRole="button"
-                      onPress={() => setCaducidad(min)}
-                      style={[styles.chipCaducidad, activo && styles.chipCaducidadActivo]}
-                    >
-                      <Text
-                        style={[
-                          styles.textoChipCaducidad,
-                          cifrasTabulares,
-                          activo && styles.textoChipCaducidadActivo,
-                        ]}
-                      >
-                        {min} min
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.panelQR}>
-              <MatrizQR
-                atenuado={vencido || jornadaBloqueada}
-                tamano={210}
-                valor={codigoQR?.codigo_hash ?? `RA-${jornada.id.toUpperCase()}-VENCIDO`}
-              />
-
-              <Text style={[styles.temporizador, cifrasTabulares]}>
-                {vencido
-                  ? 'Código vencido · pulsa Regenerar código'
-                  : `${formatearSegundosRestantes(segundosRestantes)} para que venza · también vence al terminar la jornada`}
-              </Text>
-
-              {codigoQR ? (
-                <Text style={[styles.codigoTexto, cifrasTabulares]}>{codigoQR.codigo_hash}</Text>
-              ) : null}
-            </View>
-
-            <View style={styles.contadorTarjeta}>
-              <Text style={[styles.contadorTexto, cifrasTabulares]}>
-                Han escaneado {resumen.presentes} de {resumen.totalParticipantes} participantes
-              </Text>
-              <Pressable accessibilityRole="button" onPress={sincronizar}>
-                <Text style={styles.textoRefrescar}>Actualizar</Text>
-              </Pressable>
-            </View>
-
-            <Boton
-              deshabilitado={jornadaBloqueada}
-              onPress={manejarRegenerar}
-              titulo="Regenerar código"
-              variante="secundario"
+          {errorAccion ? <Aviso texto={errorAccion} tipo="error" /> : null}
+          {jornadaBloqueada ? (
+            <Aviso
+              texto="La jornada no está en curso o fue cancelada; no es posible regenerar el código."
+              tipo="error"
             />
-          </>
-        ) : null}
+          ) : null}
+
+          <View style={styles.bloqueCaducidad}>
+            <Text style={styles.etiquetaCaducidad}>Caducidad del código</Text>
+            <View style={styles.filaChips}>
+              {OPCIONES_CADUCIDAD.map((min) => {
+                const activo = caducidad === min;
+                return (
+                  <Pressable
+                    key={min}
+                    accessibilityRole="button"
+                    onPress={() => setCaducidad(min)}
+                    style={[styles.chipCaducidad, activo && styles.chipCaducidadActivo]}
+                  >
+                    <Text
+                      style={[
+                        styles.textoChipCaducidad,
+                        cifrasTabulares,
+                        activo && styles.textoChipCaducidadActivo,
+                      ]}
+                    >
+                      {min} min
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.panelQR}>
+            <MatrizQR
+              atenuado={vencido || jornadaBloqueada}
+              tamano={210}
+              valor={codigoQR?.codigo_hash ?? `RA-${jornada.id.toUpperCase()}-VENCIDO`}
+            />
+
+            <Text style={[styles.temporizador, cifrasTabulares]}>
+              {vencido
+                ? 'Código vencido · pulsa Regenerar código'
+                : `${formatearSegundosRestantes(segundosRestantes)} para que venza · también vence al terminar la jornada`}
+            </Text>
+
+            {codigoQR ? (
+              <Text style={[styles.codigoTexto, cifrasTabulares]}>{codigoQR.codigo_hash}</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.contadorTarjeta}>
+            <Text style={[styles.contadorTexto, cifrasTabulares]}>
+              Han escaneado {resumen.presentes} de {resumen.totalParticipantes} participantes
+            </Text>
+            <Pressable accessibilityRole="button" onPress={sincronizar}>
+              <Text style={styles.textoRefrescar}>Actualizar</Text>
+            </Pressable>
+          </View>
+
+          <Boton
+            deshabilitado={jornadaBloqueada}
+            onPress={manejarRegenerar}
+            titulo="Regenerar código"
+            variante="secundario"
+          />
+        </>
       </ScrollView>
     </SafeAreaView>
   );
@@ -267,42 +240,10 @@ const styles = StyleSheet.create({
     backgroundColor: colores.papel,
     flex: 1,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  tituloBarra: {
-    color: colores.tinta,
-    flex: 1,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  espacioDerecha: {
-    width: 44,
-  },
   contenido: {
     gap: espaciados.lg,
     padding: espaciados.lg,
     paddingBottom: espaciados.xxxl,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

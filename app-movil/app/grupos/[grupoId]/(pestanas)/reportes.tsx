@@ -24,7 +24,6 @@ import {
 } from '@/lib/gruposStore';
 import {cifrasTabulares, colores, espaciados, fuentes, radios, tipografia} from '@/lib/tema';
 
-type EstadoVista = 'normal' | 'cargando' | 'vacio' | 'error';
 
 const OPCIONES_PERIODO: readonly { id: PeriodoReporte; etiqueta: string }[] = [
   { id: '7d', etiqueta: 'Últimos 7 días' },
@@ -47,7 +46,6 @@ export default function ReportesGrupoScreen() {
   const [desde, setDesde] = useState(() => fechaEnZona().slice(0, 8) + '01');
   const [hasta, setHasta] = useState(() => fechaEnZona());
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [tick, setTick] = useState(0);
 
   const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
@@ -91,7 +89,7 @@ export default function ReportesGrupoScreen() {
 
   const totalRegistros =
     reporte.totalPresentes + reporte.totalJustificadas + reporte.totalAusentesSinMotivo;
-  const sinDatos = estadoVista === 'vacio' || totalRegistros === 0;
+  const sinDatos = totalRegistros === 0;
 
   return (
     <View style={styles.pantalla}>
@@ -130,29 +128,9 @@ export default function ReportesGrupoScreen() {
           </View>
         ) : null}
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Calculando reporte del período…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => setEstadoVista('normal')}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar el reporte del grupo. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista !== 'cargando' && estadoVista !== 'error' && sinDatos ? (
+        {sinDatos ? (
           <EstadoVacio
             descripcion="Cambia el rango de fechas o registra asistencias para ver las métricas del grupo."
             icono="calendario"
@@ -160,7 +138,7 @@ export default function ReportesGrupoScreen() {
           />
         ) : null}
 
-        {estadoVista === 'normal' && !sinDatos ? (
+        {!sinDatos ? (
           <>
             <BarraApilada
               ausentesSinMotivo={reporte.totalAusentesSinMotivo}
@@ -289,11 +267,6 @@ const styles = StyleSheet.create({
   },
   colFecha: {
     flex: 1,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

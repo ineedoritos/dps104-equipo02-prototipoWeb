@@ -46,7 +46,6 @@ import {
 } from '@/lib/tema';
 import type { Notificacion, TipoEventoNotificacion } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 
 const ESTILO_EVENTO: Record<
   TipoEventoNotificacion,
@@ -82,7 +81,6 @@ export default function NotificacionesScreen() {
   const [permisoPush, setPermisoPush] = useState<boolean>(() =>
     obtenerPermisoPushSimulado(),
   );
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [refrescando, setRefrescando] = useState(false);
   const [avisoDestino, setAvisoDestino] = useState('');
   const [hojaPermisoAbierta, setHojaPermisoAbierta] = useState(false);
@@ -110,7 +108,6 @@ export default function NotificacionesScreen() {
   const manejarRefresh = () => {
     setRefrescando(true);
     setTimeout(() => {
-      setEstadoVista('normal');
       setAvisoDestino('');
       recargar();
       setRefrescando(false);
@@ -239,47 +236,22 @@ export default function NotificacionesScreen() {
 
       {avisoDestino ? <Aviso texto={avisoDestino} tipo="info" /> : null}
 
-      {estadoVista === 'cargando' ? (
-        <View style={styles.estadoCentro}>
-          <ActivityIndicator color={colores.acento} size="large" />
-          <Text style={styles.textoCarga}>Cargando notificaciones…</Text>
-        </View>
-      ) : null}
 
-      {estadoVista === 'error' ? (
-        <Aviso
-          accion={
-            <Boton
-              onPress={() => {
-                setEstadoVista('normal');
-                recargar();
-              }}
-              tamano="sm"
-              titulo="Reintentar"
-              variante="secundario"
-            />
-          }
-          texto="No pudimos cargar tus notificaciones. Intenta de nuevo."
-          tipo="error"
-        />
-      ) : null}
     </View>
   );
 
-  const listaVisible = estadoVista === 'normal' ? notificaciones : [];
+  const listaVisible = notificaciones;
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.pantalla}>
       <Encabezado titulo="Notificaciones" onVolver={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')} />
       <FlatList
         ListEmptyComponent={
-          estadoVista === 'normal' ? (
-            <EstadoVacio
-              descripcion="Cuando cambie tu asistencia, tus horas o recibas una solicitud de revisión, aparecerá aquí."
-              icono="notificaciones"
-              titulo="No tienes notificaciones todavía."
-            />
-          ) : undefined
+          <EstadoVacio
+            descripcion="Cuando cambie tu asistencia, tus horas o recibas una solicitud de revisión, aparecerá aquí."
+            icono="notificaciones"
+            titulo="No tienes notificaciones todavía."
+          />
         }
         ListHeaderComponent={cabeceraLista}
         contentContainerStyle={styles.contenido}
@@ -337,27 +309,12 @@ const styles = StyleSheet.create({
     gap: espaciados.md,
     marginBottom: espaciados.xs,
   },
-  botonMarcarTodas: {
-    alignItems: 'center',
-    backgroundColor: forma.fill,
-    borderRadius: radios.pill,
-    justifyContent: 'center',
-    maxWidth: 120,
-    minHeight: tamanos.objetivo,
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.xs,
-  },
   textoMarcarTodas: {
     color: forma.ink,
     fontFamily: fuentes.fuerte,
     fontSize: tipografia.micro,
     lineHeight: 14,
     textAlign: 'center',
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: forma.muted,

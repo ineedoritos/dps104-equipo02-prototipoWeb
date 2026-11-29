@@ -371,40 +371,15 @@ const styles = StyleSheet.create({
     backgroundColor: colores.papel,
     flex: 1,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.md,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    borderRadius: radios.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
   centroBarra: {
     alignItems: 'center',
     flex: 1,
     paddingHorizontal: espaciados.sm,
   },
-  tituloBarra: {
-    color: colores.tinta,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-  },
   subtituloBarra: {
     color: colores.tintaSuave,
     fontFamily: fuentes.normal,
     fontSize: tipografia.micro,
-  },
-  espacioDerecha: {
-    width: 40,
   },
   contenido: {
     gap: espaciados.lg,

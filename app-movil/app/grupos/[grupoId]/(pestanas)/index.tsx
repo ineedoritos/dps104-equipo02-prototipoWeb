@@ -28,7 +28,6 @@ import {
 import {cifrasTabulares, colores, espaciados, fuentes, radios, tipografia} from '@/lib/tema';
 import type { EstadoJornada, Grupo, Jornada, RolGrupo } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'vacio' | 'error';
 
 const MAPA_ESTADO_JORNADA: Record<EstadoJornada, { tono: TonoEstado; etiqueta: string }> = {
   en_curso: { tono: 'enCurso', etiqueta: 'En curso' },
@@ -54,7 +53,6 @@ export default function GrupoDetalleScreen() {
   const [jornadas, setJornadas] = useState<Jornada[]>(() =>
     grupoId ? obtenerJornadasDeGrupo(grupoId) : [],
   );
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [refrescando, setRefrescando] = useState(false);
 
   const recargar = useCallback(() => {
@@ -76,7 +74,6 @@ export default function GrupoDetalleScreen() {
   const manejarRefresh = () => {
     setRefrescando(true);
     setTimeout(() => {
-      setEstadoVista('normal');
       recargar();
       setRefrescando(false);
     }, 250);
@@ -123,7 +120,7 @@ export default function GrupoDetalleScreen() {
     grupo.modalidad_asistencia === 'qr' ? 'Asistencia por QR' : 'Asistencia manual'
   } · ${grupo.control_horas ? 'con control de horas' : 'sin control de horas'}`;
 
-  const listaJornadas = estadoVista === 'vacio' ? [] : jornadas;
+  const listaJornadas = jornadas;
   const agrupadas = agruparJornadas(listaJornadas);
 
   const renderTarjetaJornada = (jornada: Jornada) => {
@@ -228,32 +225,9 @@ export default function GrupoDetalleScreen() {
         </View>
 
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando jornadas…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  recargar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar las jornadas del grupo. Intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista !== 'cargando' && estadoVista !== 'error' && listaJornadas.length === 0 ? (
+        {listaJornadas.length === 0 ? (
           <EstadoVacio
             accion={
               esResponsable ? (
@@ -275,7 +249,7 @@ export default function GrupoDetalleScreen() {
           />
         ) : null}
 
-        {estadoVista === 'normal' && listaJornadas.length > 0 ? (
+        {listaJornadas.length > 0 ? (
           <View style={styles.gruposJornadas}>
             {agrupadas.hoy.length > 0 ? (
               <Seccion titulo="Hoy">
@@ -297,7 +271,7 @@ export default function GrupoDetalleScreen() {
           </View>
         ) : null}
 
-        {esResponsable && estadoVista === 'normal' && listaJornadas.length > 0 ? (
+        {esResponsable && listaJornadas.length > 0 ? (
           <Boton
             icono="nueva"
             onPress={() =>
@@ -359,11 +333,6 @@ const styles = StyleSheet.create({
     color: colores.tintaSuave,
     fontFamily: fuentes.normal,
     fontSize: tipografia.cuerpoSm,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

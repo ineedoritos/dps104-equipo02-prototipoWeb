@@ -26,7 +26,6 @@ import {
 import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
 import type { RegistroHistorial } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'vacio' | 'error';
 
 interface GrupoMes {
   clave: string;
@@ -82,7 +81,6 @@ export default function MiHistorialScreen() {
   const grupoIdParam = typeof grupoId === 'string' && grupoId.length > 0 ? grupoId : undefined;
   const [prevGrupoIdParam, setPrevGrupoIdParam] = useState<string | undefined>(grupoIdParam);
   const [filtroGrupoId, setFiltroGrupoId] = useState<string | undefined>(grupoIdParam);
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [refrescando, setRefrescando] = useState(false);
   const [tick, setTick] = useState(0);
 
@@ -110,7 +108,6 @@ export default function MiHistorialScreen() {
   const manejarRefresh = () => {
     setRefrescando(true);
     setTimeout(() => {
-      setEstadoVista('normal');
       recargar();
       setRefrescando(false);
     }, 250);
@@ -136,7 +133,7 @@ export default function MiHistorialScreen() {
     );
   }
 
-  const registrosVisibles = estadoVista === 'vacio' ? [] : resumen.registros;
+  const registrosVisibles = resumen.registros;
   const meses = agruparPorMes(registrosVisibles);
 
   return (
@@ -192,32 +189,9 @@ export default function MiHistorialScreen() {
         </ScrollView>
 
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando historial…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  recargar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar tu historial. Revisa tu conexión e intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista !== 'cargando' && estadoVista !== 'error' && registrosVisibles.length === 0 ? (
+        {registrosVisibles.length === 0 ? (
           <EstadoVacio
             descripcion="Cuando participes en una jornada aparecerá tu registro aquí."
             icono="reloj"
@@ -225,7 +199,7 @@ export default function MiHistorialScreen() {
           />
         ) : null}
 
-        {estadoVista === 'normal' && registrosVisibles.length > 0 ? (
+        {registrosVisibles.length > 0 ? (
           <>
             <View style={styles.gridResumen}>
               <View style={styles.tarjetaResumen}>
@@ -390,11 +364,6 @@ const styles = StyleSheet.create({
   textoChipFiltroActivo: {
     color: colores.acento,
     fontFamily: fuentes.fuerte,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,
