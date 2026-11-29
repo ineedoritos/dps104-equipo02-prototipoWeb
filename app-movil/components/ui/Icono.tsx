@@ -19,6 +19,13 @@ import {
   Users,
   X,
   ChevronRight,
+  ClipboardList,
+  Image as ImagenIcono,
+  LogOut,
+  Mail,
+  QrCode,
+  ScanLine,
+  Search,
   Ellipsis,
   Eye,
   EyeOff,
@@ -55,7 +62,14 @@ export type NombreIcono =
   | 'editar'
   | 'cancelar'
   | 'notificaciones'
-  | 'mas';
+  | 'mas'
+  | 'buscar'
+  | 'qr'
+  | 'escanear'
+  | 'imagen'
+  | 'salir'
+  | 'correo'
+  | 'lista';
 
 const ICONOS: Record<NombreIcono, LucideIcon> = {
   ver: Eye,
@@ -84,6 +98,13 @@ const ICONOS: Record<NombreIcono, LucideIcon> = {
   info: Info,
   hecho: CircleCheck,
   sinEventos: CalendarX,
+  buscar: Search,
+  qr: QrCode,
+  escanear: ScanLine,
+  imagen: ImagenIcono,
+  salir: LogOut,
+  correo: Mail,
+  lista: ClipboardList,
 };
 
 /** Trazo de Forma: 1.8 en reposo, 2.1 para el estado activo. */

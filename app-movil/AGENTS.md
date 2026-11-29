@@ -21,6 +21,16 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - **Estados obligatorios en toda pantalla (RNF04):** toda vista con datos remotos o permisos debe manejar estado `cargando`, `vacío`, `error visible con reintento seguro` y denegación de permisos sin crashear.
 - **Copy de interfaz user-friendly:** los textos visibles para el usuario **no deben incluir** claves internas de seguimiento (`HUxx`, `SETUP-xx`, `RNFxx`, `SCREEN-xx`), referencias a issues, specs o ADRs, nombres de tablas/campos ni notas de implementación (por ejemplo, *"pantalla base"*, *"mock"* o *"pendiente de HUxx"*). Usa español claro y orientado a la tarea de la persona.
 
+## 2.1 Arquitectura de pantallas
+- `app/**`: **orquestadores**. Cada ruta llama a un hook de su feature y compone componentes; no lee stores ni guarda estado de negocio.
+- `features/<area>/hooks/`: **logica** (lectura del store, estado del formulario, validacion, acciones y navegacion). Un hook por pantalla, por ejemplo `useAsistencia`, `useEscanerQR`.
+- `features/<area>/components/`: **composicion** de la feature, con props de datos y eventos (`JornadaCard`, `AsistenciaItem`, `AvisoPermiso`...). Los nombres siguen las tablas 30 y 31 de la T Fase 2.
+- `components/ui/`: primitivas de Forma (`Pantalla`, `Texto`, `Tarjeta`, `FilaLista`, `Metrica`, `Dialogo`, `Segmentado`, `Boton`...). Sin logica de dominio.
+- `hooks/`: hooks compartidos. Toda lectura de un store pasa por `useDatosStore`; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
+- `lib/rutas.ts`: mapa de navegacion. Se navega solo con `rutas.*`; no escribas `pathname` a mano.
+- La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
+- Inventario y reglas de retorno: `docs/screens/README.md`.
+
 ## 3. Calidad y verificación (sin tests automatizados)
 - **NO instales ni escribas tests automatizados** (sin Jest, Vitest ni Testing Library; ver `docs/adrs/ADR-005-gitflow-issues-y-calidad.md`).
 - Antes de proponer cierre de una issue, ejecuta y verifica:

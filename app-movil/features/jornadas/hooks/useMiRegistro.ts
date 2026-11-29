@@ -1,0 +1,81 @@
+import { useState } from 'react';
+
+import { fueAjustada } from '@/features/jornadas/participacion';
+import { useContextoJornada } from '@/hooks/useContexto';
+import { useDatosStore } from '@/hooks/useDatosStore';
+import { useVolver } from '@/hooks/useVolver';
+import { mensajeDeError } from '@/lib/errores';
+import { obtenerFotosDeJornada } from '@/lib/fotosStore';
+import { obtenerMiAsistenciaEnJornada, obtenerResponsableDeGrupo } from '@/lib/gruposStore';
+import { crearSolicitudRevision, obtenerMiSolicitud } from '@/lib/revisionesStore';
+import { rutas } from '@/lib/rutas';
+
+const FUENTES = ['grupos', 'revisiones', 'fotos'] as const;
+
+/**
+ * Mi registro (17): marcas, duracion, tiempo reconocido y motivo del ajuste.
+ * Solicitar revision (17a) es un dialogo; al enviarla se ve como pendiente
+ * (17b) y no cambia horas ni asistencia (HU13 CA02).
+ */
+export function useMiRegistro() {
+  const contexto = useContextoJornada(FUENTES);
+  const { grupoId, jornadaId, jornada, sesion, rol } = contexto;
+  // Se vuelve al origen (jornada o Mi historial); sin historial, a Mi historial.
+  const volver = useVolver(rutas.historial(grupoId));
+
+  const datos = useDatosStore(
+    () => ({
+      asistencia: jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined,
+      solicitud: jornadaId ? obtenerMiSolicitud(jornadaId) : undefined,
+      responsable: grupoId ? obtenerResponsableDeGrupo(grupoId) : undefined,
+      misFotos: jornadaId ? obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === sesion?.id).length : 0,
+    }),
+    FUENTES,
+  );
+
+  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [errorMotivo, setErrorMotivo] = useState('');
+
+  const puedeSolicitar = Boolean(
+    jornada && !jornada.cancelada && rol === 'participante' && datos.solicitud?.estado !== 'pendiente',
+  );
+
+  const enviarSolicitud = () => {
+    if (!jornada) return;
+    const limpio = motivo.trim();
+    if (limpio.length < 10) {
+      setErrorMotivo('Cuenta qué hay que revisar en al menos 10 caracteres. Ej. "Registré cuatro horas".');
+      return;
+    }
+    try {
+      crearSolicitudRevision(jornada.id, limpio);
+      setDialogoAbierto(false);
+      setMotivo('');
+    } catch (err) {
+      setErrorMotivo(mensajeDeError(err, 'No pudimos enviar tu solicitud. Intenta de nuevo.'));
+    }
+  };
+
+  return {
+    ...contexto,
+    ...datos,
+    volver,
+    ajustada: jornada ? fueAjustada(jornada, datos.asistencia) : false,
+    puedeSolicitar,
+    dialogoAbierto,
+    abrirDialogo: () => {
+      setMotivo('');
+      setErrorMotivo('');
+      setDialogoAbierto(true);
+    },
+    cerrarDialogo: () => setDialogoAbierto(false),
+    motivo,
+    cambiarMotivo: (valor: string) => {
+      setMotivo(valor);
+      setErrorMotivo('');
+    },
+    errorMotivo,
+    enviarSolicitud,
+  };
+}

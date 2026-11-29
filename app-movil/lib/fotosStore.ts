@@ -51,7 +51,13 @@ export function obtenerFotosDeJornada(jornadaId: string): FotoJornada[] {
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
-export function agregarFotoSimulada(jornadaId: string): FotoJornada {
+/** Imagen de muestra que simula la captura de la camara (se reemplaza con la camara real). */
+export function elegirImagenSimulada(): string {
+  const indice = Math.floor(Math.random() * CLAVES_IMAGENES.length);
+  return CLAVES_IMAGENES[indice] ?? 'evidencias/foto-1.jpg';
+}
+
+export function agregarFotoSimulada(jornadaId: string, rutaStorage?: string): FotoJornada {
   const sesion = obtenerSesionActual();
   if (!sesion) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para agregar fotos.');
@@ -86,8 +92,7 @@ export function agregarFotoSimulada(jornadaId: string): FotoJornada {
     );
   }
 
-  const indice = Math.floor(Math.random() * CLAVES_IMAGENES.length);
-  const clave = CLAVES_IMAGENES[indice] ?? 'evidencias/foto-1.jpg';
+  const clave = rutaStorage ?? elegirImagenSimulada();
 
   const nueva: FotoJornada = {
     id: `fot-${Date.now()}-${fotos.length + 1}`,

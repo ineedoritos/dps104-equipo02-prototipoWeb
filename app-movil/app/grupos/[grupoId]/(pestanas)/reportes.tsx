@@ -1,358 +1,102 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { Aviso } from '@/components/ui/Aviso';
+import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { BarraApilada } from '@/components/ui/BarraApilada';
-import { Boton } from '@/components/ui/Boton';
-import { DatePickerField } from '@/components/ui/DatePickerField';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
-import { fechaEnZona } from '@/lib/fecha';
-import {
-  obtenerGrupoPorId,
-  obtenerMiRolEnGrupo,
-  obtenerReporteGrupo,
-  suscribirStore,
-  type PeriodoReporte,
-} from '@/lib/gruposStore';
-import {cifrasTabulares, colores, espaciados, fuentes, radios, tipografia} from '@/lib/tema';
+import { FilaLista } from '@/components/ui/FilaLista';
+import { Metrica } from '@/components/ui/Metrica';
+import { Pantalla } from '@/components/ui/Pantalla';
+import { Seccion } from '@/components/ui/Seccion';
+import { Texto } from '@/components/ui/Texto';
+import { FiltroPeriodo } from '@/features/grupos/components/FiltroPeriodo';
+import { useReportesGrupo } from '@/features/grupos/hooks/useReportesGrupo';
+import { horas, plural } from '@/lib/formato';
+import { rutas } from '@/lib/rutas';
+import { espaciados } from '@/lib/tema';
 
-
-const OPCIONES_PERIODO: readonly { id: PeriodoReporte; etiqueta: string }[] = [
-  { id: '7d', etiqueta: 'Últimos 7 días' },
-  { id: 'mes', etiqueta: 'Este mes' },
-  { id: 'todo', etiqueta: 'Todo' },
-  { id: 'personalizado', etiqueta: 'Personalizado' },
-];
-
-function formatearHorasDesdeMinutos(minutos: number): string {
-  const horas = Math.floor(minutos / 60);
-  const resto = minutos % 60;
-  return `${horas} h ${resto} m`;
-}
-
+/** 12 · Reportes del grupo (solo lectura). */
 export default function ReportesGrupoScreen() {
   const router = useRouter();
-  const { grupoId } = useLocalSearchParams<{ grupoId: string }>();
+  const datos = useReportesGrupo();
+  const { reporte, grupo } = datos;
 
-  const [periodo, setPeriodo] = useState<PeriodoReporte>('mes');
-  const [desde, setDesde] = useState(() => fechaEnZona().slice(0, 8) + '01');
-  const [hasta, setHasta] = useState(() => fechaEnZona());
-  const [expandidoId, setExpandidoId] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-
-  const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
-  const rol = grupoId ? obtenerMiRolEnGrupo(grupoId) : null;
-
-  useFocusEffect(
-    useCallback(() => {
-      setTick((t) => t + 1);
-      return suscribirStore(() => setTick((t) => t + 1));
-    }, []),
-  );
-
-  const reporte = useMemo(() => {
-    void tick;
-    if (!grupo || rol !== 'responsable') {
-      return null;
-    }
-    return obtenerReporteGrupo(grupo.id, { periodo, desde, hasta });
-  }, [desde, grupo, hasta, periodo, rol, tick]);
-
-  if (!grupo || rol !== 'responsable' || !reporte) {
+  if (!datos.esResponsable || !reporte || !grupo) {
     return (
-      <View style={styles.pantalla}>
-        <View style={styles.contenido}>
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => router.replace('/(tabs)')}
-                tamano="sm"
-                titulo="Ir a Mis grupos"
-                variante="secundario"
-              />
-            }
-            texto="Solo un responsable activo puede consultar los reportes de participación del grupo."
-            tipo="error"
-          />
-        </View>
-      </View>
+      <Pantalla>
+        <AvisoSinAcceso texto="Solo un responsable puede consultar los reportes del grupo." />
+      </Pantalla>
     );
   }
 
-  const totalRegistros =
-    reporte.totalPresentes + reporte.totalJustificadas + reporte.totalAusentesSinMotivo;
-  const sinDatos = totalRegistros === 0;
-
   return (
-    <View style={styles.pantalla}>
+    <Pantalla>
+      <FiltroPeriodo
+        desde={datos.desde}
+        hasta={datos.hasta}
+        onCambiarDesde={datos.setDesde}
+        onCambiarHasta={datos.setHasta}
+        onCambiarPeriodo={datos.setPeriodo}
+        periodo={datos.periodo}
+      />
 
-      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filaPeriodos}>
-            {OPCIONES_PERIODO.map((opcion) => {
-              const activo = periodo === opcion.id;
-              return (
-                <Pressable
-                  key={opcion.id}
-                  accessibilityRole="button"
-                  onPress={() => setPeriodo(opcion.id)}
-                  style={[styles.chipPeriodo, activo && styles.chipPeriodoActivo]}
-                >
-                  <Text style={[styles.textoPeriodo, activo && styles.textoPeriodoActivo]}>
-                    {opcion.etiqueta}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-
-        {periodo === 'personalizado' ? (
-          <View style={styles.filaFechas}>
-            <View style={styles.colFecha}>
-              <DatePickerField label="Desde" onChange={setDesde} value={desde} />
-            </View>
-            <View style={styles.colFecha}>
-              <DatePickerField label="Hasta" onChange={setHasta} value={hasta} />
-            </View>
-          </View>
-        ) : null}
-
-
-
-        {sinDatos ? (
-          <EstadoVacio
-            descripcion="Cambia el rango de fechas o registra asistencias para ver las métricas del grupo."
-            icono="calendario"
-            titulo="No hay registros de asistencia en el período seleccionado"
+      {datos.sinDatos ? (
+        <EstadoVacio
+          descripcion="Cambia el período o registra asistencias para ver la participación del grupo."
+          icono="reportes"
+          titulo="Sin registros en este período"
+        />
+      ) : (
+        <>
+          <Metrica
+            detalle={`${plural(reporte.totalPresentes, 'presente')} · ${plural(datos.ausencias, 'ausencia')}`}
+            etiqueta="Tasa de asistencia"
+            valor={datos.tasa === null ? '—' : `${datos.tasa} %`}
           />
-        ) : null}
+          <BarraApilada
+            ausentesSinMotivo={reporte.totalAusentesSinMotivo}
+            justificadas={reporte.totalJustificadas}
+            presentes={reporte.totalPresentes}
+          />
 
-        {!sinDatos ? (
-          <>
-            <BarraApilada
-              ausentesSinMotivo={reporte.totalAusentesSinMotivo}
-              justificadas={reporte.totalJustificadas}
-              presentes={reporte.totalPresentes}
-            />
-
-            <View style={styles.tabla}>
-              <View style={styles.encabezadoTabla}>
-                <Text style={[styles.colNombre, styles.textoEncabezado]}>Integrante</Text>
-                <Text style={[styles.colNum, styles.textoEncabezado]}>Pres.</Text>
-                <Text style={[styles.colNum, styles.textoEncabezado]}>Aus.</Text>
-                <Text style={[styles.colTasa, styles.textoEncabezado]}>Tasa</Text>
-                {grupo.control_horas ? (
-                  <Text style={[styles.colHoras, styles.textoEncabezado]}>Horas</Text>
-                ) : null}
-              </View>
-
+          <Seccion titulo="Por integrante">
+            <View style={estilos.lista}>
               {reporte.filas.map((fila) => {
-                const expandida = expandidoId === fila.participante.id;
-                const totalAusencias = fila.ausentesSinMotivo + fila.justificadas;
-
+                const ausencias = fila.ausentesSinMotivo + fila.justificadas;
+                const partes = [
+                  plural(fila.presentes, 'presente'),
+                  plural(ausencias, 'ausencia'),
+                  fila.tasaAsistencia === null ? null : `${fila.tasaAsistencia} %`,
+                  grupo.control_horas ? `${horas(fila.minutosReconocidos)} reconocidas` : null,
+                ];
                 return (
-                  <Pressable
+                  <FilaLista
                     key={fila.participante.id}
-                    accessibilityRole="button"
                     onPress={() =>
-                      setExpandidoId(expandida ? null : fila.participante.id)
+                      router.push(
+                        rutas.reporteIntegrante(datos.grupoId, fila.participante.id, datos.parametrosPeriodo),
+                      )
                     }
-                    style={styles.filaTabla}
-                  >
-                    <View style={styles.filaResumen}>
-                      <Text numberOfLines={1} style={[styles.colNombre, styles.textoNombre]}>
-                        {fila.participante.nombre}
-                      </Text>
-                      <Text style={[styles.colNum, styles.textoDato, cifrasTabulares]}>
-                        {fila.presentes}
-                      </Text>
-                      <Text style={[styles.colNum, styles.textoDato, cifrasTabulares]}>
-                        {totalAusencias}
-                      </Text>
-                      <Text style={[styles.colTasa, styles.textoTasa, cifrasTabulares]}>
-                        {fila.tasaAsistencia !== null ? `${fila.tasaAsistencia}%` : '—'}
-                      </Text>
-                      {grupo.control_horas ? (
-                        <Text style={[styles.colHoras, styles.textoHoras, cifrasTabulares]}>
-                          {formatearHorasDesdeMinutos(fila.minutosReconocidos)}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    {expandida ? (
-                      <View style={styles.detalleExpandido}>
-                        <Text style={[styles.textoDetalle, cifrasTabulares]}>
-                          {fila.justificadas} justificadas
-                          {fila.motivosJustificadas.length > 0
-                            ? `: ${fila.motivosJustificadas.join(', ')}`
-                            : ''}
-                          {' · '}
-                          {fila.ausentesSinMotivo} sin motivo
-                        </Text>
-                        {grupo.control_horas ? (
-                          <Text style={[styles.textoDetalle, cifrasTabulares]}>
-                            Registrado: {formatearHorasDesdeMinutos(fila.minutosRegistrados)} ·
-                            Aprobado: {formatearHorasDesdeMinutos(fila.minutosReconocidos)}
-                            {fila.minutosPendientes > 0
-                              ? ` · Pendiente: ${formatearHorasDesdeMinutos(fila.minutosPendientes)}`
-                              : ''}
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </Pressable>
+                    subtitulo={partes.filter(Boolean).join(' · ')}
+                    titulo={fila.participante.nombre}
+                  />
                 );
               })}
             </View>
+          </Seccion>
 
-            <Text style={styles.notaPie}>
-              Tasa = presentes ÷ (presentes + ausencias) × 100. Las justificadas cuentan como
-              ausencia, pero se ve su motivo. Se excluyen jornadas canceladas y asistencias sin
-              registrar. Solo lectura.
-            </Text>
-          </>
-        ) : null}
-      </ScrollView>
-    </View>
+          <Texto centrado tono="suave" variante="leyenda">
+            Las ausencias incluyen las justificadas. No cuentan las jornadas canceladas ni las asistencias sin
+            registrar.
+          </Texto>
+        </>
+      )}
+    </Pantalla>
   );
 }
 
-const styles = StyleSheet.create({
-  pantalla: {
-    backgroundColor: colores.papel,
-    flex: 1,
-  },
-  contenido: {
-    gap: espaciados.lg,
-    padding: espaciados.lg,
-    paddingBottom: espaciados.xxxl,
-  },
-  filaPeriodos: {
-    flexDirection: 'row',
+const estilos = StyleSheet.create({
+  lista: {
     gap: espaciados.sm,
-  },
-  chipPeriodo: {
-    backgroundColor: colores.superficie,
-    borderRadius: radios.pill,
-    paddingHorizontal: espaciados.md,
-    paddingVertical: espaciados.sm,
-  },
-  chipPeriodoActivo: {
-    backgroundColor: colores.acentoSuave,
-    borderColor: colores.acentoBorde,
-  },
-  textoPeriodo: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.medio,
-  },
-  textoPeriodoActivo: {
-    color: colores.acento,
-    fontFamily: fuentes.fuerte,
-  },
-  filaFechas: {
-    flexDirection: 'row',
-    gap: espaciados.md,
-  },
-  colFecha: {
-    flex: 1,
-  },
-  textoCarga: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.cuerpoSm,
-  },
-  tabla: {
-    backgroundColor: colores.superficie,
-    borderRadius: radios.tarjeta,
-    overflow: 'hidden',
-  },
-  encabezadoTabla: {
-    backgroundColor: colores.superficieAlt,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    paddingHorizontal: espaciados.md,
-    paddingVertical: espaciados.sm,
-  },
-  textoEncabezado: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.micro,
-    fontFamily: fuentes.fuerte,
-  },
-  filaTabla: {
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    paddingHorizontal: espaciados.md,
-    paddingVertical: espaciados.md,
-  },
-  filaResumen: {
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  colNombre: {
-    flex: 2,
-    paddingRight: espaciados.xs,
-  },
-  colNum: {
-    textAlign: 'center',
-    width: 40,
-  },
-  colTasa: {
-    textAlign: 'right',
-    width: 48,
-  },
-  colHoras: {
-    textAlign: 'right',
-    width: 68,
-  },
-  textoNombre: {
-    color: colores.tinta,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.fuerte,
-  },
-  textoDato: {
-    color: colores.tinta,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.cuerpoSm,
-  },
-  textoTasa: {
-    color: colores.acento,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.fuerte,
-  },
-  textoHoras: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.micro,
-  },
-  detalleExpandido: {
-    backgroundColor: colores.papel,
-    borderRadius: radios.sm,
-    gap: espaciados.xs,
-    marginTop: espaciados.sm,
-    padding: espaciados.sm,
-  },
-  textoDetalle: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.micro,
-    lineHeight: 16,
-  },
-  notaPie: {
-    color: colores.tintaTenue,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.micro,
-    lineHeight: 17,
   },
 });

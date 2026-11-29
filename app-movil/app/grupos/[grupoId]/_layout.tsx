@@ -1,15 +1,17 @@
 import { Stack } from 'expo-router';
 
+import { colores } from '@/lib/tema';
+
 /**
- * Pantallas de un grupo. Las pestañas (Jornadas, Integrantes, Reportes) viven
- * dentro de `(pestanas)`, que tiene el encabezado y las pestañas compartidas.
- * Las pantallas de jornada y de configuración se abren encima.
+ * GrupoStack (grupoId). Las secciones (Jornadas, Integrantes, Reportes)
+ * viven en `(pestanas)`; configuracion, gestion de integrante, reportes
+ * individuales, mi reporte, el formulario de jornada y el JornadaStack se
+ * abren encima.
  */
 export default function GrupoLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
       <Stack.Screen name="(pestanas)" options={{ animation: 'none' }} />
-      <Stack.Screen name="configuracion" />
     </Stack>
   );
 }

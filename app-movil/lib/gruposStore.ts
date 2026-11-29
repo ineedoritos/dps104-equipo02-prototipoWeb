@@ -216,6 +216,7 @@ export function actualizarConfiguracionGrupo(
     gps_habilitado: boolean;
     modo_fotos?: ModoFotos;
     requiere_validacion?: boolean;
+    notificaciones_habilitadas?: boolean;
   },
 ): Grupo {
   let { grupos } = estadoGrupos();
@@ -235,6 +236,8 @@ export function actualizarConfiguracionGrupo(
       gps_habilitado: gpsFinal,
       modo_fotos: config.modo_fotos ?? g.modo_fotos,
       requiere_validacion: config.requiere_validacion ?? g.requiere_validacion,
+      notificaciones_habilitadas:
+        config.notificaciones_habilitadas ?? g.notificaciones_habilitadas,
     };
     return actualizado;
   });
@@ -1177,6 +1180,25 @@ export function generarCodigoQR(jornadaId: string, caducidadMinutos: 5 | 10 | 15
 
 export type PeriodoReporte = '7d' | 'mes' | 'todo' | 'personalizado';
 
+/** Fechas (YYYY-MM-DD, zona El Salvador) que abarca un periodo de reporte; null = sin limite. */
+export function rangoDePeriodo(filtro: {
+  periodo: PeriodoReporte;
+  desde?: string;
+  hasta?: string;
+}): { fechaDesde: string | null; fechaHasta: string | null } {
+  const hoy = fechaEnZona();
+  if (filtro.periodo === '7d') {
+    return { fechaDesde: dayjs(hoy).subtract(6, 'day').format('YYYY-MM-DD'), fechaHasta: hoy };
+  }
+  if (filtro.periodo === 'mes') {
+    return { fechaDesde: `${hoy.slice(0, 7)}-01`, fechaHasta: hoy };
+  }
+  if (filtro.periodo === 'personalizado') {
+    return { fechaDesde: filtro.desde?.trim() || null, fechaHasta: filtro.hasta?.trim() || null };
+  }
+  return { fechaDesde: null, fechaHasta: null };
+}
+
 export function obtenerReporteGrupo(
   grupoId: string,
   filtro: {
@@ -1188,20 +1210,7 @@ export function obtenerReporteGrupo(
   const { jornadas, asistencias } = estadoGrupos();
   exigirResponsable(grupoId);
 
-  const hoy = fechaEnZona();
-  let fechaDesde: string | null = null;
-  let fechaHasta: string | null = null;
-
-  if (filtro.periodo === '7d') {
-    fechaDesde = dayjs(hoy).subtract(6, 'day').format('YYYY-MM-DD');
-    fechaHasta = hoy;
-  } else if (filtro.periodo === 'mes') {
-    fechaDesde = `${hoy.slice(0, 7)}-01`;
-    fechaHasta = hoy;
-  } else if (filtro.periodo === 'personalizado') {
-    fechaDesde = filtro.desde?.trim() || null;
-    fechaHasta = filtro.hasta?.trim() || null;
-  }
+  const { fechaDesde, fechaHasta } = rangoDePeriodo(filtro);
 
   const jornadasValidas = jornadas.filter((j) => {
     if (j.grupo_id !== grupoId || j.cancelada) {
