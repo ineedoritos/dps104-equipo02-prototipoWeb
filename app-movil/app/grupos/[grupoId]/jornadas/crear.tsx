@@ -101,11 +101,9 @@ export default function FormularioJornadaScreen() {
             errorFormulario={f.errores.ubicacion}
             onAbrirAjustes={f.abrirAjustesUbicacion}
             onCambiarConsultaLugar={f.setConsultaLugar}
-            onCambiarRadioMetros={f.setRadioMetros}
             onCapturar={() => f.capturarUbicacion()}
             onCasosPrueba={__DEV__ ? () => setCasosAbiertos(true) : undefined}
             onSeleccionarLugar={f.seleccionarLugar}
-            radioMetros={f.radioMetros}
             sinPermiso={f.sinPermisoUbicacion}
             sinResultadosLugar={f.sinResultadosLugar}
             sugerenciasLugar={f.sugerenciasLugar}

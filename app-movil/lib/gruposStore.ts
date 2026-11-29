@@ -18,7 +18,6 @@ import {
   type ModalidadAsistencia,
   type ModoFotos,
   type OrigenUbicacion,
-  RADIO_POR_DEFECTO_METROS,
   type RegistroHistorial,
   type ResultadoRegistroQR,
   type ResumenGrupoUsuario,
@@ -525,7 +524,6 @@ export function crearJornada(
     refPrecisionMetros?: number | null;
     refOrigen?: OrigenUbicacion | null;
     refDireccion?: string | null;
-    refRadioMetros?: number;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -544,8 +542,6 @@ export function crearJornada(
   if (grupo.gps_habilitado && (datos.refLatitud == null || datos.refLongitud == null)) {
     throw new ErrorDominio('ERR_VALIDACION', 'Captura la ubicación de la jornada antes de guardar.');
   }
-
-  const radioFinal = datos.refRadioMetros ?? RADIO_POR_DEFECTO_METROS;
 
   const { inicioISO, finISO } = validarRangoHorarioJornada(
     datos.fecha,
@@ -574,7 +570,6 @@ export function crearJornada(
     ref_precision_metros: grupo.gps_habilitado ? (datos.refPrecisionMetros ?? null) : null,
     ref_origen: grupo.gps_habilitado ? (datos.refOrigen ?? 'gps') : null,
     ref_direccion: grupo.gps_habilitado ? (datos.refDireccion ?? null) : null,
-    ref_radio_metros: radioFinal,
     creado_por: actual.id,
     creado_en: aISOConOffset(),
   };
@@ -598,7 +593,6 @@ export function editarJornada(
     refPrecisionMetros?: number | null;
     refOrigen?: OrigenUbicacion | null;
     refDireccion?: string | null;
-    refRadioMetros?: number;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -634,8 +628,6 @@ export function editarJornada(
     datos.refOrigen !== undefined ? datos.refOrigen : existente.ref_origen;
   const refDireccionFinal =
     datos.refDireccion !== undefined ? datos.refDireccion : existente.ref_direccion;
-  const refRadioFinal =
-    datos.refRadioMetros !== undefined ? datos.refRadioMetros : existente.ref_radio_metros;
 
   if (existente.gps_habilitado && (refLatFinal == null || refLngFinal == null)) {
     throw new ErrorDominio('ERR_VALIDACION', 'Captura la ubicación de la jornada antes de guardar.');
@@ -667,7 +659,6 @@ export function editarJornada(
     ref_precision_metros: existente.gps_habilitado ? refPrecisionFinal : null,
     ref_origen: existente.gps_habilitado ? (refOrigenFinal ?? 'gps') : null,
     ref_direccion: existente.gps_habilitado ? refDireccionFinal : null,
-    ref_radio_metros: refRadioFinal,
   };
 
   jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));
@@ -1613,12 +1604,11 @@ export function registrarAsistenciaQR(
         'No pudimos ubicarte con precisión. Sal a un lugar abierto y vuelve a intentar.',
       );
     }
-    const radioPermitido = jornada.ref_radio_metros ?? RADIO_POR_DEFECTO_METROS;
     const distancia = distanciaMetros(
       { latitud: ubicacion.latitud, longitud: ubicacion.longitud },
       { latitud: jornada.ref_latitud, longitud: jornada.ref_longitud },
     );
-    if (distancia > radioPermitido) {
+    if (distancia > 100) {
       throw new ErrorDominio(
         'ERR_GPS_FUERA_DE_RADIO',
         'Estás lejos del lugar de la jornada. Acércate al punto de encuentro e intenta de nuevo.',

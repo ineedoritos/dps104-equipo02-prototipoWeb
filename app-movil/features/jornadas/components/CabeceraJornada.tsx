@@ -48,8 +48,8 @@ export function CabeceraJornada({ grupo, jornada, estado }: CabeceraJornadaProps
           texto={
             jornada.ref_ubicacion_en
               ? jornada.ref_direccion
-                ? `${jornada.ref_direccion} · Cercanía ${jornada.ref_radio_metros} m`
-                : `Se comprueba la cercanía (${jornada.ref_radio_metros} m)`
+                ? `${jornada.ref_direccion} · Cercanía 100 m`
+                : 'Se comprueba la cercanía (100 m)'
               : 'Falta fijar la ubicación de referencia'
           }
         />

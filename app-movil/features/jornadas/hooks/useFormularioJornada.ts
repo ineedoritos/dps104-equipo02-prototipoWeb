@@ -28,12 +28,7 @@ import {
   obtenerUbicacionActual,
   obtenerUbicacionSimulada,
 } from '@/lib/ubicacion';
-import {
-  OPCIONES_RADIO_METROS,
-  type OrigenUbicacion,
-  RADIO_POR_DEFECTO_METROS,
-  type RadioMetros,
-} from '@/types/dominio';
+import type { OrigenUbicacion } from '@/types/dominio';
 
 export type CampoJornada = 'titulo' | 'descripcion' | 'fecha' | 'horaFin' | 'ubicacion';
 
@@ -79,10 +74,6 @@ export function useFormularioJornada() {
         }
       : null,
   );
-  const [radioMetros, setRadioMetros] = useState<RadioMetros>(() => {
-    const guardado = existente?.ref_radio_metros;
-    return OPCIONES_RADIO_METROS.find((op) => op === guardado) ?? RADIO_POR_DEFECTO_METROS;
-  });
   const [capturando, setCapturando] = useState(false);
   const [errorUbicacion, setErrorUbicacion] = useState('');
   const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
@@ -241,7 +232,6 @@ export function useFormularioJornada() {
         refPrecisionMetros: ubicacion?.precision ?? null,
         refOrigen: ubicacion?.origen ?? null,
         refDireccion: ubicacion?.lugar ?? null,
-        refRadioMetros: radioMetros,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
@@ -270,8 +260,6 @@ export function useFormularioJornada() {
     setHoraFin,
     usaUbicacion,
     ubicacion,
-    radioMetros,
-    setRadioMetros,
     capturando,
     errorUbicacion,
     sinPermisoUbicacion,

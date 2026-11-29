@@ -60,7 +60,7 @@ export function AccionesJornada(props: AccionesJornadaProps) {
               variante="secundario"
             />
           }
-          texto={`Ubicación aproximada. Confírmala en el lugar con GPS para validar el radio de ${jornada.ref_radio_metros} m.`}
+          texto="Ubicación aproximada. Confírmala en el lugar con GPS para validar el radio de 100 m."
           tipo="info"
         />
       ) : null}

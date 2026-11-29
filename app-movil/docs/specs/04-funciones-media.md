@@ -23,10 +23,10 @@ Módulo de prioridad **Media** (`RF10`–`RF13`, `RF16`).
 - **Requerimiento:** `RF11` (Geolocalización) · **Actor:** Responsable (referencia) y Participante (escaneo QR) · **Prioridad:** Media *(prioridad #1 dentro de Media)*
 - **Criterios de aceptación:**
   - `CA01`: Al crear o iniciar la jornada con `gps_habilitado = true`, el responsable captura una ubicación puntual de referencia (`ref_latitud`, `ref_longitud`, `ref_ubicacion_en`).
-  - `CA02`: Al escanear QR con `gps_habilitado = true`, el cliente envía su ubicación puntual actual (`lat`, `lng`, `precision_metros`). **El servidor** (`registrar_asistencia_qr`) exige `precision_metros <= 50` y distancia Haversine `<= jornada.ref_radio_metros` (`100` metros por defecto; configurable por el responsable entre `50`, `100`, `150` y `200` m) respecto a la referencia de la jornada.
+  - `CA02`: Al escanear QR con `gps_habilitado = true`, el cliente envía su ubicación puntual actual (`lat`, `lng`, `precision_metros`). **El servidor** (`registrar_asistencia_qr`) exige `precision_metros <= 50` y distancia Haversine `<= 100` metros respecto a la referencia de la jornada.
   - `CA03`: Si está fuera del radio, sin permiso de GPS o con precisión mayor a 50 m, no se confirma el registro QR; se muestra mensaje claro y el responsable puede registrar manualmente (`HU07 CA05`).
-  - `CA04`: **No se muestran mapas interactivos** ni se guarda ubicación fuera del momento puntual de fijar la referencia o escanear el QR. El responsable ve únicamente una vista previa estática (no interactiva) de OpenStreetMap con el círculo del radio elegido.
-- **Implementación:** librerías, permisos y fallbacks en [`06-camara-qr-y-ubicacion.md`](06-camara-qr-y-ubicacion.md). El responsable puede buscar el lugar por texto o usar su GPS actual, elegir el radio permitido y ver una vista previa estática con el círculo del radio; `CA04` ("sin mapas interactivos") se mantiene.
+  - `CA04`: **No se muestran mapas interactivos** ni se guarda ubicación fuera del momento puntual de fijar la referencia o escanear el QR.
+- **Implementación:** librerías, permisos y fallbacks en [`06-camara-qr-y-ubicacion.md`](06-camara-qr-y-ubicacion.md). El responsable puede buscar el lugar por texto (sin mapa) y confirmarlo con GPS al iniciar; `CA04` no cambia.
 
 ---
 

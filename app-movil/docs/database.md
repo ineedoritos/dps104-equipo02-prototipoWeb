@@ -66,8 +66,7 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 | `ref_ubicacion_en` | `timestamptz` | `NULL` | **Media (`HU11`).** |
 | `ref_precision_metros` | `integer` | `NULL CHECK (ref_precision_metros >= 0)` | **Media (`HU11`, spec 06).** Precisión en metros de la captura GPS; `NULL` si salió de la búsqueda. |
 | `ref_origen` | `text` | `NULL CHECK (ref_origen IN ('gps','busqueda'))` | **Media (`HU11`, spec 06).** `'busqueda'` = punto aproximado del autocompletado, pendiente de confirmar con GPS. |
-| `ref_direccion` | `text` | `NULL` | **Media (`HU11`, spec 06).** Nombre y ciudad del lugar elegido o resuelto; no se valida. |
-| `ref_radio_metros` | `integer` | `NOT NULL DEFAULT 100 CHECK (ref_radio_metros IN (50, 100, 150, 200))` | **Media (`HU11`, spec 06).** Radio máximo permitido en metros al escanear QR (`100` por defecto). |
+| `ref_direccion` | `text` | `NULL` | **Media (`HU11`, spec 06).** Nombre y ciudad del lugar elegido; no se valida. |
 | `creado_por` | `uuid` | `NOT NULL REFERENCES public.usuarios(id)` | |
 | `creado_en` | `timestamptz` | `NOT NULL DEFAULT now()` | |
 
@@ -185,7 +184,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 - Busca token en `codigos_qr` vigente (`revocado_en IS NULL AND expira_en >= now()`).
 - Verifica que la jornada esté `en_curso`, `cancelada = false` y `modalidad_asistencia = 'qr'`.
 - Verifica que `auth.uid()` sea integrante activo con rol actual `'participante'`.
-- Si `jornada.gps_habilitado = true` *(Media)*: exige `p_latitud`, `p_longitud`, `p_precision_metros <= 50` y distancia Haversine `<= jornada.ref_radio_metros` (`100` m por defecto) contra `(ref_latitud, ref_longitud)`.
+- Si `jornada.gps_habilitado = true` *(Media)*: exige `p_latitud`, `p_longitud`, `p_precision_metros <= 50` y distancia Haversine `<= 100` m contra `(ref_latitud, ref_longitud)`.
 - **Sin `control_horas`:** si ya existe registro `'presente'`, devuelve `{ tipo_marca: 'ya_registrada', duplicado: true }` sin duplicar; si no, inserta `'presente'`.
 - **Con `control_horas`:** si no tiene `hora_entrada`, registra `entrada = now()`; si ya tiene `hora_entrada` y no `hora_salida` (y `now() > hora_entrada`), registra `salida = now()`, calcula `duracion_minutos` y asigna `minutos_reconocidos = duracion_minutos`; si ya tiene ambas, devuelve `{ tipo_marca: 'completa', duplicado: true }`.
 - Valida que no haya solapamiento de horas con otra jornada del participante.
