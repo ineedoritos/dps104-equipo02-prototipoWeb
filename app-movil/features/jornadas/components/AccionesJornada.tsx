@@ -14,12 +14,6 @@ export interface AccionesJornadaProps {
   pendientesRevision: number;
   solicitudes: number;
   totalFotos: number;
-  confirmandoUbicacion?: boolean;
-  errorUbicacion?: string;
-  sinPermisoUbicacion?: boolean;
-  avisoUbicacion?: string;
-  onConfirmarUbicacionGPS?: () => void;
-  onAbrirAjustesUbicacion?: () => void;
   onPasarLista: () => void;
   onMostrarQR: () => void;
   onRevisiones: () => void;
@@ -37,7 +31,6 @@ export function AccionesJornada(props: AccionesJornadaProps) {
   const { jornada, estado } = props;
   const esQR = jornada.modalidad_asistencia === 'qr';
   const iniciada = estado === 'en_curso' || estado === 'finalizada';
-  const ubicacionAproximada = jornada.gps_habilitado && jornada.ref_origen === 'busqueda';
 
   return (
     <View style={estilos.contenedor}>
@@ -45,49 +38,6 @@ export function AccionesJornada(props: AccionesJornadaProps) {
         <Aviso
           texto={`Podrás registrar asistencia cuando inicie, a las ${horaCorta(jornada.inicio_en)}.`}
           tipo="info"
-        />
-      ) : null}
-
-      {ubicacionAproximada && estado === 'en_curso' && props.onConfirmarUbicacionGPS ? (
-        <Aviso
-          accion={
-            <Boton
-              cargando={props.confirmandoUbicacion}
-              icono="lugar"
-              onPress={props.onConfirmarUbicacionGPS}
-              tamano="sm"
-              titulo="Confirmar ubicación con GPS"
-              variante="secundario"
-            />
-          }
-          texto="Ubicación aproximada. Confírmala en el lugar con GPS para validar el radio de 100 m."
-          tipo="info"
-        />
-      ) : null}
-
-      {ubicacionAproximada && estado === 'programada' ? (
-        <Aviso
-          texto="Ubicación aproximada. Cuando inicie la jornada, confírmala en el lugar."
-          tipo="info"
-        />
-      ) : null}
-
-      {props.avisoUbicacion ? <Aviso texto={props.avisoUbicacion} tipo="info" /> : null}
-
-      {props.errorUbicacion ? (
-        <Aviso
-          accion={
-            props.sinPermisoUbicacion && props.onAbrirAjustesUbicacion ? (
-              <Boton
-                onPress={props.onAbrirAjustesUbicacion}
-                tamano="sm"
-                titulo="Abrir ajustes"
-                variante="secundario"
-              />
-            ) : undefined
-          }
-          texto={props.errorUbicacion}
-          tipo="error"
         />
       ) : null}
 

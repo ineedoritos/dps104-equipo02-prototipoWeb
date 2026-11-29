@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { useState } from 'react';
 
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
@@ -14,21 +13,8 @@ import {
   jornadaTieneRegistros,
   obtenerJornadaPorId,
 } from '@/lib/gruposStore';
-import { esErrorCancelacionHttp } from '@/lib/httpCliente';
-import {
-  buscarLugares,
-  ESPERA_BUSQUEDA_MS,
-  formatearDireccionLugar,
-  MIN_CARACTERES_BUSQUEDA,
-  type SugerenciaLugar,
-} from '@/lib/lugares';
 import { rutas } from '@/lib/rutas';
-import {
-  type CasoUbicacionSimulada,
-  obtenerUbicacionActual,
-  obtenerUbicacionSimulada,
-} from '@/lib/ubicacion';
-import type { OrigenUbicacion } from '@/types/dominio';
+import { type CasoUbicacionSimulada, obtenerUbicacionActual } from '@/lib/ubicacionSimulada';
 
 export type CampoJornada = 'titulo' | 'descripcion' | 'fecha' | 'horaFin' | 'ubicacion';
 
@@ -37,8 +23,6 @@ export interface UbicacionReferencia {
   longitud: number;
   capturadaEn: string;
   precision: number | null;
-  lugar: string | null;
-  origen: OrigenUbicacion;
 }
 
 /**
@@ -68,104 +52,17 @@ export function useFormularioJornada() {
           latitud: existente.ref_latitud,
           longitud: existente.ref_longitud,
           capturadaEn: existente.ref_ubicacion_en,
-          precision: existente.ref_precision_metros ?? null,
-          lugar: existente.ref_direccion ?? null,
-          origen: existente.ref_origen ?? 'gps',
+          precision: null,
         }
       : null,
   );
   const [capturando, setCapturando] = useState(false);
   const [errorUbicacion, setErrorUbicacion] = useState('');
-  const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
-  const [consultaLugar, setConsultaLugarState] = useState('');
-  const [buscandoLugares, setBuscandoLugares] = useState(false);
-  const [sugerenciasLugar, setSugerenciasLugar] = useState<SugerenciaLugar[]>([]);
-  const [errorBusquedaLugar, setErrorBusquedaLugar] = useState('');
-  const [sinResultadosLugar, setSinResultadosLugar] = useState(false);
-  const temporizadorBusqueda = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const controladorBusqueda = useRef<AbortController | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   const usaUbicacion = Boolean(existente ? existente.gps_habilitado : grupo?.gps_habilitado);
-
-  useEffect(() => {
-    return () => {
-      if (temporizadorBusqueda.current !== null) {
-        clearTimeout(temporizadorBusqueda.current);
-      }
-      controladorBusqueda.current?.abort();
-    };
-  }, []);
-
-  const setConsultaLugar = (nuevoTexto: string) => {
-    setConsultaLugarState(nuevoTexto);
-    if (temporizadorBusqueda.current !== null) {
-      clearTimeout(temporizadorBusqueda.current);
-      temporizadorBusqueda.current = null;
-    }
-    controladorBusqueda.current?.abort();
-
-    const texto = nuevoTexto.trim();
-    if (!usaUbicacion || texto.length < MIN_CARACTERES_BUSQUEDA) {
-      setBuscandoLugares(false);
-      setSugerenciasLugar([]);
-      setErrorBusquedaLugar('');
-      setSinResultadosLugar(false);
-      return;
-    }
-
-    setBuscandoLugares(true);
-    setErrorBusquedaLugar('');
-    setSinResultadosLugar(false);
-
-    temporizadorBusqueda.current = setTimeout(() => {
-      const controlador = new AbortController();
-      controladorBusqueda.current = controlador;
-
-      buscarLugares(texto, controlador.signal)
-        .then((resultados) => {
-          if (controlador.signal.aborted) return;
-          setSugerenciasLugar(resultados);
-          setSinResultadosLugar(resultados.length === 0);
-        })
-        .catch((err) => {
-          if (controlador.signal.aborted || esErrorCancelacionHttp(err)) return;
-          setSugerenciasLugar([]);
-          setSinResultadosLugar(false);
-          setErrorBusquedaLugar('No pudimos buscar lugares. Usa tu ubicación actual o intenta de nuevo.');
-        })
-        .finally(() => {
-          if (!controlador.signal.aborted) {
-            setBuscandoLugares(false);
-          }
-        });
-    }, ESPERA_BUSQUEDA_MS);
-  };
-
-  const seleccionarLugar = (sugerencia: SugerenciaLugar) => {
-    if (temporizadorBusqueda.current !== null) {
-      clearTimeout(temporizadorBusqueda.current);
-      temporizadorBusqueda.current = null;
-    }
-    controladorBusqueda.current?.abort();
-    setBuscandoLugares(false);
-    setErrorUbicacion('');
-    setSinPermisoUbicacion(false);
-    setErrorBusquedaLugar('');
-    setSinResultadosLugar(false);
-    setSugerenciasLugar([]);
-    setConsultaLugarState('');
-    setUbicacion({
-      latitud: sugerencia.latitud,
-      longitud: sugerencia.longitud,
-      capturadaEn: aISOConOffset(),
-      precision: null,
-      lugar: formatearDireccionLugar(sugerencia),
-      origen: 'busqueda',
-    });
-  };
 
   const errores: Partial<Record<CampoJornada, string>> = {};
   if (!titulo.trim()) errores.titulo = 'Escribe un título para la jornada.';
@@ -174,24 +71,13 @@ export function useFormularioJornada() {
   if (!horarioFijo && horaFin <= horaInicio) errores.horaFin = 'El fin debe ser posterior al inicio.';
   if (usaUbicacion && !ubicacion) errores.ubicacion = 'Captura la ubicación de la jornada antes de guardar.';
 
-  const capturarUbicacion = async (casoSimulado?: CasoUbicacionSimulada) => {
+  const capturarUbicacion = async (caso: CasoUbicacionSimulada = 'dentro_radio') => {
     setErrorUbicacion('');
-    setSinPermisoUbicacion(false);
     setCapturando(true);
     try {
-      const lectura =
-        __DEV__ && casoSimulado
-          ? obtenerUbicacionSimulada(casoSimulado)
-          : await obtenerUbicacionActual();
+      const lectura = await obtenerUbicacionActual(caso);
       if (lectura === 'sin_permiso') {
-        setUbicacion(null);
-        setSinPermisoUbicacion(true);
         setErrorUbicacion('Sin permiso de ubicación no se puede fijar el punto. Actívalo en los ajustes del teléfono.');
-        return;
-      }
-      if (lectura === 'sin_senal') {
-        setUbicacion(null);
-        setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
         return;
       }
       setUbicacion({
@@ -199,16 +85,10 @@ export function useFormularioJornada() {
         longitud: lectura.longitud,
         capturadaEn: aISOConOffset(),
         precision: lectura.precision_metros,
-        lugar: lectura.lugar ?? null,
-        origen: 'gps',
       });
     } finally {
       setCapturando(false);
     }
-  };
-
-  const abrirAjustesUbicacion = () => {
-    void Linking.openSettings().catch(() => undefined);
   };
 
   const guardar = () => {
@@ -229,9 +109,6 @@ export function useFormularioJornada() {
         refLatitud: ubicacion?.latitud ?? null,
         refLongitud: ubicacion?.longitud ?? null,
         refUbicacionEn: ubicacion?.capturadaEn ?? null,
-        refPrecisionMetros: ubicacion?.precision ?? null,
-        refOrigen: ubicacion?.origen ?? null,
-        refDireccion: ubicacion?.lugar ?? null,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
@@ -262,16 +139,7 @@ export function useFormularioJornada() {
     ubicacion,
     capturando,
     errorUbicacion,
-    sinPermisoUbicacion,
     capturarUbicacion,
-    abrirAjustesUbicacion,
-    consultaLugar,
-    setConsultaLugar,
-    buscandoLugares,
-    sugerenciasLugar,
-    errorBusquedaLugar,
-    sinResultadosLugar,
-    seleccionarLugar,
     errores: mostrarErrores ? errores : {},
     errorHorario: errores.horaFin,
     errorGeneral,
