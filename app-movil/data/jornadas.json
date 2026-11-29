@@ -19,6 +19,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-20T09:00:00-06:00"
   },
@@ -42,6 +43,7 @@
     "ref_precision_metros": 12,
     "ref_origen": "gps",
     "ref_direccion": "San Salvador",
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-21T10:00:00-06:00"
   },
@@ -65,6 +67,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-15T14:00:00-06:00"
   },
@@ -88,6 +91,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-19T08:00:00-06:00"
   },
@@ -111,6 +115,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-02",
     "creado_en": "2026-11-20T12:00:00-06:00"
   },
@@ -134,6 +139,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-22T15:00:00-06:00"
   },
@@ -157,6 +163,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-01",
     "creado_en": "2026-11-25T16:00:00-06:00"
   },
@@ -180,6 +187,7 @@
     "ref_precision_metros": null,
     "ref_origen": null,
     "ref_direccion": null,
+    "ref_radio_metros": 100,
     "creado_por": "usr-02",
     "creado_en": "2026-11-23T12:00:00-06:00"
   }

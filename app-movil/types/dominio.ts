@@ -14,6 +14,12 @@ export type EstadoValidacion = 'aprobado' | 'pendiente';
 
 export type OrigenUbicacion = 'gps' | 'busqueda';
 
+export const OPCIONES_RADIO_METROS = [50, 100, 150, 200] as const;
+
+export type RadioMetros = (typeof OPCIONES_RADIO_METROS)[number];
+
+export const RADIO_POR_DEFECTO_METROS: RadioMetros = 100;
+
 export interface UsuarioCuenta {
   id: string;
   nombre: string;
@@ -68,6 +74,7 @@ export interface Jornada {
   ref_precision_metros: number | null;
   ref_origen: OrigenUbicacion | null;
   ref_direccion: string | null;
+  ref_radio_metros: number;
   creado_por: string;
   creado_en: string;
 }

@@ -142,3 +142,45 @@ export function buscarLugares(texto: string, signal?: AbortSignal): Promise<Suge
 export function formatearDireccionLugar(sugerencia: SugerenciaLugar): string {
   return sugerencia.detalle ? `${sugerencia.nombre}, ${sugerencia.detalle}` : sugerencia.nombre;
 }
+
+/**
+ * Resuelve el nombre cercano (calle, colonia o lugar + ciudad) a partir de
+ * coordenadas usando Photon reverse sobre httpCliente. Devuelve `null` si falla.
+ */
+export async function obtenerDireccionReversaPhoton(
+  latitud: number,
+  longitud: number,
+): Promise<string | null> {
+  try {
+    const { data } = await clientePhoton.get<PhotonResponse>('/reverse', {
+      params: {
+        lat: latitud,
+        lon: longitud,
+        limit: 1,
+      },
+    });
+    const feature = data?.features?.[0];
+    if (!feature) return null;
+    const props = feature.properties;
+    if (!props) return null;
+
+    const candidatos = [
+      props.name,
+      props.street,
+      props.district,
+      props.city ?? props.county,
+      props.state,
+    ];
+    const partes: string[] = [];
+    for (const candidato of candidatos) {
+      const limpio = candidato?.trim();
+      if (!limpio) continue;
+      if (partes.some((p) => p.toLowerCase() === limpio.toLowerCase())) continue;
+      partes.push(limpio);
+      if (partes.length === 2) break;
+    }
+    return partes.length > 0 ? partes.join(', ') : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,7 @@
 import * as Location from 'expo-location';
 
+import { obtenerDireccionReversaPhoton } from '@/lib/lugares';
+
 export interface Coordenadas {
   latitud: number;
   longitud: number;
@@ -50,6 +52,11 @@ function formatearDireccion(dir: Location.LocationGeocodedAddress): string | nul
 }
 
 async function obtenerNombreLugar(coordenadas: Coordenadas): Promise<string | null> {
+  const desdePhoton = await obtenerDireccionReversaPhoton(coordenadas.latitud, coordenadas.longitud);
+  if (desdePhoton) {
+    return desdePhoton;
+  }
+
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   try {
     const direcciones = await Promise.race([

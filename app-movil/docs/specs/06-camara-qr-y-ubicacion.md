@@ -111,21 +111,21 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 **Implementación**
 - `lib/lugares.ts` con la interfaz `ProveedorLugares` (`buscar(texto, signal) → Sugerencia[]`, donde `Sugerencia = { nombre, detalle, latitud, longitud }`) y una implementación Photon sobre `httpCliente`: `GET https://photon.komoot.io/api/?q=<texto>&bbox=-90.13,13.15,-87.68,14.45&limit=5`. Se busca desde 3 caracteres, con una espera de 400 ms entre teclas, y se cancela la búsqueda anterior.
 - Cada sugerencia muestra nombre y ciudad (hay lugares repetidos, como los dos campus de la UDB). Agregar la atribución "Datos © OpenStreetMap".
-- Al elegir una sugerencia se fija la referencia con `ref_origen = 'busqueda'` y `ref_direccion = "<nombre>, <ciudad>"`, y se muestra: *"Ubicación aproximada. Cuando inicie la jornada, confírmala en el lugar."*
+- Al elegir una sugerencia (o capturar el GPS actual) el responsable puede escoger el radio permitido (`50 m`, `100 m` por defecto, `150 m` o `200 m`, guardado en `ref_radio_metros`) y ve una **vista previa estática no interactiva** sobre mosaicos de OpenStreetMap (sin API key y compatible con Expo Go y APK) que dibuja a escala el punto y el círculo del radio elegido, respetando `HU11 CA04` ("no se muestran mapas interactivos"). Si salió de búsqueda se guarda `ref_origen = 'busqueda'` y `ref_direccion = "<nombre>, <ciudad>"`, y se muestra: *"Ubicación aproximada. Cuando inicie la jornada, confírmala en el lugar."*
 - En el detalle de la jornada (responsable), si `ref_origen = 'busqueda'` y la jornada está en curso, aparece "Confirmar ubicación con GPS"; usa la tarea B y cambia `ref_origen` a `'gps'`.
-- "Usar mi ubicación actual" (tarea B) sigue como opción directa en 07a.
+- "Usar mi ubicación actual" (tarea B) sigue como opción directa en 07a y resuelve calle/colonia + ciudad mediante Photon reverse con fallback al geocodificador nativo.
 - Errores: sin red o error del servicio → *"No pudimos buscar lugares. Usa tu ubicación actual o intenta de nuevo."* Sin resultados → *"No encontramos ese lugar. Prueba con el nombre completo, por ejemplo Universidad Don Bosco."*
 - No usar el servidor público de Nominatim. No usar Google ni subir API keys.
 
 **Criterios de aceptación**
 - `CA-C1`: Escribir "universidad don bosco" muestra los dos campus de El Salvador con su ciudad, y ningún resultado de otro país.
-- `CA-C2`: Al elegir un lugar, la jornada guarda la referencia aproximada y el responsable ve el aviso para confirmarla.
+- `CA-C2`: Al elegir un lugar o capturar GPS, el responsable puede elegir el radio (`50`, `100`, `150` o `200` m) y ve la vista previa estática con el círculo del radio dibujado a escala; si fue búsqueda, ve además el aviso para confirmarla.
 - `CA-C3`: En una jornada en curso con referencia aproximada, el responsable la confirma con GPS y el aviso desaparece.
 - `CA-C4`: Sin red, la búsqueda muestra el error y "Usar mi ubicación actual" sigue funcionando.
-- `CA-C5`: No se muestra ningún mapa y el participante nunca ve la búsqueda.
+- `CA-C5`: No se muestra ningún mapa interactivo y el participante nunca ve la búsqueda ni la vista previa.
 - `CA-C6`: Toda llamada HTTP pasa por `lib/httpCliente.ts`.
 
-**Fuera de alcance:** mapa, mover el pin, Google Places y búsquedas guardadas.
+**Fuera de alcance:** mapa interactivo o arrastrar el pin, Google Places y búsquedas guardadas.
 
 ---
 
@@ -135,8 +135,9 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 |---|---|---|---|
 | `jornadas` | `ref_precision_metros integer NULL CHECK (ref_precision_metros >= 0)` | B | Precisión de la captura GPS; `NULL` si salió de la búsqueda. |
 | `jornadas` | `ref_origen text NULL CHECK (ref_origen IN ('gps','busqueda'))` | B y C | `'gps'` si se capturó en el sitio; `'busqueda'` si salió del autocompletado y falta confirmarla. |
-| `jornadas` | `ref_direccion text NULL` | C | Nombre y ciudad del lugar elegido; solo para mostrar, no se valida. |
+| `jornadas` | `ref_direccion text NULL` | B y C | Nombre y ciudad del lugar elegido o resuelto; solo para mostrar, no se valida. |
+| `jornadas` | `ref_radio_metros integer NOT NULL DEFAULT 100 CHECK (ref_radio_metros IN (50, 100, 150, 200))` | C | Radio permitido en metros elegido por el responsable (`100` m por defecto). |
 
-- El RPC `registrar_asistencia_qr` **no cambia**: compara siempre contra `(ref_latitud, ref_longitud)` con radio de 100 m y precisión ≤ 50 m, sin importar `ref_origen`.
+- El RPC `registrar_asistencia_qr` compara siempre contra `(ref_latitud, ref_longitud)` con radio `<= jornada.ref_radio_metros` (`100` m por defecto) y precisión ≤ 50 m, sin importar `ref_origen`.
 - **No se agregan** columnas ni tablas de excepción para el participante (sección 2.2).
 - `codigos_qr` no cambia: `asistencia-demo` nunca se guarda ni se acepta en el servidor.
