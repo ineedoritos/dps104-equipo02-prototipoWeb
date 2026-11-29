@@ -30,7 +30,7 @@ const PUNTO_BASE_SAN_SALVADOR: Coordenadas = {
 };
 
 function formatearDireccion(dir: Location.LocationGeocodedAddress): string | null {
-  const candidatos = [dir.district ?? dir.street, dir.city ?? dir.subregion, dir.region];
+  const candidatos = [dir.street, dir.district, dir.city ?? dir.subregion, dir.region];
   const partes: string[] = [];
 
   for (const candidato of candidatos) {
@@ -52,11 +52,6 @@ function formatearDireccion(dir: Location.LocationGeocodedAddress): string | nul
 }
 
 async function obtenerNombreLugar(coordenadas: Coordenadas): Promise<string | null> {
-  const desdePhoton = await obtenerDireccionReversaPhoton(coordenadas.latitud, coordenadas.longitud);
-  if (desdePhoton) {
-    return desdePhoton;
-  }
-
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   try {
     const direcciones = await Promise.race([
@@ -69,18 +64,21 @@ async function obtenerNombreLugar(coordenadas: Coordenadas): Promise<string | nu
       }),
     ]);
 
-    if (!direcciones || direcciones.length === 0) {
-      return null;
+    if (direcciones && direcciones.length > 0) {
+      const formateada = formatearDireccion(direcciones[0]);
+      if (formateada) {
+        return formateada;
+      }
     }
-
-    return formatearDireccion(direcciones[0]);
   } catch {
-    return null;
+    // Si falla el geocodificador nativo, intentamos con Photon como respaldo.
   } finally {
     if (temporizador !== undefined) {
       clearTimeout(temporizador);
     }
   }
+
+  return obtenerDireccionReversaPhoton(coordenadas.latitud, coordenadas.longitud);
 }
 
 /** Calcula la distancia en metros entre dos coordenadas mediante Haversine. */
