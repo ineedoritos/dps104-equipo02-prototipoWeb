@@ -103,6 +103,9 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
             {esAproximada ? 'Lugar seleccionado' : 'Ubicación obtenida'}
           </Texto>
           {ubicacion.lugar ? <Texto variante="cuerpo">{ubicacion.lugar}</Texto> : null}
+          <Texto cifras tono="suave" variante="leyenda">
+            Coordenadas: {ubicacion.latitud.toFixed(5)}, {ubicacion.longitud.toFixed(5)}
+          </Texto>
           <Texto cifras variante="cuerpoSm">
             {ubicacion.precision != null ? `Precisión: ${ubicacion.precision} m · ` : ''}
             Registrada a las {horaCorta(ubicacion.capturadaEn)}
