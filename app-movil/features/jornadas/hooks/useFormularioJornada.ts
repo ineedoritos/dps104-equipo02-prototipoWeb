@@ -89,11 +89,13 @@ export function useFormularioJornada() {
           ? obtenerUbicacionSimulada(casoSimulado)
           : await obtenerUbicacionActual();
       if (lectura === 'sin_permiso') {
+        setUbicacion(null);
         setSinPermisoUbicacion(true);
         setErrorUbicacion('Sin permiso de ubicación no se puede fijar el punto. Actívalo en los ajustes del teléfono.');
         return;
       }
       if (lectura === 'sin_senal') {
+        setUbicacion(null);
         setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
         return;
       }

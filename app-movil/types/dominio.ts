@@ -179,6 +179,7 @@ export class ErrorDominio extends Error {
   constructor(codigo: CodigoErrorDominio, mensaje: string) {
     super(mensaje);
     this.codigo = codigo;
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 

@@ -101,10 +101,14 @@ export default function EscanearQRScreen() {
           acciones={[
             { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
             { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
-            { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar', peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
-            { etiqueta: 'Poca precisión (120 m)', icono: 'alerta', peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
-            { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_senal') },
-            { etiqueta: 'Ubicación sin permiso', icono: 'cerrar', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
+            ...(q.jornada.gps_habilitado
+              ? [
+                  { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
+                  { etiqueta: 'Poca precisión (120 m)', icono: 'alerta' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
+                  { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'sin_senal') },
+                  { etiqueta: 'Ubicación sin permiso', icono: 'cerrar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
+                ]
+              : []),
             { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
           ]}
           onCerrar={() => setPruebasAbiertas(false)}
