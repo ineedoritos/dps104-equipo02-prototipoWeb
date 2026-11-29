@@ -122,11 +122,21 @@ export default function EscanearQRScreen() {
     );
   }
 
+  const mostrarEntradaManual = q.camaraFallida || q.entradaManual;
+
   return (
     <Pantalla
       onVolver={q.volver}
       pie={
         <>
+          {!q.camaraFallida ? (
+            <Boton
+              deshabilitado={q.ocupado}
+              onPress={q.alternarEntradaManual}
+              titulo={q.entradaManual ? 'Usar cámara' : 'Escribir código manualmente'}
+              variante="secundario"
+            />
+          ) : null}
           <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
           {__DEV__ ? (
             <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
@@ -137,12 +147,13 @@ export default function EscanearQRScreen() {
     >
       <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
 
-      {q.camaraFallida ? (
+      {mostrarEntradaManual ? (
         <Tarjeta>
-          <Texto variante="etiqueta">Cámara no disponible</Texto>
+          <Texto variante="etiqueta">{q.camaraFallida ? 'Cámara no disponible' : 'Código manual'}</Texto>
           <Texto tono="suave" variante="cuerpoSm">
-            No pudimos iniciar la cámara en este dispositivo. Escribe el código que muestra el responsable para registrar tu
-            asistencia.
+            {q.camaraFallida
+              ? 'No pudimos iniciar la cámara en este dispositivo. Escribe el código que muestra el responsable para registrar tu asistencia.'
+              : 'Escribe el código que muestra el responsable para registrar tu asistencia sin usar la cámara.'}
           </Texto>
           <CampoTexto
             autoCapitalize="none"
@@ -179,7 +190,7 @@ export default function EscanearQRScreen() {
                 <Boton
                   onPress={q.reintentar}
                   tamano="sm"
-                  titulo={q.camaraFallida ? 'Reintentar' : 'Volver a escanear'}
+                  titulo={mostrarEntradaManual ? 'Reintentar' : 'Volver a escanear'}
                   variante="secundario"
                 />
               </View>
@@ -187,7 +198,7 @@ export default function EscanearQRScreen() {
               <Boton
                 onPress={q.reintentar}
                 tamano="sm"
-                titulo={q.camaraFallida ? 'Intentar de nuevo' : 'Volver a escanear'}
+                titulo={mostrarEntradaManual ? 'Intentar de nuevo' : 'Volver a escanear'}
                 variante="secundario"
               />
             )

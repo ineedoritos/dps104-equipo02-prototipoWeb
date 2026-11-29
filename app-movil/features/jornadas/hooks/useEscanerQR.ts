@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { usePermisoCamara } from '@/features/jornadas/hooks/usePermisoCamara';
@@ -8,7 +8,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerMiAsistenciaEnJornada, registrarAsistenciaQR } from '@/lib/gruposStore';
-import { esCodigoQRDemoValido, MENSAJE_QR_INVALIDO_DEMO } from '@/lib/qrDemo';
+import { CODIGO_QR_DEMO, esCodigoQRDemoValido, MENSAJE_QR_INVALIDO_DEMO } from '@/lib/qrDemo';
 import { rutas } from '@/lib/rutas';
 import {
   type CasoUbicacionSimulada,
@@ -47,7 +47,14 @@ export function useEscanerQR() {
   const [error, setError] = useState<{ titulo: string; texto: string; requiereAjustes?: boolean } | null>(null);
   const [ubicacionPendiente, setUbicacionPendiente] = useState<UbicacionPendienteQR | null>(null);
   const [camaraFallida, setCamaraFallida] = useState(false);
+  const [entradaManual, setEntradaManual] = useState(false);
   const [codigoManual, setCodigoManualEstado] = useState('');
+
+  useEffect(() => {
+    if (__DEV__ && jornadaId) {
+      console.log(`[QR] Código para registrar asistencia (${jornadaId}): ${CODIGO_QR_DEMO}`);
+    }
+  }, [jornadaId]);
 
   const miAsistencia = useDatosStore(() => (jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined));
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
@@ -206,6 +213,7 @@ export function useEscanerQR() {
     error,
     ubicacionPendiente,
     camaraFallida,
+    entradaManual,
     codigoManual,
     setCodigoManual,
     ocupado: fase === 'procesando' || fase === 'comprobando_gps',
@@ -213,6 +221,11 @@ export function useEscanerQR() {
     procesarCodigo,
     registrarCodigoManual,
     marcarCamaraFallida: () => setCamaraFallida(true),
+    alternarEntradaManual: () => {
+      setError(null);
+      setFase('visor');
+      setEntradaManual((prev) => !prev);
+    },
     confirmarConUbicacion,
     abrirAjustesUbicacion,
     reintentar: () => {
