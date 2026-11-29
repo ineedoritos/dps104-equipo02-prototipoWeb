@@ -64,6 +64,9 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 | `ref_latitud` | `double precision` | `NULL` | **Media (`HU11`).** Latitud puntual de referencia. |
 | `ref_longitud` | `double precision` | `NULL` | **Media (`HU11`).** Longitud puntual de referencia. |
 | `ref_ubicacion_en` | `timestamptz` | `NULL` | **Media (`HU11`).** |
+| `ref_precision_metros` | `integer` | `NULL CHECK (ref_precision_metros >= 0)` | **Media (`HU11`, spec 06).** Precisión en metros de la captura GPS; `NULL` si salió de la búsqueda. |
+| `ref_origen` | `text` | `NULL CHECK (ref_origen IN ('gps','busqueda'))` | **Media (`HU11`, spec 06).** `'busqueda'` = punto aproximado del autocompletado, pendiente de confirmar con GPS. |
+| `ref_direccion` | `text` | `NULL` | **Media (`HU11`, spec 06).** Nombre y ciudad del lugar elegido; no se valida. |
 | `creado_por` | `uuid` | `NOT NULL REFERENCES public.usuarios(id)` | |
 | `creado_en` | `timestamptz` | `NOT NULL DEFAULT now()` | |
 
@@ -185,6 +188,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 - **Sin `control_horas`:** si ya existe registro `'presente'`, devuelve `{ tipo_marca: 'ya_registrada', duplicado: true }` sin duplicar; si no, inserta `'presente'`.
 - **Con `control_horas`:** si no tiene `hora_entrada`, registra `entrada = now()`; si ya tiene `hora_entrada` y no `hora_salida` (y `now() > hora_entrada`), registra `salida = now()`, calcula `duracion_minutos` y asigna `minutos_reconocidos = duracion_minutos`; si ya tiene ambas, devuelve `{ tipo_marca: 'completa', duplicado: true }`.
 - Valida que no haya solapamiento de horas con otra jornada del participante.
+- Compara siempre contra `(ref_latitud, ref_longitud)`, sin importar `ref_origen`. No hay excepciones por participante: el fallback es el registro manual del responsable (`HU07 CA05`). El código de demo `asistencia-demo` nunca se acepta aquí (spec 06).
 
 <a id="rpc-obtener-reporte-grupo"></a>
 

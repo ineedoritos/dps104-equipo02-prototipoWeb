@@ -26,6 +26,7 @@ Módulo de prioridad **Media** (`RF10`–`RF13`, `RF16`).
   - `CA02`: Al escanear QR con `gps_habilitado = true`, el cliente envía su ubicación puntual actual (`lat`, `lng`, `precision_metros`). **El servidor** (`registrar_asistencia_qr`) exige `precision_metros <= 50` y distancia Haversine `<= 100` metros respecto a la referencia de la jornada.
   - `CA03`: Si está fuera del radio, sin permiso de GPS o con precisión mayor a 50 m, no se confirma el registro QR; se muestra mensaje claro y el responsable puede registrar manualmente (`HU07 CA05`).
   - `CA04`: **No se muestran mapas interactivos** ni se guarda ubicación fuera del momento puntual de fijar la referencia o escanear el QR.
+- **Implementación:** librerías, permisos y fallbacks en [`06-camara-qr-y-ubicacion.md`](06-camara-qr-y-ubicacion.md). El responsable puede buscar el lugar por texto (sin mapa) y confirmarlo con GPS al iniciar; `CA04` no cambia.
 
 ---
 
