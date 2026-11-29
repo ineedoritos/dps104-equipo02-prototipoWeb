@@ -9,9 +9,9 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Provider } from 'react-redux';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Provider } from 'react-redux';
 
 import { store } from '@/lib/store';
 import { colores } from '@/lib/tema';
@@ -19,6 +19,10 @@ import { colores } from '@/lib/tema';
 // La splash se mantiene hasta cargar Instrument Sans, para no mostrar la fuente del sistema.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+/**
+ * RootStack (seccion 11.2): AuthStack, MainTabs, Notificaciones, Crear grupo
+ * y GrupoStack. Ver el mapa completo en `lib/rutas.ts`.
+ */
 export default function RootLayout() {
   const [fuentesListas, errorFuentes] = useFonts({
     InstrumentSans_400Regular,
@@ -42,7 +46,14 @@ export default function RootLayout() {
     <Provider store={store}>
       <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
+            <Stack.Screen name="index" options={{ animation: 'none' }} />
+            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="notificaciones" />
+            <Stack.Screen name="grupos/crear" />
+            <Stack.Screen name="grupos/[grupoId]" />
+          </Stack>
         </KeyboardAvoidingView>
         <StatusBar style="dark" />
       </SafeAreaProvider>

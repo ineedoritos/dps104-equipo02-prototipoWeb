@@ -29,21 +29,23 @@ Sistema de diseño de **Registro de actividades** (móvil y web). Es una copia d
 | Select | Sin componente propio todavía |
 | Combobox | Sin componente propio todavía |
 | Choice | `components/ui/SelectorSegmentado.tsx` (lista de opciones) y `SelectorTarjeta.tsx` (tarjetas en grid) |
-| Switch | `Switch` de React Native con los colores de `tema.ts` |
-| Segmented | Pestañas del grupo en `app/grupos/[grupoId]/(pestanas)/_layout.tsx` |
+| Switch | `components/ui/InterruptorFila.tsx` (fila completa con `Switch`) |
+| Segmented | `components/ui/Segmentado.tsx` (secciones del grupo, filtros y períodos) |
 | Notice | `components/ui/Aviso.tsx` |
 | Toast | Sin componente propio todavía |
-| Dialog | `Modal` de React Native (por ejemplo, cancelar jornada) |
+| Dialog | `components/ui/Dialogo.tsx` |
 | Sheet | `components/ui/HojaAcciones.tsx` (hoja nativa de `@expo/ui`) |
 | EmptyState | `components/ui/EstadoVacio.tsx` |
-| Card | Estilos `tarjeta` por pantalla (`superficie` sobre `papel`) |
+| Card | `components/ui/Tarjeta.tsx` |
 | Progress | `components/ui/BarraApilada.tsx` (reportes) |
-| Metric | Sin componente propio todavía |
-| ListRow | Filas por pantalla |
+| Metric | `components/ui/Metrica.tsx` |
+| ListRow | `components/ui/FilaLista.tsx` |
 | Pill | `components/ui/Estado.tsx` |
-| Avatar | Sin componente propio todavía |
+| Avatar | `components/ui/Avatar.tsx` |
 | TabBar | `components/ui/BarraTabs.tsx` |
 | Icons | `components/ui/Icono.tsx` (`lucide-react-native`) |
+| Tipografía | `components/ui/Texto.tsx` (variantes `titulo`, `encabezado`, `subencabezado`, `metrica`, `cuerpo`, `etiqueta`, `leyenda`, `sobretitulo`) |
+| Pantalla | `components/ui/Pantalla.tsx` (encabezado, `canvas`, margen 16 y pie de acción) |
 
 ## Desvíos conocidos
 

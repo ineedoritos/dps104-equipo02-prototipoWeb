@@ -1,60 +1,62 @@
 # Inventario de pantallas y mapa de navegación (`RNF01`)
 
-Basado 1 a 1 en las 17 pantallas de `docs/artifacts/Wireflow de Registro de actividades (1).html` más la pantalla 18 de Notificaciones (`HU16` · Media).
-Navegación con **Expo Router** combinando **pila (Stack) + pestañas (Tabs)** según `ADR-001`.
+Alineado con el documento **T Fase 2** (sección 11: árbol de componentes y mapa de navegación; tablas 32 y 33: rutas y datos; Anexo B: 42 wireframes). Navegación con **Expo Router**: pila (Stack) + pestañas (Tabs) según `ADR-001`. El mapa también está documentado en `lib/rutas.ts`, que es la única forma de navegar entre pantallas.
 
-## Árbol de rutas sugerido (Expo Router)
+## Mapa de navegación
+
 ```text
-app/
-├── (auth)/
-│   └── login.tsx                                  # SCREEN-01 (Iniciar sesión + Crear cuenta)
-├── (tabs)/
-│   ├── _layout.tsx                                # Pestañas: Mis grupos | Mi historial | Notificaciones (Media) | Cuenta
-│   ├── index.tsx                                  # SCREEN-02 (Mis grupos)
-│   ├── historial.tsx                              # SCREEN-16 (Mi historial global / por grupo)
-│   ├── notificaciones.tsx                         # SCREEN-18 (Notificaciones · Media)
-│   └── cuenta.tsx                                 # Cuenta: perfil básico y Cerrar sesión (HU01 CA03)
-└── grupos/
-    ├── crear.tsx                                  # SCREEN-03 (Crear grupo)
-    └── [grupoId]/
-        ├── index.tsx                              # Redirige o renderiza SCREEN-04 (responsable) o SCREEN-13 (participante)
-        ├── configuracion.tsx                      # SCREEN-05 (Configuración)
-        ├── integrantes.tsx                        # SCREEN-06 (Integrantes)
-        ├── reportes.tsx                           # SCREEN-12 (Reportes)
-        └── jornadas/
-            ├── crear.tsx                          # SCREEN-07 (Crear / editar jornada)
-            └── [jornadaId]/
-                ├── index.tsx                      # SCREEN-08 (Detalle de jornada)
-                ├── asistencia.tsx                 # SCREEN-09 (Asistencia y correcciones)
-                ├── ajustar-horas.tsx              # SCREEN-10 (Ajustar horas)
-                ├── mostrar-qr.tsx                 # SCREEN-11 (Mostrar QR)
-                ├── escanear-qr.tsx                # SCREEN-14 (Escanear QR)
-                ├── confirmacion-qr.tsx            # SCREEN-15 (Entrada/Salida registrada)
-                ├── mi-registro.tsx                # SCREEN-17 (Detalle del registro)
-                └── revisiones.tsx                 # SCREEN-08 / HU13 (Solicitudes de revisión · Media)
+RootStack                                   app/_layout.tsx
+├── AuthStack                               app/(auth)/_layout.tsx
+│   ├── login.tsx                           01b Iniciar sesión
+│   └── registro.tsx                        01a Crear cuenta
+├── MainTabs                                app/(tabs)/_layout.tsx
+│   ├── index.tsx                           02 / 02v Mis grupos
+│   ├── historial.tsx                       16 Mi historial (grupoId opcional)
+│   └── cuenta.tsx                          19 Cuenta
+├── notificaciones.tsx                      18 Notificaciones
+├── grupos/crear.tsx                        03 Crear grupo
+└── GrupoStack (grupoId)                    app/grupos/[grupoId]/_layout.tsx
+    ├── (pestanas)/_layout.tsx              EncabezadoGrupo + TabsGrupo
+    │   ├── index.tsx                       04 Grupo (responsable) · 13 Grupo (participante)
+    │   ├── integrantes.tsx                 06 Integrantes
+    │   └── reportes.tsx                    12 Reportes
+    ├── configuracion.tsx                   05 Configuración
+    ├── integrantes/[integranteId].tsx      06a Gestionar integrante
+    ├── reportes/[participanteId].tsx       12a Reporte de integrante (periodo, desde, hasta)
+    ├── mi-reporte.tsx                      24 Mi reporte del grupo
+    ├── jornadas/crear.tsx                  07 Crear / editar jornada (jornadaId opcional) · 07a Ubicación
+    └── JornadaStack (jornadaId)            app/grupos/[grupoId]/jornadas/[jornadaId]/_layout.tsx
+        ├── index.tsx                       08 / 08q / 08c / 08x (responsable) · 15a / 15b / 15c (participante)
+        ├── asistencia.tsx                  09 Asistencia · 09u Asistencia actualizada
+        ├── ajustar-horas.tsx               10 Ficha del participante (participanteId)
+        ├── mostrar-qr.tsx                  11 Mostrar QR
+        ├── escanear-qr.tsx                 14 Escanear QR · 14a–14d Permiso de cámara
+        ├── confirmacion-qr.tsx             Estado auxiliar de 15b / 15c (reemplaza al escáner)
+        ├── mi-registro.tsx                 17 Mi registro · 17a Solicitar revisión · 17b Solicitud pendiente
+        ├── revisiones.tsx                  20 Solicitudes de revisión · 20a Resolver revisión
+        └── evidencias.tsx                  21 Evidencia · 21a Confirmar fotografía · 21b Evidencia guardada
 ```
 
-> **Estado de la demo de `[SETUP-01]`:** la app abre directo en el tablero de **Inicio** (basado en `prototipo-web`, con datos mock en `data/`) y el navbar muestra solo **Inicio** y **Cuenta**. Las rutas de `SCREEN-02` en adelante se incorporan en sus historias de usuario.
+## Reglas de retorno (sección 11.3.1)
 
-## Índice maestro de pantallas
+- **Guardar** vuelve al contexto actualizado; **cancelar o denegar** conserva el estado anterior.
+- Crear grupo, crear jornada y la confirmación del QR usan `replace`: “atrás” nunca reabre un formulario ya enviado ni el escáner.
+- El encabezado usa `useVolver(contextoSuperior)`: vuelve al origen y, si no hay historial (por ejemplo, al abrir desde una notificación), va al contexto superior.
+- Mi registro vuelve a su origen: la jornada o Mi historial.
+- Las secciones del grupo (Jornadas, Integrantes, Reportes) cambian con `replace`; “atrás” sale del grupo.
 
-| # | Archivo | Título en Wireflow | Rol | Prioridad | Spec / HU |
-|---|---|---|---|---|---|
-| 01 | `SCREEN-01-INICIAR-SESION.md` | 01 Iniciar sesión (+ Crear cuenta) | Público | Alta | `HU01` |
-| 02 | `SCREEN-02-MIS-GRUPOS.md` | 02 Mis grupos | Todos | Alta | `HU02` |
-| 03 | `SCREEN-03-CREAR-GRUPO.md` | 03 Crear grupo | Todos | Alta | `HU02` |
-| 04 | `SCREEN-04-GRUPO-RESPONSABLE.md` | 04 Grupo, vista responsable | Responsable | Alta | `HU06` |
-| 05 | `SCREEN-05-CONFIGURACION.md` | 05 Configuración | Responsable | Alta (+flags Media) | `HU04` |
-| 06 | `SCREEN-06-INTEGRANTES.md` | 06 Integrantes | Responsable | Alta | `HU03` |
-| 07 | `SCREEN-07-CREAR-JORNADA.md` | 07 Crear actividad (`jornada`) | Responsable | Alta (+GPS Media) | `HU05`, `HU11` |
-| 08 | `SCREEN-08-DETALLE-JORNADA.md` | 08 Detalle de actividad (`jornada`) | Responsable | Alta (+Fotos Media) | `HU05`, `HU06`, `HU10` |
-| 09 | `SCREEN-09-ASISTENCIA-MANUAL.md` | 09 Asistencia y correcciones | Responsable | Alta (+Valid. Media) | `HU07`, `HU12` |
-| 10 | `SCREEN-10-AJUSTAR-HORAS.md` | 10 Ajustar horas | Responsable | Alta | `HU09` |
-| 11 | `SCREEN-11-MOSTRAR-QR.md` | 11 Mostrar QR | Responsable | Alta | `HU08` |
-| 12 | `SCREEN-12-REPORTES.md` | 12 Reportes | Responsable | Alta | `HU15` |
-| 13 | `SCREEN-13-GRUPO-PARTICIPANTE.md` | 13 Grupo, vista participante | Participante | Alta | `HU06` |
-| 14 | `SCREEN-14-ESCANEAR-QR.md` | 14 Escanear QR | Participante | Alta (+GPS Media) | `HU08`, `HU11` |
-| 15 | `SCREEN-15-ENTRADA-REGISTRADA.md` | 15 Entrada registrada | Participante | Alta | `HU08`, `HU09` |
-| 16 | `SCREEN-16-MI-HISTORIAL.md` | 16 Mi historial | Integrante | Alta | `HU14` |
-| 17 | `SCREEN-17-DETALLE-REGISTRO.md` | 17 Detalle del registro | Participante | Alta (+Rev. Media) | `HU14`, `HU13` |
-| 18 | `SCREEN-18-NOTIFICACIONES.md` | Notificaciones *(extra Media)* | Todos | Media (UI mock) | `HU16` |
+## Ajustes de UX sobre los wireframes
+
+| Pantalla | Cambio | Motivo |
+|---|---|---|
+| 04 | “Nueva jornada” primario; “Configuración” secundario debajo; búsqueda y filtro Activas / Próximas / Pasadas | Hallazgos 1 y 2 de la prueba (tabla 29) |
+| 08 / 08q | Editar, revisiones y evidencias son filas visibles en lugar de un menú “más” | El responsable no buscaba acciones escondidas |
+| 09 | Marca rápida P/A/J en la fila; la ficha (10) se abre al tocar el nombre | Pasar lista a 12 personas sin abrir 12 fichas |
+| 05 | Sin botón “Guardar cambios”: cada ajuste se guarda al tocarlo, con “Reintentar” si falla | Decisión del equipo; Forma usa Switch para ajustes que se aplican al instante |
+| 11 | Se quitó el selector de caducidad: el código vence a los 15 min | HU08 CA01 |
+| 14 | Explicación previa al permiso y recuperación con “Abrir ajustes” | Figura 5 y tabla 26 |
+| 21 | Negar la cámara ofrece “Continuar sin fotografía” | Tabla 26: la foto es opcional |
+
+## Archivos `SCREEN-*`
+
+Los archivos `SCREEN-01` a `SCREEN-18` conservan los criterios de cada pantalla. La numeración del Anexo B de la T Fase 2 (01a, 06a, 12a, 24…) es la que se usa en el código.

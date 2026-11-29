@@ -1,0 +1,96 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Aviso } from '@/components/ui/Aviso';
+import { Boton } from '@/components/ui/Boton';
+import { Estado } from '@/components/ui/Estado';
+import { FilaLista } from '@/components/ui/FilaLista';
+import { horaCorta } from '@/lib/formato';
+import { espaciados } from '@/lib/tema';
+import type { EstadoJornada, Jornada } from '@/types/dominio';
+
+export interface AccionesJornadaProps {
+  jornada: Jornada;
+  estado: EstadoJornada;
+  pendientesRevision: number;
+  solicitudes: number;
+  totalFotos: number;
+  onPasarLista: () => void;
+  onMostrarQR: () => void;
+  onRevisiones: () => void;
+  onEvidencias: () => void;
+  onEditar: () => void;
+  onCancelar: () => void;
+}
+
+/**
+ * AccionesJornada del responsable (08 manual, 08q QR). Una sola accion
+ * primaria: "Pasar lista" en manual o "Mostrar QR" en QR; corregir queda
+ * como secundaria. Editar y revisar son filas para que se vean sin menus.
+ */
+export function AccionesJornada(props: AccionesJornadaProps) {
+  const { jornada, estado } = props;
+  const esQR = jornada.modalidad_asistencia === 'qr';
+  const iniciada = estado === 'en_curso' || estado === 'finalizada';
+
+  return (
+    <View style={estilos.contenedor}>
+      {estado === 'programada' ? (
+        <Aviso
+          texto={`Podrás registrar asistencia cuando inicie, a las ${horaCorta(jornada.inicio_en)}.`}
+          tipo="info"
+        />
+      ) : null}
+
+      {esQR && estado === 'en_curso' ? <Boton icono="qr" onPress={props.onMostrarQR} titulo="Mostrar QR" /> : null}
+      {iniciada ? (
+        <Boton
+          icono="lista"
+          onPress={props.onPasarLista}
+          titulo={esQR ? 'Ver asistencia y corregir' : 'Pasar lista'}
+          variante={esQR && estado === 'en_curso' ? 'secundario' : 'primario'}
+        />
+      ) : null}
+
+      <View style={estilos.filas}>
+        <FilaLista
+          derecha={
+            props.pendientesRevision > 0 ? (
+              <Estado etiqueta={`${props.pendientesRevision} pendiente${props.pendientesRevision === 1 ? '' : 's'}`} tono="pendiente" />
+            ) : undefined
+          }
+          icono="alerta"
+          onPress={props.onRevisiones}
+          subtitulo={props.solicitudes === 0 ? 'Sin solicitudes' : 'Reclamos de participantes'}
+          tinte="peach"
+          titulo="Solicitudes de revisión"
+        />
+        {jornada.modo_fotos !== 'no_permitidas' ? (
+          <FilaLista
+            icono="camara"
+            onPress={props.onEvidencias}
+            subtitulo={props.totalFotos === 0 ? 'Sin fotografías' : `${props.totalFotos} fotografía${props.totalFotos === 1 ? '' : 's'}`}
+            tinte="lilac"
+            titulo="Evidencias"
+          />
+        ) : null}
+        <FilaLista
+          icono="editar"
+          onPress={props.onEditar}
+          subtitulo="Título, descripción y horario"
+          titulo="Editar jornada"
+        />
+      </View>
+
+      <Boton icono="cancelar" onPress={props.onCancelar} titulo="Cancelar jornada" variante="peligro" />
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  contenedor: {
+    gap: espaciados.md,
+  },
+  filas: {
+    gap: espaciados.sm,
+  },
+});

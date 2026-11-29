@@ -1,0 +1,71 @@
+import { useState } from 'react';
+
+import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
+import { useDatosStore } from '@/hooks/useDatosStore';
+import { useVolver } from '@/hooks/useVolver';
+import { mensajeDeError } from '@/lib/errores';
+import { cambiarRolIntegrante, obtenerIntegrantesActivos, retirarIntegrante } from '@/lib/gruposStore';
+import { rutas } from '@/lib/rutas';
+import type { RolGrupo } from '@/types/dominio';
+
+/**
+ * Gestionar integrante (06a): cambio de rol y retiro (HU03 CA02 y CA03).
+ * Guardar o retirar vuelve a la lista; cancelar no cambia nada.
+ */
+export function useGestionIntegrante() {
+  const contexto = useContextoGrupo();
+  const integranteId = useParametro('integranteId');
+  const volver = useVolver(rutas.integrantes(contexto.grupoId));
+
+  const integrante = useDatosStore(() =>
+    contexto.grupoId
+      ? obtenerIntegrantesActivos(contexto.grupoId).find((item) => item.id === integranteId)
+      : undefined,
+  );
+
+  const [rol, setRol] = useState<RolGrupo | null>(null);
+  const [error, setError] = useState('');
+  const [confirmarRetiro, setConfirmarRetiro] = useState(false);
+  const rolElegido = rol ?? integrante?.rol ?? 'participante';
+
+  const guardarRol = () => {
+    if (!integrante) return;
+    setError('');
+    try {
+      if (rolElegido !== integrante.rol) {
+        cambiarRolIntegrante(contexto.grupoId, integrante.id, rolElegido);
+      }
+      volver();
+    } catch (err) {
+      setError(mensajeDeError(err, 'No pudimos cambiar el rol. Intenta de nuevo.'));
+    }
+  };
+
+  const retirar = () => {
+    if (!integrante) return;
+    setError('');
+    try {
+      retirarIntegrante(contexto.grupoId, integrante.id);
+      setConfirmarRetiro(false);
+      volver();
+    } catch (err) {
+      setConfirmarRetiro(false);
+      setError(mensajeDeError(err, 'No pudimos retirar al integrante. Intenta de nuevo.'));
+    }
+  };
+
+  return {
+    ...contexto,
+    integrante,
+    rolElegido,
+    cambioPendiente: Boolean(integrante && rolElegido !== integrante.rol),
+    setRol,
+    error,
+    guardarRol,
+    confirmarRetiro,
+    pedirRetiro: () => setConfirmarRetiro(true),
+    cancelarRetiro: () => setConfirmarRetiro(false),
+    retirar,
+    volver,
+  };
+}

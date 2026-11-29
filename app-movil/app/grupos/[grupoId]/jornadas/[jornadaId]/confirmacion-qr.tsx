@@ -1,202 +1,95 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect, useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { Icono } from '@/components/ui/Icono';
-import { formatearDuracion } from '@/lib/fecha';
-import { obtenerGrupoPorId, obtenerJornadaPorId } from '@/lib/gruposStore';
-import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
+import { Pantalla } from '@/components/ui/Pantalla';
+import { Texto } from '@/components/ui/Texto';
+import { useContextoJornada, useParametro } from '@/hooks/useContexto';
+import { useVolver } from '@/hooks/useVolver';
+import { horas } from '@/lib/formato';
+import { rutas } from '@/lib/rutas';
+import { espaciados, forma, radios } from '@/lib/tema';
 import type { TipoConfirmacionQR } from '@/types/dominio';
 
-const TIPOS_VALIDOS: readonly TipoConfirmacionQR[] = [
-  'presencia',
-  'entrada',
-  'salida',
-  'ya_completa',
-];
+const TITULOS: Record<TipoConfirmacionQR, string> = {
+  presencia: 'Presencia registrada',
+  entrada: 'Entrada registrada',
+  salida: 'Salida registrada',
+  ya_completa: 'Tu registro ya estaba completo',
+};
 
-function esTipoValido(valor: string | undefined): valor is TipoConfirmacionQR {
-  return Boolean(valor && TIPOS_VALIDOS.includes(valor as TipoConfirmacionQR));
-}
-
+/**
+ * Confirmacion del QR (estado auxiliar de 15b y 15c). Conserva la marca
+ * confirmada y vuelve al detalle de la jornada sin reabrir el escaner.
+ */
 export default function ConfirmacionQRScreen() {
   const router = useRouter();
-  const { grupoId, jornadaId, tipo, horaTexto, duracionMinutos } = useLocalSearchParams<{
-    grupoId: string;
-    jornadaId: string;
-    tipo?: string;
-    horaTexto?: string;
-    duracionMinutos?: string;
-  }>();
+  const { grupo, jornada, grupoId, jornadaId } = useContextoJornada();
+  const tipo = useParametro('tipo') as TipoConfirmacionQR;
+  const horaTexto = useParametro('horaTexto');
+  const duracion = Number(useParametro('duracionMinutos'));
+  const ids = { grupoId, jornadaId };
+  const volver = useVolver(rutas.jornada(ids));
 
-  const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
-  const jornada = jornadaId ? obtenerJornadaPorId(jornadaId) : undefined;
-  const parametrosValidos = Boolean(grupo && jornada && esTipoValido(tipo));
-
-  useEffect(() => {
-    if (!parametrosValidos) {
-      router.replace('/(tabs)/historial');
-    }
-  }, [parametrosValidos, router]);
-
-  if (!parametrosValidos || !grupo || !jornada || !esTipoValido(tipo)) {
-    return null;
+  if (!grupo || !jornada || !(tipo in TITULOS)) {
+    return <Redirect href={rutas.historial()} />;
   }
 
-  const minutosNum = duracionMinutos ? Number(duracionMinutos) : null;
-  const esInformativa = tipo === 'ya_completa';
-
-  let titulo = 'Presencia registrada';
-  let subtituloHora = horaTexto ? `Hora de registro: ${horaTexto}` : '';
-  let detalleExtra = '';
-
-  if (tipo === 'entrada') {
-    titulo = horaTexto ? `Entrada registrada · ${horaTexto}` : 'Entrada registrada';
-    subtituloHora = '';
-    detalleExtra = 'Al irte, escanea otra vez para registrar tu salida y calcular tus horas.';
-  } else if (tipo === 'salida') {
-    titulo = horaTexto ? `Salida registrada · ${horaTexto}` : 'Salida registrada';
-    subtituloHora =
-      minutosNum !== null && !Number.isNaN(minutosNum)
-        ? `${formatearDuracion(minutosNum)} registradas`
-        : '';
-  } else if (tipo === 'ya_completa') {
-    titulo = 'Tu registro para esta jornada ya estaba completo';
-    subtituloHora = '';
-  }
+  const informativa = tipo === 'ya_completa';
+  let detalle = horaTexto ? `Hora de registro: ${horaTexto}` : '';
+  if (tipo === 'entrada') detalle = `Entrada ${horaTexto}. Al irte, escanea de nuevo para registrar tu salida.`;
+  if (tipo === 'salida') detalle = `Salida ${horaTexto}${duracion ? ` · ${horas(duracion)} registradas` : ''}.`;
+  if (informativa) detalle = 'No se creó otro registro. Puedes revisarlo en tu registro.';
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.pantalla}>
-      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-        <View style={styles.tarjetaConfirmacion}>
-          <View
-            style={[
-              styles.circuloEstado,
-              esInformativa ? styles.circuloInfo : styles.circuloExito,
-            ]}
-          >
-            <Icono
-              color={esInformativa ? colores.info : colores.acento}
-              nombre={esInformativa ? 'info' : 'hecho'}
-              tamano={36}
-            />
-          </View>
-
-          <Text style={[styles.titulo, cifrasTabulares]}>{titulo}</Text>
-
-          {subtituloHora ? (
-            <Text style={[styles.subtituloHora, cifrasTabulares]}>{subtituloHora}</Text>
-          ) : null}
-
-          <View style={styles.cajaContexto}>
-            <Text style={styles.etiquetaContexto}>Jornada</Text>
-            <Text style={styles.valorContexto}>{jornada.titulo}</Text>
-            <Text style={styles.grupoContexto}>{grupo.nombre}</Text>
-          </View>
-
-          {detalleExtra ? <Aviso texto={detalleExtra} tipo="info" /> : null}
-        </View>
-
-        <View style={styles.acciones}>
+    <Pantalla
+      pie={
+        <>
+          <Boton onPress={volver} titulo="Volver a la jornada" />
           <Boton
             icono="reloj"
-            onPress={() =>
-              router.replace({
-                pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/mi-registro',
-                params: { grupoId: grupo.id, jornadaId: jornada.id },
-              })
-            }
+            onPress={() => router.replace(rutas.miRegistro(ids))}
             titulo="Ver mi registro"
-          />
-          <Boton
-            onPress={() =>
-              router.replace({
-                pathname: '/grupos/[grupoId]',
-                params: { grupoId: grupo.id },
-              })
-            }
-            titulo="Volver al grupo"
             variante="secundario"
           />
+        </>
+      }
+      titulo={jornada.titulo}
+    >
+      <View style={estilos.tarjeta}>
+        <View style={[estilos.circulo, { backgroundColor: informativa ? forma.blue : forma.mint }]}>
+          <Icono color={informativa ? forma.blueInk : forma.mintInk} nombre={informativa ? 'info' : 'hecho'} tamano={32} />
         </View>
-      </ScrollView>
-    </SafeAreaView>
+        <Texto accessibilityLiveRegion="polite" centrado variante="encabezado">
+          {TITULOS[tipo]}
+        </Texto>
+        <Texto centrado cifras tono="suave" variante="cuerpoSm">
+          {detalle}
+        </Texto>
+        <Texto centrado tono="suave" variante="leyenda">
+          {grupo.nombre}
+        </Texto>
+      </View>
+    </Pantalla>
   );
 }
 
-const styles = StyleSheet.create({
-  pantalla: {
-    backgroundColor: colores.papel,
-    flex: 1,
-  },
-  contenido: {
-    flexGrow: 1,
-    gap: espaciados.xl,
-    justifyContent: 'center',
-    padding: espaciados.lg,
-  },
-  tarjetaConfirmacion: {
+const estilos = StyleSheet.create({
+  tarjeta: {
     alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderRadius: radios.tarjeta,
-    gap: espaciados.md,
-    padding: espaciados.xl,
+    backgroundColor: forma.paper,
+    borderRadius: radios.superficie,
+    gap: espaciados.sm,
+    paddingHorizontal: espaciados.xl,
+    paddingVertical: espaciados.xxl,
   },
-  circuloEstado: {
+  circulo: {
     alignItems: 'center',
     borderRadius: radios.pill,
     height: 72,
     justifyContent: 'center',
+    marginBottom: espaciados.sm,
     width: 72,
-  },
-  circuloExito: {
-    backgroundColor: colores.acentoSuave,
-  },
-  circuloInfo: {
-    backgroundColor: colores.infoSuave,
-  },
-  titulo: {
-    color: colores.tinta,
-    fontSize: tipografia.titulo,
-    letterSpacing: interletrado.titulo,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  subtituloHora: {
-    color: colores.acento,
-    fontSize: tipografia.cuerpo,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  cajaContexto: {
-    alignItems: 'center',
-    backgroundColor: colores.superficieAlt,
-    borderRadius: radios.campo,
-    gap: espaciados.xs,
-    padding: espaciados.md,
-    width: '100%',
-  },
-  etiquetaContexto: {
-    color: colores.tintaTenue,
-    fontSize: tipografia.micro,
-    fontFamily: fuentes.medio,
-  },
-  valorContexto: {
-    color: colores.tinta,
-    fontSize: tipografia.cuerpo,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  grupoContexto: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.cuerpoSm,
-    textAlign: 'center',
-  },
-  acciones: {
-    gap: espaciados.md,
   },
 });

@@ -1,333 +1,57 @@
-import { Encabezado } from '@/components/ui/Encabezado';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { Aviso } from '@/components/ui/Aviso';
+import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
-import { MatrizQR } from '@/components/ui/MatrizQR';
-import {
-  derivarEstadoJornada,
-  generarCodigoQR,
-  obtenerCodigoQRVigente,
-  obtenerGrupoPorId,
-  obtenerJornadaPorId,
-  obtenerMiRolEnGrupo,
-  obtenerResumenAsistenciaJornada,
-  suscribirStore,
-} from '@/lib/gruposStore';
-import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
-import { ErrorDominio, type CodigoQR } from '@/types/dominio';
+import { Pantalla } from '@/components/ui/Pantalla';
+import { Texto } from '@/components/ui/Texto';
+import { CodigoQR } from '@/features/jornadas/components/CodigoQR';
+import { useCodigoQR } from '@/features/jornadas/hooks/useCodigoQR';
 
-type CaducidadMinutos = 5 | 10 | 15 | 30;
-
-const OPCIONES_CADUCIDAD: readonly CaducidadMinutos[] = [5, 10, 15, 30];
-
-function formatearSegundosRestantes(segundos: number): string {
-  const seguro = Math.max(0, segundos);
-  const mins = Math.floor(seguro / 60);
-  const secs = seguro % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
+/** 11 · Mostrar QR. */
 export default function MostrarQRScreen() {
-  const router = useRouter();
-  const { grupoId, jornadaId } = useLocalSearchParams<{
-    grupoId: string;
-    jornadaId: string;
-  }>();
+  const qr = useCodigoQR();
+  const { jornada, resumen } = qr;
 
-  const [caducidad, setCaducidad] = useState<CaducidadMinutos>(15);
-  const [codigoQR, setCodigoQR] = useState<CodigoQR | undefined>(() =>
-    jornadaId ? obtenerCodigoQRVigente(jornadaId) : undefined,
-  );
-  const [segundosRestantes, setSegundosRestantes] = useState<number>(0);
-  const [resumen, setResumen] = useState(() =>
-    jornadaId
-      ? obtenerResumenAsistenciaJornada(jornadaId)
-      : { presentes: 0, ausentesJustificadas: 0, sinRegistrar: 0, totalParticipantes: 0 },
-  );
-  const [errorAccion, setErrorAccion] = useState('');
-
-  const grupo = grupoId ? obtenerGrupoPorId(grupoId) : undefined;
-  const rol = grupoId ? obtenerMiRolEnGrupo(grupoId) : null;
-  const jornada = jornadaId ? obtenerJornadaPorId(jornadaId) : undefined;
-
-  const sincronizar = useCallback(() => {
-    if (!jornadaId) {
-      return;
-    }
-    const vigente = obtenerCodigoQRVigente(jornadaId);
-    setCodigoQR(vigente);
-    setResumen(obtenerResumenAsistenciaJornada(jornadaId));
-    if (vigente) {
-      const diff = Math.floor((new Date(vigente.expira_en).getTime() - Date.now()) / 1000);
-      setSegundosRestantes(Math.max(0, diff));
-    } else {
-      setSegundosRestantes(0);
-    }
-  }, [jornadaId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (jornadaId && !obtenerCodigoQRVigente(jornadaId)) {
-        try {
-          generarCodigoQR(jornadaId, 15);
-        } catch {
-          // Si la jornada no está en curso, la vista muestra el estado correspondiente.
-        }
-      }
-      sincronizar();
-      return suscribirStore(sincronizar);
-    }, [jornadaId, sincronizar]),
-  );
-
-  useEffect(() => {
-    if (!codigoQR) {
-      return;
-    }
-    const actualizar = () => {
-      const diff = Math.floor((new Date(codigoQR.expira_en).getTime() - Date.now()) / 1000);
-      setSegundosRestantes(Math.max(0, diff));
-    };
-    actualizar();
-    const intervalo = setInterval(actualizar, 1000);
-    return () => clearInterval(intervalo);
-  }, [codigoQR]);
-
-  if (!grupo || !jornada || rol !== 'responsable') {
+  if (!jornada || !qr.esResponsable) {
     return (
-      <SafeAreaView edges={['bottom']} style={styles.pantalla}>
-        <Encabezado onVolver={() => router.back()} titulo="Código de asistencia" />
-        <View style={styles.contenido}>
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => router.replace('/(tabs)')}
-                tamano="sm"
-                titulo="Ir a Mis grupos"
-                variante="secundario"
-              />
-            }
-            texto="Solo un responsable activo puede mostrar o regenerar el código QR."
-            tipo="error"
-          />
-        </View>
-      </SafeAreaView>
+      <Pantalla onVolver={qr.volver} titulo="Mostrar QR">
+        <AvisoSinAcceso texto="Solo un responsable puede mostrar el código de la jornada." />
+      </Pantalla>
     );
   }
 
-  const estadoJornada = derivarEstadoJornada(jornada);
-  const jornadaBloqueada = jornada.cancelada || estadoJornada !== 'en_curso';
-  const vencido = !codigoQR || segundosRestantes <= 0;
-
-  const manejarRegenerar = () => {
-    setErrorAccion('');
-    try {
-      generarCodigoQR(jornada.id, caducidad);
-      sincronizar();
-    } catch (error) {
-      if (error instanceof ErrorDominio) {
-        setErrorAccion(error.message);
-      } else {
-        setErrorAccion('No pudimos generar el código QR. Intenta de nuevo.');
-      }
-    }
-  };
-
   return (
-    <SafeAreaView edges={['bottom']} style={styles.pantalla}>
-      <Encabezado onVolver={() => router.back()} titulo="Código de asistencia" />
-
-      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-
-
-
+    <Pantalla
+      onVolver={qr.volver}
+      pie={
         <>
-          <View style={styles.cabecera}>
-            <Text style={styles.tituloJornada}>{jornada.titulo}</Text>
-            <Text style={styles.guia}>
-              {jornada.control_horas
-                ? 'Pide a cada participante que lo escanee al llegar y al irse.'
-                : 'Pide a cada participante que lo escanee para registrar su presencia.'}
-            </Text>
-          </View>
-
-          {errorAccion ? <Aviso texto={errorAccion} tipo="error" /> : null}
-          {jornadaBloqueada ? (
-            <Aviso
-              texto="La jornada no está en curso o fue cancelada; no es posible regenerar el código."
-              tipo="error"
-            />
-          ) : null}
-
-          <View style={styles.bloqueCaducidad}>
-            <Text style={styles.etiquetaCaducidad}>Caducidad del código</Text>
-            <View style={styles.filaChips}>
-              {OPCIONES_CADUCIDAD.map((min) => {
-                const activo = caducidad === min;
-                return (
-                  <Pressable
-                    key={min}
-                    accessibilityRole="button"
-                    onPress={() => setCaducidad(min)}
-                    style={[styles.chipCaducidad, activo && styles.chipCaducidadActivo]}
-                  >
-                    <Text
-                      style={[
-                        styles.textoChipCaducidad,
-                        cifrasTabulares,
-                        activo && styles.textoChipCaducidadActivo,
-                      ]}
-                    >
-                      {min} min
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.panelQR}>
-            <MatrizQR
-              atenuado={vencido || jornadaBloqueada}
-              tamano={210}
-              valor={codigoQR?.codigo_hash ?? `RA-${jornada.id.toUpperCase()}-VENCIDO`}
-            />
-
-            <Text style={[styles.temporizador, cifrasTabulares]}>
-              {vencido
-                ? 'Código vencido · pulsa Regenerar código'
-                : `${formatearSegundosRestantes(segundosRestantes)} para que venza · también vence al terminar la jornada`}
-            </Text>
-
-            {codigoQR ? (
-              <Text style={[styles.codigoTexto, cifrasTabulares]}>{codigoQR.codigo_hash}</Text>
-            ) : null}
-          </View>
-
-          <View style={styles.contadorTarjeta}>
-            <Text style={[styles.contadorTexto, cifrasTabulares]}>
-              Han escaneado {resumen.presentes} de {resumen.totalParticipantes} participantes
-            </Text>
-            <Pressable accessibilityRole="button" onPress={sincronizar}>
-              <Text style={styles.textoRefrescar}>Actualizar</Text>
-            </Pressable>
-          </View>
-
-          <Boton
-            deshabilitado={jornadaBloqueada}
-            onPress={manejarRegenerar}
-            titulo="Regenerar código"
-            variante="secundario"
-          />
+          <Boton deshabilitado={!qr.disponible} onPress={qr.regenerar} titulo="Regenerar QR" />
+          <Boton onPress={qr.volver} titulo="Volver a la jornada" variante="secundario" />
         </>
-      </ScrollView>
-    </SafeAreaView>
+      }
+      titulo="Mostrar QR"
+    >
+      <Texto tono="suave" variante="cuerpoSm">
+        {jornada.titulo} ·{' '}
+        {jornada.control_horas
+          ? 'cada participante lo escanea al llegar y al irse.'
+          : 'cada participante lo escanea para registrar su presencia.'}
+      </Texto>
+
+      {!qr.disponible ? (
+        <Aviso texto="El código solo funciona mientras la jornada está en curso." tipo="info" />
+      ) : null}
+      {qr.error ? <Aviso texto={qr.error} tipo="error" /> : null}
+
+      <CodigoQR codigo={qr.codigo?.codigo_hash} segundos={qr.segundos} vencido={qr.vencido || !qr.disponible} />
+
+      {resumen ? (
+        <Texto centrado cifras tono="suave" variante="cuerpoSm">
+          {resumen.presentes} de {resumen.totalParticipantes} participantes ya registraron su presencia.
+        </Texto>
+      ) : null}
+      <Texto centrado tono="suave" variante="leyenda">
+        Vence a los 15 minutos o al terminar la jornada. Regenerarlo invalida el anterior.
+      </Texto>
+    </Pantalla>
   );
 }
-
-const styles = StyleSheet.create({
-  pantalla: {
-    backgroundColor: colores.papel,
-    flex: 1,
-  },
-  contenido: {
-    gap: espaciados.lg,
-    padding: espaciados.lg,
-    paddingBottom: espaciados.xxxl,
-  },
-  textoCarga: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.cuerpoSm,
-  },
-  cabecera: {
-    gap: espaciados.xs,
-  },
-  tituloJornada: {
-    color: colores.tinta,
-    fontSize: tipografia.titulo,
-    letterSpacing: interletrado.titulo,
-    fontFamily: fuentes.fuerte,
-  },
-  guia: {
-    color: colores.tintaSuave,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.cuerpoSm,
-    lineHeight: 20,
-  },
-  bloqueCaducidad: {
-    gap: espaciados.xs,
-  },
-  etiquetaCaducidad: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.micro,
-    fontFamily: fuentes.fuerte,
-  },
-  filaChips: {
-    flexDirection: 'row',
-    gap: espaciados.sm,
-  },
-  chipCaducidad: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderRadius: radios.pill,
-    flex: 1,
-    paddingVertical: espaciados.sm,
-  },
-  chipCaducidadActivo: {
-    backgroundColor: colores.acentoSuave,
-    borderColor: colores.acentoBorde,
-  },
-  textoChipCaducidad: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.medio,
-  },
-  textoChipCaducidadActivo: {
-    color: colores.acento,
-    fontFamily: fuentes.fuerte,
-  },
-  panelQR: {
-    alignItems: 'center',
-    gap: espaciados.md,
-  },
-  temporizador: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.medio,
-    textAlign: 'center',
-  },
-  codigoTexto: {
-    color: colores.tintaTenue,
-    fontFamily: fuentes.normal,
-    fontSize: tipografia.micro,
-  },
-  contadorTarjeta: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderRadius: radios.tarjeta,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: espaciados.lg,
-  },
-  contadorTexto: {
-    color: colores.tinta,
-    flex: 1,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.fuerte,
-  },
-  textoRefrescar: {
-    color: colores.acento,
-    fontSize: tipografia.cuerpoSm,
-    fontFamily: fuentes.fuerte,
-  },
-});

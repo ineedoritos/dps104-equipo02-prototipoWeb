@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colores, espaciados, forma, fuentes, radios, tipografia } from '@/lib/tema';
-import type { EstadoAsistencia } from '@/types/dominio';
+import type { EstadoAsistencia, EstadoJornada } from '@/types/dominio';
 
 export type TonoEstado =
   | 'presente'
@@ -53,6 +53,14 @@ export const ESTADO_ASISTENCIA: Record<EstadoAsistencia, { tono: TonoEstado; eti
   presente: { tono: 'presente', etiqueta: 'Presente' },
   ausente: { tono: 'ausente', etiqueta: 'Ausente' },
   justificada: { tono: 'justificada', etiqueta: 'Justificada' },
+};
+
+/** Semántica única del estado de una jornada (HU06 CA01). */
+export const ESTADO_JORNADA: Record<EstadoJornada, { tono: TonoEstado; etiqueta: string }> = {
+  en_curso: { tono: 'enCurso', etiqueta: 'En curso' },
+  programada: { tono: 'programada', etiqueta: 'Programada' },
+  finalizada: { tono: 'completada', etiqueta: 'Finalizada' },
+  cancelada: { tono: 'cancelada', etiqueta: 'Cancelada' },
 };
 
 /** Par fondo/texto de un tono, para controles que no son la etiqueta. */
