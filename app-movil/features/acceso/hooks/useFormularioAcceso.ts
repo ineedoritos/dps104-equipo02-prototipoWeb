@@ -9,21 +9,29 @@ export type ModoAcceso = 'login' | 'registro';
 
 type Campo = 'nombre' | 'correo' | 'contrasena';
 
+const BORRADOR_VACIO: Record<Campo, string> = {
+  nombre: '',
+  correo: '',
+  contrasena: '',
+};
+
+let borradorAcceso: Record<Campo, string> = { ...BORRADOR_VACIO };
+
 /** Estado y validacion de Crear cuenta (01a) e Iniciar sesion (01b). */
 export function useFormularioAcceso(modo: ModoAcceso) {
   const router = useRouter();
-  const [valores, setValores] = useState<Record<Campo, string>>({
-    nombre: '',
-    correo: '',
-    contrasena: '',
-  });
+  const [valores, setValores] = useState<Record<Campo, string>>(() => ({ ...borradorAcceso }));
   const [errores, setErrores] = useState<Partial<Record<Campo, string>>>({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
   const cambiar = (campo: Campo) => (valor: string) => {
-    setValores((previo) => ({ ...previo, [campo]: valor }));
+    setValores((previo) => {
+      const siguiente = { ...previo, [campo]: valor };
+      borradorAcceso = siguiente;
+      return siguiente;
+    });
     setErrores((previo) => ({ ...previo, [campo]: undefined }));
   };
 
@@ -54,6 +62,7 @@ export function useFormularioAcceso(modo: ModoAcceso) {
         } else {
           iniciarSesion(valores.correo.trim(), valores.contrasena);
         }
+        borradorAcceso = { ...BORRADOR_VACIO };
         router.replace(rutas.misGrupos);
       } catch (error) {
         setErrorGeneral(mensajeDeError(error, 'No pudimos completar el acceso. Intenta de nuevo.'));
@@ -68,7 +77,9 @@ export function useFormularioAcceso(modo: ModoAcceso) {
 
   /** Solo en desarrollo: completa la cuenta de prueba. */
   const usarCuentaDemo = () => {
-    setValores({ nombre: '', correo: 'carlos@ejemplo.com', contrasena: '123456' });
+    const demo = { nombre: '', correo: 'carlos@ejemplo.com', contrasena: '123456' };
+    borradorAcceso = demo;
+    setValores(demo);
     setErrores({});
   };
 
