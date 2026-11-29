@@ -217,6 +217,13 @@ export default function EscanearQRScreen() {
           acciones={[
             { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
             { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
+            { etiqueta: 'Sin permiso de cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
+            {
+              etiqueta: 'Cámara bloqueada (2 veces · Ajustes)',
+              icono: 'alerta',
+              peligro: true,
+              onPress: q.permiso.simularBloqueado,
+            },
             ...(q.jornada.gps_habilitado
               ? [
                   { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },

@@ -16,13 +16,16 @@ export type EstadoPermisoCamara = 'sin_solicitar' | 'concedido' | 'denegado';
  */
 export function usePermisoCamara() {
   const [permiso, pedirPermiso] = useCameraPermissions();
-  const [rechazoPrevio, setRechazoPrevio] = useState(false);
+  const [rechazoLocal, setRechazoLocal] = useState<'ninguno' | 'denegado' | 'bloqueado'>('ninguno');
 
-  const estado: EstadoPermisoCamara = permiso?.granted
-    ? 'concedido'
-    : rechazoPrevio || permiso?.status === 'denied'
+  const estado: EstadoPermisoCamara =
+    rechazoLocal !== 'ninguno'
       ? 'denegado'
-      : 'sin_solicitar';
+      : permiso?.granted
+        ? 'concedido'
+        : permiso?.status === 'denied'
+          ? 'denegado'
+          : 'sin_solicitar';
 
   const abrirAjustes = () => Linking.openSettings().catch(() => undefined);
 
@@ -30,16 +33,18 @@ export function usePermisoCamara() {
     estado,
     /** Pide el permiso del sistema; si ya no se puede volver a preguntar, abre Ajustes. */
     solicitar: async (): Promise<boolean> => {
-      setRechazoPrevio(false);
-      if (permiso && !permiso.granted && permiso.canAskAgain === false) {
+      if (rechazoLocal === 'bloqueado' || (permiso && !permiso.granted && permiso.canAskAgain === false)) {
         await abrirAjustes();
         return false;
       }
+      setRechazoLocal('ninguno');
       const respuesta = await pedirPermiso();
       return Boolean(respuesta?.granted);
     },
-    /** La persona elige "No permitir" en la explicacion previa. */
-    denegar: () => setRechazoPrevio(true),
+    /** La persona elige "No permitir" en la explicacion previa (o se prueba el estado denegado en __DEV__). */
+    denegar: () => setRechazoLocal('denegado'),
+    /** Solo para pruebas en __DEV__: simula el estado tras negar 2 veces (canAskAgain = false). */
+    simularBloqueado: () => setRechazoLocal('bloqueado'),
     /** Si el sistema ya no muestra el aviso, el permiso se activa en Ajustes. */
     abrirAjustes,
   };
