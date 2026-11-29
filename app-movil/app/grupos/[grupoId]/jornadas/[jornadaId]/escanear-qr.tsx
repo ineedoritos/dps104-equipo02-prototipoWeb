@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { HojaAcciones } from '@/components/ui/HojaAcciones';
 import { Pantalla } from '@/components/ui/Pantalla';
+import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { AvisoPermiso } from '@/features/jornadas/components/AvisoPermiso';
 import { VisorCamara } from '@/features/jornadas/components/VisorCamara';
 import { useEscanerQR } from '@/features/jornadas/hooks/useEscanerQR';
+import { espaciados } from '@/lib/tema';
 
 const TITULO_MARCA = { presencia: 'Registrar presencia', entrada: 'Registrar entrada', salida: 'Registrar salida' };
 
@@ -60,22 +63,59 @@ export default function EscanearQRScreen() {
     <Pantalla
       onVolver={q.volver}
       pie={
-        <>
-          <Boton cargando={q.ocupado} icono="escanear" onPress={() => q.escanear()} titulo="Escanear código QR" />
-          <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
-          {__DEV__ ? (
-            <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
-          ) : null}
-        </>
+        q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+          <>
+            <Boton cargando={q.ocupado} icono="hecho" onPress={q.confirmarConUbicacion} titulo={TITULO_MARCA[q.marca]} />
+            <Boton deshabilitado={q.ocupado} onPress={q.reintentar} titulo="Volver a escanear" variante="secundario" />
+          </>
+        ) : (
+          <>
+            <Boton cargando={q.ocupado} icono="escanear" onPress={() => q.escanear()} titulo="Escanear código QR" />
+            <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
+            {__DEV__ ? (
+              <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
+            ) : null}
+          </>
+        )
       }
       titulo="Escanear QR"
     >
       <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
-      <VisorCamara fase={q.fase} />
+      {q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+        <Tarjeta tinte="mint">
+          <Texto tono="exito" variante="etiqueta">
+            Tu ubicación actual
+          </Texto>
+          {q.ubicacionPendiente.ubicacion.lugar ? (
+            <Texto variante="cuerpo">{q.ubicacionPendiente.ubicacion.lugar}</Texto>
+          ) : null}
+          <Texto cifras tono="suave" variante="leyenda">
+            Coordenadas: {q.ubicacionPendiente.ubicacion.latitud.toFixed(7)},{' '}
+            {q.ubicacionPendiente.ubicacion.longitud.toFixed(7)}
+          </Texto>
+          <Texto cifras variante="cuerpoSm">
+            Precisión: {q.ubicacionPendiente.ubicacion.precision_metros} m
+            {q.ubicacionPendiente.distanciaMetros != null
+              ? ` · Distancia al punto: ${q.ubicacionPendiente.distanciaMetros} m`
+              : ''}
+          </Texto>
+        </Tarjeta>
+      ) : (
+        <VisorCamara fase={q.fase} />
+      )}
 
       {q.error ? (
         <Aviso
-          accion={<Boton onPress={q.reintentar} tamano="sm" titulo="Volver a escanear" variante="secundario" />}
+          accion={
+            q.error.requiereAjustes ? (
+              <View style={estilos.accionesError}>
+                <Boton onPress={q.abrirAjustesUbicacion} tamano="sm" titulo="Abrir ajustes" variante="secundario" />
+                <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+              </View>
+            ) : (
+              <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+            )
+          }
           texto={`${q.error.titulo} ${q.error.texto}`}
           tipo="error"
         />
@@ -85,18 +125,31 @@ export default function EscanearQRScreen() {
         Si no puedes escanear, el responsable puede registrar tu asistencia manualmente.
       </Texto>
 
-      <HojaAcciones
-        acciones={[
-          { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
-          { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
-          { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar', peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
-          { etiqueta: 'Poca precisión (120 m)', icono: 'alerta', peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
-          { etiqueta: 'Ubicación sin permiso', icono: 'cerrar', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
-          { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
-        ]}
-        onCerrar={() => setPruebasAbiertas(false)}
-        visible={pruebasAbiertas}
-      />
+      {__DEV__ ? (
+        <HojaAcciones
+          acciones={[
+            { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
+            { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
+            ...(q.jornada.gps_habilitado
+              ? [
+                  { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
+                  { etiqueta: 'Poca precisión (120 m)', icono: 'alerta' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
+                  { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'sin_senal') },
+                  { etiqueta: 'Ubicación sin permiso', icono: 'cerrar' as const, peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
+                ]
+              : []),
+            { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
+          ]}
+          onCerrar={() => setPruebasAbiertas(false)}
+          visible={pruebasAbiertas}
+        />
+      ) : null}
     </Pantalla>
   );
 }
+
+const estilos = StyleSheet.create({
+  accionesError: {
+    gap: espaciados.xs,
+  },
+});

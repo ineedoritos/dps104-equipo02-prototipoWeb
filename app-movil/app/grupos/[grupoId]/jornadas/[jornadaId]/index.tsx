@@ -59,15 +59,21 @@ export default function DetalleJornadaScreen() {
             <JornadaCancelada onVolverAlGrupo={volverAlGrupo} />
           ) : (
             <AccionesJornada
+              avisoUbicacion={d.avisoUbicacion}
+              confirmandoUbicacion={d.confirmandoUbicacion}
+              errorUbicacion={d.errorUbicacion}
               estado={estado}
               jornada={jornada}
+              onAbrirAjustesUbicacion={d.abrirAjustesUbicacion}
               onCancelar={d.pedirCancelacion}
+              onConfirmarUbicacionGPS={d.confirmarUbicacionConGPS}
               onEditar={() => router.push(rutas.editarJornada(ids))}
               onEvidencias={() => router.push(rutas.evidencias(ids))}
               onMostrarQR={() => router.push(rutas.mostrarQR(ids))}
               onPasarLista={() => router.push(rutas.asistencia(ids))}
               onRevisiones={() => router.push(rutas.revisiones(ids))}
               pendientesRevision={d.pendientesRevision}
+              sinPermisoUbicacion={d.sinPermisoUbicacion}
               solicitudes={d.solicitudes}
               totalFotos={d.totalFotos}
             />
