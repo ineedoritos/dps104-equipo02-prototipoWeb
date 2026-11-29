@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
@@ -14,7 +15,11 @@ import {
   obtenerJornadaPorId,
 } from '@/lib/gruposStore';
 import { rutas } from '@/lib/rutas';
-import { type CasoUbicacionSimulada, obtenerUbicacionActual } from '@/lib/ubicacionSimulada';
+import {
+  type CasoUbicacionSimulada,
+  obtenerUbicacionActual,
+  obtenerUbicacionSimulada,
+} from '@/lib/ubicacion';
 
 export type CampoJornada = 'titulo' | 'descripcion' | 'fecha' | 'horaFin' | 'ubicacion';
 
@@ -52,12 +57,13 @@ export function useFormularioJornada() {
           latitud: existente.ref_latitud,
           longitud: existente.ref_longitud,
           capturadaEn: existente.ref_ubicacion_en,
-          precision: null,
+          precision: existente.ref_precision_metros ?? null,
         }
       : null,
   );
   const [capturando, setCapturando] = useState(false);
   const [errorUbicacion, setErrorUbicacion] = useState('');
+  const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -71,13 +77,22 @@ export function useFormularioJornada() {
   if (!horarioFijo && horaFin <= horaInicio) errores.horaFin = 'El fin debe ser posterior al inicio.';
   if (usaUbicacion && !ubicacion) errores.ubicacion = 'Captura la ubicación de la jornada antes de guardar.';
 
-  const capturarUbicacion = async (caso: CasoUbicacionSimulada = 'dentro_radio') => {
+  const capturarUbicacion = async (casoSimulado?: CasoUbicacionSimulada) => {
     setErrorUbicacion('');
+    setSinPermisoUbicacion(false);
     setCapturando(true);
     try {
-      const lectura = await obtenerUbicacionActual(caso);
+      const lectura =
+        __DEV__ && casoSimulado
+          ? obtenerUbicacionSimulada(casoSimulado)
+          : await obtenerUbicacionActual();
       if (lectura === 'sin_permiso') {
+        setSinPermisoUbicacion(true);
         setErrorUbicacion('Sin permiso de ubicación no se puede fijar el punto. Actívalo en los ajustes del teléfono.');
+        return;
+      }
+      if (lectura === 'sin_senal') {
+        setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
         return;
       }
       setUbicacion({
@@ -89,6 +104,10 @@ export function useFormularioJornada() {
     } finally {
       setCapturando(false);
     }
+  };
+
+  const abrirAjustesUbicacion = () => {
+    void Linking.openSettings().catch(() => undefined);
   };
 
   const guardar = () => {
@@ -109,6 +128,8 @@ export function useFormularioJornada() {
         refLatitud: ubicacion?.latitud ?? null,
         refLongitud: ubicacion?.longitud ?? null,
         refUbicacionEn: ubicacion?.capturadaEn ?? null,
+        refPrecisionMetros: ubicacion?.precision ?? null,
+        refOrigen: ubicacion ? ('gps' as const) : null,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
@@ -139,7 +160,9 @@ export function useFormularioJornada() {
     ubicacion,
     capturando,
     errorUbicacion,
+    sinPermisoUbicacion,
     capturarUbicacion,
+    abrirAjustesUbicacion,
     errores: mostrarErrores ? errores : {},
     errorHorario: errores.horaFin,
     errorGeneral,

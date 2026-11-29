@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
@@ -9,6 +10,7 @@ import { Texto } from '@/components/ui/Texto';
 import { AvisoPermiso } from '@/features/jornadas/components/AvisoPermiso';
 import { VisorCamara } from '@/features/jornadas/components/VisorCamara';
 import { useEscanerQR } from '@/features/jornadas/hooks/useEscanerQR';
+import { espaciados } from '@/lib/tema';
 
 const TITULO_MARCA = { presencia: 'Registrar presencia', entrada: 'Registrar entrada', salida: 'Registrar salida' };
 
@@ -75,7 +77,16 @@ export default function EscanearQRScreen() {
 
       {q.error ? (
         <Aviso
-          accion={<Boton onPress={q.reintentar} tamano="sm" titulo="Volver a escanear" variante="secundario" />}
+          accion={
+            q.error.requiereAjustes ? (
+              <View style={estilos.accionesError}>
+                <Boton onPress={q.abrirAjustesUbicacion} tamano="sm" titulo="Abrir ajustes" variante="secundario" />
+                <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+              </View>
+            ) : (
+              <Boton onPress={q.reintentar} tamano="sm" titulo="Reintentar" variante="secundario" />
+            )
+          }
           texto={`${q.error.titulo} ${q.error.texto}`}
           tipo="error"
         />
@@ -85,18 +96,27 @@ export default function EscanearQRScreen() {
         Si no puedes escanear, el responsable puede registrar tu asistencia manualmente.
       </Texto>
 
-      <HojaAcciones
-        acciones={[
-          { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
-          { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
-          { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar', peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
-          { etiqueta: 'Poca precisión (120 m)', icono: 'alerta', peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
-          { etiqueta: 'Ubicación sin permiso', icono: 'cerrar', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
-          { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
-        ]}
-        onCerrar={() => setPruebasAbiertas(false)}
-        visible={pruebasAbiertas}
-      />
+      {__DEV__ ? (
+        <HojaAcciones
+          acciones={[
+            { etiqueta: 'Código vencido', icono: 'reloj', peligro: true, onPress: () => q.escanear('EXPIRADO') },
+            { etiqueta: 'Código revocado', icono: 'cancelar', peligro: true, onPress: () => q.escanear('REVOCADO') },
+            { etiqueta: 'Fuera del radio (350 m)', icono: 'lugar', peligro: true, onPress: () => q.escanear('VALIDO', 'fuera_radio') },
+            { etiqueta: 'Poca precisión (120 m)', icono: 'alerta', peligro: true, onPress: () => q.escanear('VALIDO', 'poca_precision') },
+            { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_senal') },
+            { etiqueta: 'Ubicación sin permiso', icono: 'cerrar', peligro: true, onPress: () => q.escanear('VALIDO', 'sin_permiso') },
+            { etiqueta: 'Negar la cámara', icono: 'camara', peligro: true, onPress: q.permiso.denegar },
+          ]}
+          onCerrar={() => setPruebasAbiertas(false)}
+          visible={pruebasAbiertas}
+        />
+      ) : null}
     </Pantalla>
   );
 }
+
+const estilos = StyleSheet.create({
+  accionesError: {
+    gap: espaciados.xs,
+  },
+});

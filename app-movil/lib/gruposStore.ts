@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import { aISOConOffset, fechaEnZona, fechaHoraEnZona, horaEnZona } from '@/lib/fecha';
 import { estadoGrupos, guardarEstadoGrupos, store } from '@/lib/store';
 import { crearNotificacion } from '@/lib/notificacionesStore';
-import { distanciaMetros, type LecturaUbicacion } from '@/lib/ubicacionSimulada';
+import { distanciaMetros, type LecturaUbicacion } from '@/lib/ubicacion';
 import {
   ErrorDominio,
   type Asistencia,
@@ -17,6 +17,7 @@ import {
   type Jornada,
   type ModalidadAsistencia,
   type ModoFotos,
+  type OrigenUbicacion,
   type RegistroHistorial,
   type ResultadoRegistroQR,
   type ResumenGrupoUsuario,
@@ -520,6 +521,8 @@ export function crearJornada(
     refLatitud?: number | null;
     refLongitud?: number | null;
     refUbicacionEn?: string | null;
+    refPrecisionMetros?: number | null;
+    refOrigen?: OrigenUbicacion | null;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -563,6 +566,8 @@ export function crearJornada(
     ref_longitud: grupo.gps_habilitado ? (datos.refLongitud ?? null) : null,
     ref_ubicacion_en:
       grupo.gps_habilitado ? (datos.refUbicacionEn ?? aISOConOffset()) : null,
+    ref_precision_metros: grupo.gps_habilitado ? (datos.refPrecisionMetros ?? null) : null,
+    ref_origen: grupo.gps_habilitado ? (datos.refOrigen ?? 'gps') : null,
     creado_por: actual.id,
     creado_en: aISOConOffset(),
   };
@@ -583,6 +588,8 @@ export function editarJornada(
     refLatitud?: number | null;
     refLongitud?: number | null;
     refUbicacionEn?: string | null;
+    refPrecisionMetros?: number | null;
+    refOrigen?: OrigenUbicacion | null;
   },
 ): Jornada {
   let { jornadas } = estadoGrupos();
@@ -610,6 +617,12 @@ export function editarJornada(
   const refLngFinal = datos.refLongitud !== undefined ? datos.refLongitud : existente.ref_longitud;
   const refFechaFinal =
     datos.refUbicacionEn !== undefined ? datos.refUbicacionEn : existente.ref_ubicacion_en;
+  const refPrecisionFinal =
+    datos.refPrecisionMetros !== undefined
+      ? datos.refPrecisionMetros
+      : existente.ref_precision_metros;
+  const refOrigenFinal =
+    datos.refOrigen !== undefined ? datos.refOrigen : existente.ref_origen;
 
   if (existente.gps_habilitado && (refLatFinal == null || refLngFinal == null)) {
     throw new ErrorDominio('ERR_VALIDACION', 'Captura la ubicación de la jornada antes de guardar.');
@@ -638,6 +651,8 @@ export function editarJornada(
     ref_latitud: existente.gps_habilitado ? refLatFinal : null,
     ref_longitud: existente.gps_habilitado ? refLngFinal : null,
     ref_ubicacion_en: existente.gps_habilitado ? refFechaFinal : null,
+    ref_precision_metros: existente.gps_habilitado ? refPrecisionFinal : null,
+    ref_origen: existente.gps_habilitado ? (refOrigenFinal ?? 'gps') : null,
   };
 
   jornadas = jornadas.map((j) => (j.id === jornadaId ? actualizada : j));

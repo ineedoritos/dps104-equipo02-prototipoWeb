@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Linking } from 'react-native';
 
 import { usePermisoCamara } from '@/features/jornadas/hooks/usePermisoCamara';
 import { useContextoJornada } from '@/hooks/useContexto';
@@ -8,7 +9,11 @@ import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerMiAsistenciaEnJornada, registrarAsistenciaQR } from '@/lib/gruposStore';
 import { rutas } from '@/lib/rutas';
-import { type CasoUbicacionSimulada, obtenerUbicacionActual } from '@/lib/ubicacionSimulada';
+import {
+  type CasoUbicacionSimulada,
+  obtenerUbicacionActual,
+  obtenerUbicacionSimulada,
+} from '@/lib/ubicacion';
 import { ErrorDominio } from '@/types/dominio';
 
 /** Que marca registra el escaneo segun el estado confirmado (HU08 CA03). */
@@ -30,7 +35,7 @@ export function useEscanerQR() {
   const permiso = usePermisoCamara();
   const volver = useVolver(rutas.jornada({ grupoId, jornadaId }));
   const [fase, setFase] = useState<FaseEscaner>('visor');
-  const [error, setError] = useState<{ titulo: string; texto: string } | null>(null);
+  const [error, setError] = useState<{ titulo: string; texto: string; requiereAjustes?: boolean } | null>(null);
 
   const miAsistencia = useDatosStore(() => (jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined));
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
@@ -45,7 +50,7 @@ export function useEscanerQR() {
           ? 'Solo puedes escanear mientras la jornada está en curso.'
           : null;
 
-  const escanear = async (codigo: CodigoSimulado = 'VALIDO', casoGps: CasoUbicacionSimulada = 'dentro_radio') => {
+  const escanear = async (codigo: CodigoSimulado = 'VALIDO', casoGps?: CasoUbicacionSimulada) => {
     if (!jornada || fase === 'procesando' || fase === 'comprobando_gps') return;
     setError(null);
     try {
@@ -56,12 +61,24 @@ export function useEscanerQR() {
           jornada.ref_latitud != null && jornada.ref_longitud != null
             ? { latitud: jornada.ref_latitud, longitud: jornada.ref_longitud }
             : null;
-        const lectura = await obtenerUbicacionActual(casoGps, referencia);
+        const lectura =
+          __DEV__ && casoGps
+            ? obtenerUbicacionSimulada(casoGps, referencia)
+            : await obtenerUbicacionActual();
         if (lectura === 'sin_permiso') {
           setFase('error');
           setError({
             titulo: 'Necesitamos tu ubicación para confirmar la marca.',
-            texto: 'Actívala en los ajustes del teléfono o pide al responsable que te registre.',
+            texto: 'Actívala en los ajustes del teléfono e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
+            requiereAjustes: true,
+          });
+          return;
+        }
+        if (lectura === 'sin_senal') {
+          setFase('error');
+          setError({
+            titulo: 'No pudimos obtener tu ubicación a tiempo.',
+            texto: 'Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
           });
           return;
         }
@@ -82,9 +99,15 @@ export function useEscanerQR() {
     } catch (err) {
       setFase('error');
       if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_FUERA_DE_RADIO') {
-        setError({ titulo: 'Estás lejos del lugar de la jornada.', texto: 'Acércate al punto de encuentro e intenta de nuevo.' });
+        setError({
+          titulo: 'Estás lejos del lugar de la jornada.',
+          texto: 'Acércate al punto de encuentro e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
+        });
       } else if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_SIN_PRECISION') {
-        setError({ titulo: 'No pudimos ubicarte con precisión.', texto: 'Sal a un lugar abierto e intenta de nuevo.' });
+        setError({
+          titulo: 'No pudimos ubicarte con precisión.',
+          texto: 'Sal a un lugar abierto e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
+        });
       } else {
         setError({
           titulo: 'No se registró la marca.',
@@ -92,6 +115,10 @@ export function useEscanerQR() {
         });
       }
     }
+  };
+
+  const abrirAjustesUbicacion = () => {
+    void Linking.openSettings().catch(() => undefined);
   };
 
   return {
@@ -103,6 +130,7 @@ export function useEscanerQR() {
     error,
     ocupado: fase === 'procesando' || fase === 'comprobando_gps',
     escanear,
+    abrirAjustesUbicacion,
     reintentar: () => {
       setError(null);
       setFase('visor');

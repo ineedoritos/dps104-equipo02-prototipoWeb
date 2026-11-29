@@ -12,6 +12,8 @@ export type OrigenAsistencia = 'manual' | 'qr';
 
 export type EstadoValidacion = 'aprobado' | 'pendiente';
 
+export type OrigenUbicacion = 'gps' | 'busqueda';
+
 export interface UsuarioCuenta {
   id: string;
   nombre: string;
@@ -63,6 +65,8 @@ export interface Jornada {
   ref_latitud: number | null;
   ref_longitud: number | null;
   ref_ubicacion_en: string | null;
+  ref_precision_metros: number | null;
+  ref_origen: OrigenUbicacion | null;
   creado_por: string;
   creado_en: string;
 }

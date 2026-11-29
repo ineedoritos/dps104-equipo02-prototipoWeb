@@ -9,8 +9,10 @@ export interface UbicacionJornadaProps {
   ubicacion: UbicacionReferencia | null;
   capturando: boolean;
   error: string;
+  sinPermiso?: boolean;
   errorFormulario?: string;
   onCapturar: () => void;
+  onAbrirAjustes?: () => void;
   /** Solo en desarrollo: elegir el caso de prueba. */
   onCasosPrueba?: () => void;
 }
@@ -21,6 +23,7 @@ export interface UbicacionJornadaProps {
  */
 export function UbicacionJornada(props: UbicacionJornadaProps) {
   const { ubicacion } = props;
+  const senalDebil = ubicacion?.precision != null && ubicacion.precision > 50;
   return (
     <>
       <Texto tono="suave" variante="cuerpoSm">
@@ -37,12 +40,28 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
           </Texto>
         </Tarjeta>
       ) : null}
-      {props.error ? <Aviso texto={props.error} tipo="error" /> : null}
+      {senalDebil ? (
+        <Aviso
+          texto={`La señal es débil (precisión de ${ubicacion.precision} m). Acércate a un lugar abierto y vuelve a capturar.`}
+          tipo="info"
+        />
+      ) : null}
+      {props.error ? (
+        <Aviso
+          accion={
+            props.sinPermiso && props.onAbrirAjustes ? (
+              <Boton onPress={props.onAbrirAjustes} tamano="sm" titulo="Abrir ajustes" variante="secundario" />
+            ) : undefined
+          }
+          texto={props.error}
+          tipo="error"
+        />
+      ) : null}
       <Boton
         cargando={props.capturando}
         icono="lugar"
         onPress={props.onCapturar}
-        titulo={ubicacion ? 'Volver a capturar' : 'Capturar ubicación'}
+        titulo={ubicacion ? 'Volver a capturar' : props.error ? 'Reintentar' : 'Capturar ubicación'}
         variante="secundario"
       />
       {props.errorFormulario ? (

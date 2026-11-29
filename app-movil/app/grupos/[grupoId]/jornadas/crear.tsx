@@ -96,21 +96,27 @@ export default function FormularioJornadaScreen() {
             capturando={f.capturando}
             error={f.errorUbicacion}
             errorFormulario={f.errores.ubicacion}
+            onAbrirAjustes={f.abrirAjustesUbicacion}
             onCapturar={() => f.capturarUbicacion()}
             onCasosPrueba={__DEV__ ? () => setCasosAbiertos(true) : undefined}
+            sinPermiso={f.sinPermisoUbicacion}
             ubicacion={f.ubicacion}
           />
         </Seccion>
       ) : null}
 
-      <HojaAcciones
-        acciones={[
-          { etiqueta: 'Ubicación precisa (12 m)', icono: 'lugar', onPress: () => f.capturarUbicacion('dentro_radio') },
-          { etiqueta: 'Permiso de ubicación negado', icono: 'alerta', peligro: true, onPress: () => f.capturarUbicacion('sin_permiso') },
-        ]}
-        onCerrar={() => setCasosAbiertos(false)}
-        visible={casosAbiertos}
-      />
+      {__DEV__ ? (
+        <HojaAcciones
+          acciones={[
+            { etiqueta: 'Ubicación precisa (12 m)', icono: 'lugar', onPress: () => f.capturarUbicacion('dentro_radio') },
+            { etiqueta: 'Señal débil (120 m)', icono: 'alerta', onPress: () => f.capturarUbicacion('poca_precision') },
+            { etiqueta: 'Sin señal GPS (tiempo agotado)', icono: 'reloj', peligro: true, onPress: () => f.capturarUbicacion('sin_senal') },
+            { etiqueta: 'Permiso de ubicación negado', icono: 'alerta', peligro: true, onPress: () => f.capturarUbicacion('sin_permiso') },
+          ]}
+          onCerrar={() => setCasosAbiertos(false)}
+          visible={casosAbiertos}
+        />
+      ) : null}
     </Pantalla>
   );
 }
