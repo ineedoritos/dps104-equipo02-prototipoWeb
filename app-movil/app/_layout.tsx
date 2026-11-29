@@ -9,9 +9,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Provider } from 'react-redux';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { store } from '@/lib/store';
 import { colores } from '@/lib/tema';
 
 // La splash se mantiene hasta cargar Instrument Sans, para no mostrar la fuente del sistema.
@@ -37,11 +39,13 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </KeyboardAvoidingView>
-      <StatusBar style="dark" />
-    </SafeAreaProvider>
+    <Provider store={store}>
+      <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </KeyboardAvoidingView>
+        <StatusBar style="dark" />
+      </SafeAreaProvider>
+    </Provider>
   );
 }

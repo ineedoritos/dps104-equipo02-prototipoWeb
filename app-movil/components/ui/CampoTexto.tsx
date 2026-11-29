@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fuentes.normal,
     fontSize: tipografia.cuerpo,
-    minHeight: 46,
+    minHeight: tamanos.control,
     paddingHorizontal: espaciados.lg,
     paddingVertical: espaciados.sm,
   },

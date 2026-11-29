@@ -5,7 +5,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 
 import { Boton } from '@/components/ui/Boton';
 import { Icono } from '@/components/ui/Icono';
-import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
+import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tamanos, tipografia } from '@/lib/tema';
 
 interface HoraPickerFieldProps {
   label: string;
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: espaciados.sm,
-    minHeight: 46,
+    minHeight: tamanos.control,
     paddingHorizontal: espaciados.md,
   },
   campoPresionado: {

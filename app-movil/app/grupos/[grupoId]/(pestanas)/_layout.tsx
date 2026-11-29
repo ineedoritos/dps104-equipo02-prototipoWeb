@@ -8,7 +8,7 @@ import { Boton } from '@/components/ui/Boton';
 import { Encabezado } from '@/components/ui/Encabezado';
 import { Icono, TRAZO_ICONO, type NombreIcono } from '@/components/ui/Icono';
 import { obtenerGrupoPorId, obtenerMiRolEnGrupo, suscribirStore } from '@/lib/gruposStore';
-import { colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
+import { colores, espaciados, fuentes, interletrado, radios, tamanos, tipografia } from '@/lib/tema';
 import type { Grupo, RolGrupo } from '@/types/dominio';
 
 /**
@@ -177,13 +177,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: espaciados.md,
     paddingVertical: espaciados.sm,
   },
-  botonIcono: {
-    alignItems: 'center',
-    borderRadius: radios.pill,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
   centro: {
     alignItems: 'center',
     flex: 1,
@@ -195,16 +188,13 @@ const styles = StyleSheet.create({
     fontSize: tipografia.tituloSm,
     letterSpacing: interletrado.tituloSm,
   },
-  espacio: {
-    width: 44,
-  },
   botonAjustes: {
     alignItems: 'center',
     backgroundColor: colores.superficieAlt,
     borderRadius: radios.pill,
     flexDirection: 'row',
     gap: espaciados.xs,
-    minHeight: 44,
+    minHeight: tamanos.toque,
     paddingHorizontal: espaciados.md,
   },
   textoAjustes: {
@@ -226,7 +216,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: espaciados.xs,
-    minHeight: 44,
+    minHeight: tamanos.toque,
     justifyContent: 'center',
   },
   pestanaActiva: {

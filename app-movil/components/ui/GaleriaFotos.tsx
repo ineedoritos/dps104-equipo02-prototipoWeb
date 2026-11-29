@@ -325,9 +325,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: forma.fill,
     borderRadius: radios.pill,
-    height: tamanos.objetivo,
+    height: tamanos.toque,
     justifyContent: 'center',
-    width: tamanos.objetivo,
+    width: tamanos.toque,
   },
   imagenAmpliada: {
     aspectRatio: 1,

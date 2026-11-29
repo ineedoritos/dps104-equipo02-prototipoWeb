@@ -1,7 +1,6 @@
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   BackHandler,
   Platform,
   Pressable,
@@ -14,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { Icono } from '@/components/ui/Icono';
@@ -22,12 +20,10 @@ import { obtenerMisGrupos, obtenerSesionActual, suscribirStore } from '@/lib/gru
 import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
 import type { ResumenGrupoUsuario } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'vacio' | 'error';
 
 export default function MisGruposScreen() {
   const router = useRouter();
   const [grupos, setGrupos] = useState<ResumenGrupoUsuario[]>(() => obtenerMisGrupos());
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [refrescando, setRefrescando] = useState(false);
   const ultimaAtras = useRef(0);
 
@@ -68,13 +64,12 @@ export default function MisGruposScreen() {
   const manejarRefresh = () => {
     setRefrescando(true);
     setTimeout(() => {
-      setEstadoVista('normal');
       recargar();
       setRefrescando(false);
     }, 250);
   };
 
-  const listaVisible = estadoVista === 'vacio' ? [] : grupos;
+  const listaVisible = grupos;
 
   return (
     <SafeAreaView edges={[]} style={styles.pantalla}>
@@ -95,32 +90,9 @@ export default function MisGruposScreen() {
         </View>
 
 
-        {estadoVista === 'cargando' ? (
-          <View style={styles.estadoCentro}>
-            <ActivityIndicator color={colores.acento} size="large" />
-            <Text style={styles.textoCarga}>Cargando tus grupos…</Text>
-          </View>
-        ) : null}
 
-        {estadoVista === 'error' ? (
-          <Aviso
-            accion={
-              <Boton
-                onPress={() => {
-                  setEstadoVista('normal');
-                  recargar();
-                }}
-                tamano="sm"
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            }
-            texto="No pudimos cargar tus grupos. Revisa tu conexión e intenta de nuevo."
-            tipo="error"
-          />
-        ) : null}
 
-        {estadoVista !== 'cargando' && estadoVista !== 'error' && listaVisible.length === 0 ? (
+        {listaVisible.length === 0 ? (
           <EstadoVacio
             accion={
               <Boton
@@ -135,7 +107,7 @@ export default function MisGruposScreen() {
           />
         ) : null}
 
-        {estadoVista === 'normal' && listaVisible.length > 0 ? (
+        {listaVisible.length > 0 ? (
           <View style={styles.lista}>
             {listaVisible.map((item) => {
               const esResponsable = item.rol === 'responsable';
@@ -195,7 +167,7 @@ export default function MisGruposScreen() {
           </View>
         ) : null}
 
-        {listaVisible.length > 0 && estadoVista === 'normal' ? (
+        {listaVisible.length > 0 ? (
           <Boton
             icono="nueva"
             onPress={() => router.push('/grupos/crear')}
@@ -232,11 +204,6 @@ const styles = StyleSheet.create({
     color: colores.tintaSuave,
     fontFamily: fuentes.normal,
     fontSize: tipografia.cuerpo,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

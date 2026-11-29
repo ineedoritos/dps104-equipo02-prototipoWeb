@@ -2,7 +2,6 @@ import { Encabezado } from '@/components/ui/Encabezado';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -29,7 +28,6 @@ import {
 import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
 import { ErrorDominio } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
 
 function formatearDuracion(minutos: number): string {
   const horas = Math.floor(minutos / 60);
@@ -72,7 +70,6 @@ export default function AjustarHorasScreen() {
   const [motivoAjuste, setMotivoAjuste] = useState(() => registro?.motivo_ajuste ?? '');
   const [errorGeneral, setErrorGeneral] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
 
   const duracionCalculada = useMemo(() => {
     if (!jornada) {
@@ -181,114 +178,90 @@ export default function AjustarHorasScreen() {
           showsVerticalScrollIndicator={false}
         >
 
-          {estadoVista === 'cargando' ? (
-            <View style={styles.estadoCentro}>
-              <ActivityIndicator color={colores.acento} size="large" />
-              <Text style={styles.textoCarga}>Cargando horas del participante…</Text>
+
+
+          <>
+            <View style={styles.cabecera}>
+              <Text style={styles.tituloCabecera}>
+                Ajustar horas de {participante.usuario.nombre}
+              </Text>
+              <Text style={[styles.subtituloCabecera, cifrasTabulares]}>
+                {jornada.titulo} · {horaInicioDefault} – {horaFinDefault}
+              </Text>
+              {registro.origen === 'qr' ? (
+                <Text style={styles.origenQR}>Registro original por QR (ajuste excepcional)</Text>
+              ) : null}
             </View>
-          ) : null}
 
-          {estadoVista === 'error' ? (
-            <Aviso
-              accion={
-                <Boton
-                  onPress={() => setEstadoVista('normal')}
-                  tamano="sm"
-                  titulo="Reintentar"
-                  variante="secundario"
+            {errorGeneral ? <Aviso texto={errorGeneral} tipo="error" /> : null}
+
+            <View style={styles.filaHoras}>
+              <View style={styles.colHora}>
+                <HoraPickerField
+                  label="Hora de entrada"
+                  onChange={setHoraEntrada}
+                  value={horaEntrada}
                 />
-              }
-              texto="No pudimos cargar los datos de horas. Intenta de nuevo."
-              tipo="error"
-            />
-          ) : null}
-
-          {estadoVista === 'normal' ? (
-            <>
-              <View style={styles.cabecera}>
-                <Text style={styles.tituloCabecera}>
-                  Ajustar horas de {participante.usuario.nombre}
-                </Text>
-                <Text style={[styles.subtituloCabecera, cifrasTabulares]}>
-                  {jornada.titulo} · {horaInicioDefault} – {horaFinDefault}
-                </Text>
-                {registro.origen === 'qr' ? (
-                  <Text style={styles.origenQR}>Registro original por QR (ajuste excepcional)</Text>
-                ) : null}
               </View>
-
-              {errorGeneral ? <Aviso texto={errorGeneral} tipo="error" /> : null}
-
-              <View style={styles.filaHoras}>
-                <View style={styles.colHora}>
-                  <HoraPickerField
-                    label="Hora de entrada"
-                    onChange={setHoraEntrada}
-                    value={horaEntrada}
-                  />
-                </View>
-                <View style={styles.colHora}>
-                  <HoraPickerField
-                    error={
-                      horaSalida <= horaEntrada
-                        ? 'La hora de salida debe ser posterior a la de entrada.'
-                        : undefined
-                    }
-                    label="Hora de salida"
-                    onChange={setHoraSalida}
-                    value={horaSalida}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.tarjetaDuracion}>
-                <Text style={styles.etiquetaDuracion}>Duración calculada</Text>
-                <Text style={[styles.valorDuracion, cifrasTabulares]}>
-                  {duracionCalculada !== null
-                    ? `${formatearDuracion(duracionCalculada)} (${duracionCalculada} min)`
-                    : 'Horario inválido'}
-                </Text>
-              </View>
-
-              <View style={styles.campoConAyuda}>
-                <CampoTexto
-                  etiqueta="Tiempo reconocido (minutos)"
-                  keyboardType="number-pad"
-                  onChangeText={setMinutosReconocidosTexto}
-                  placeholder={duracionCalculada !== null ? String(duracionCalculada) : '0'}
-                  value={minutosReconocidosTexto}
+              <View style={styles.colHora}>
+                <HoraPickerField
+                  error={
+                    horaSalida <= horaEntrada
+                      ? 'La hora de salida debe ser posterior a la de entrada.'
+                      : undefined
+                  }
+                  label="Hora de salida"
+                  onChange={setHoraSalida}
+                  value={horaSalida}
                 />
-                {duracionCalculada !== null ? (
-                  <Text style={styles.textoAyuda}>
-                    Entre 0 y {duracionCalculada} minutos. Si lo dejas vacío se reconoce el total.
-                  </Text>
-                ) : null}
               </View>
+            </View>
 
+            <View style={styles.tarjetaDuracion}>
+              <Text style={styles.etiquetaDuracion}>Duración calculada</Text>
+              <Text style={[styles.valorDuracion, cifrasTabulares]}>
+                {duracionCalculada !== null
+                  ? `${formatearDuracion(duracionCalculada)} (${duracionCalculada} min)`
+                  : 'Horario inválido'}
+              </Text>
+            </View>
+
+            <View style={styles.campoConAyuda}>
               <CampoTexto
-                etiqueta={
-                  requiereMotivo ? 'Motivo del ajuste (obligatorio)' : 'Motivo del ajuste (opcional)'
-                }
-                multilinea
-                numberOfLines={3}
-                onChangeText={setMotivoAjuste}
-                placeholder="Explica por qué se ajusta el tiempo reconocido"
-                value={motivoAjuste}
+                etiqueta="Tiempo reconocido (minutos)"
+                keyboardType="number-pad"
+                onChangeText={setMinutosReconocidosTexto}
+                placeholder={duracionCalculada !== null ? String(duracionCalculada) : '0'}
+                value={minutosReconocidosTexto}
               />
+              {duracionCalculada !== null ? (
+                <Text style={styles.textoAyuda}>
+                  Entre 0 y {duracionCalculada} minutos. Si lo dejas vacío se reconoce el total.
+                </Text>
+              ) : null}
+            </View>
 
-              <Aviso
-                texto={`${participante.usuario.nombre} verá este motivo en su historial. Así evitamos reclamos semanas después.`}
-                tipo="info"
-              />
-            </>
-          ) : null}
+            <CampoTexto
+              etiqueta={
+                requiereMotivo ? 'Motivo del ajuste (obligatorio)' : 'Motivo del ajuste (opcional)'
+              }
+              multilinea
+              numberOfLines={3}
+              onChangeText={setMotivoAjuste}
+              placeholder="Explica por qué se ajusta el tiempo reconocido"
+              value={motivoAjuste}
+            />
+
+            <Aviso
+              texto={`${participante.usuario.nombre} verá este motivo en su historial. Así evitamos reclamos semanas después.`}
+              tipo="info"
+            />
+          </>
         </ScrollView>
 
-        {estadoVista === 'normal' ? (
-          <PieAccion>
-            <Boton cargando={guardando} onPress={manejarGuardar} titulo="Guardar horas" />
-          </PieAccion>
-        ) : null}
+        <PieAccion>
+          <Boton cargando={guardando} onPress={manejarGuardar} titulo="Guardar horas" />
+        </PieAccion>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -302,42 +275,10 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  tituloBarra: {
-    color: colores.tinta,
-    flex: 1,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-    textAlign: 'center',
-  },
-  espacioDerecha: {
-    width: 44,
-  },
   contenido: {
     gap: espaciados.lg,
     padding: espaciados.lg,
     paddingBottom: espaciados.xxxl,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,

@@ -1,10 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  
+
   ScrollView,
   StyleSheet,
   Text,
@@ -30,11 +29,13 @@ import {
   obtenerJornadaPorId,
   obtenerMiRolEnGrupo,
 } from '@/lib/gruposStore';
-import { colores, espaciados, forma, fuentes, interletrado, radios, tipografia } from '@/lib/tema';
+import { colores, espaciados, forma, fuentes, radios, tipografia } from '@/lib/tema';
 import { type CasoUbicacionSimulada, obtenerUbicacionActual } from '@/lib/ubicacionSimulada';
 import { ErrorDominio } from '@/types/dominio';
 
-type EstadoVista = 'normal' | 'cargando' | 'error';
+
+type CampoJornada = 'titulo' | 'descripcion' | 'fecha' | 'horaFin' | 'ubicacion';
+type ErroresJornada = Partial<Record<CampoJornada, string>>;
 
 export default function CrearOEditarJornadaScreen() {
   const router = useRouter();
@@ -60,9 +61,12 @@ export default function CrearOEditarJornadaScreen() {
   const [horaFin, setHoraFin] = useState(() =>
     jornadaExistente ? horaEnZona(jornadaExistente.fin_en).slice(0, 5) : '12:00',
   );
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const formularioY = useRef(0);
+  const posiciones = useRef<Partial<Record<CampoJornada, number>>>({});
+  const [validacionActiva, setValidacionActiva] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
-  const [estadoVista, setEstadoVista] = useState<EstadoVista>('normal');
   const [refLatitud, setRefLatitud] = useState<number | null>(
     jornadaExistente?.ref_latitud ?? null,
   );
@@ -114,10 +118,16 @@ export default function CrearOEditarJornadaScreen() {
         : 'sin fotos';
   const gpsTexto = gpsActivo ? ' · con GPS puntual' : '';
 
-  const errorHoraFin =
-    !horarioBloqueado && horaFin <= horaInicio
-      ? 'La hora de fin debe ser posterior a la de inicio.'
-      : undefined;
+  const errores: ErroresJornada = {};
+  if (!titulo.trim()) errores.titulo = 'Ingresa un título para la jornada.';
+  if (!descripcion.trim()) errores.descripcion = 'Ingresa una descripción breve de la actividad.';
+  if (!fecha.trim()) errores.fecha = 'Selecciona la fecha de la jornada.';
+  if (!horarioBloqueado && horaFin <= horaInicio) {
+    errores.horaFin = 'La hora de fin debe ser posterior a la de inicio.';
+  }
+  if (gpsActivo && (refLatitud == null || refLongitud == null)) {
+    errores.ubicacion = 'Captura la ubicación de la jornada antes de guardar.';
+  }
 
   const ejecutarCapturaGps = async (caso: CasoUbicacionSimulada) => {
     setErrorGps('');
@@ -151,24 +161,13 @@ export default function CrearOEditarJornadaScreen() {
   const manejarGuardar = () => {
     setErrorGeneral('');
 
-    if (!titulo.trim()) {
-      setErrorGeneral('Ingresa un título para la jornada.');
-      return;
-    }
-    if (!descripcion.trim()) {
-      setErrorGeneral('Ingresa una descripción breve de la actividad.');
-      return;
-    }
-    if (!fecha.trim()) {
-      setErrorGeneral('Selecciona la fecha de la jornada.');
-      return;
-    }
-    if (errorHoraFin) {
-      setErrorGeneral(errorHoraFin);
-      return;
-    }
-    if (gpsActivo && (refLatitud == null || refLongitud == null)) {
-      setErrorGeneral('Captura la ubicación de la jornada antes de guardar.');
+    const primerError = (Object.keys(errores) as CampoJornada[])[0];
+    if (primerError) {
+      setValidacionActiva(true);
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, formularioY.current + (posiciones.current[primerError] ?? 0) - espaciados.md),
+        animated: true,
+      });
       return;
     }
 
@@ -223,63 +222,51 @@ export default function CrearOEditarJornadaScreen() {
         style={styles.flex}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.contenido}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
 
-          {estadoVista === 'cargando' ? (
-            <View style={styles.estadoCentro}>
-              <ActivityIndicator color={colores.acento} size="large" />
-              <Text style={styles.textoCarga}>Cargando formulario…</Text>
-            </View>
-          ) : null}
 
-          {estadoVista === 'error' ? (
-            <Aviso
-              accion={
-                <Boton
-                  onPress={() => setEstadoVista('normal')}
-                  tamano="sm"
-                  titulo="Reintentar"
-                  variante="secundario"
-                />
-              }
-              texto="No pudimos cargar la información de la jornada. Intenta de nuevo."
-              tipo="error"
-            />
-          ) : null}
 
-          {estadoVista === 'normal' ? (
-            <>
-              <View style={styles.tarjetaInfo}>
-                <Icono color={colores.info} nombre="info" tamano={18} />
-                <View style={styles.tarjetaInfoTexto}>
-                  <Text style={styles.tituloInfo}>Usa la configuración actual del grupo</Text>
-                  <Text style={styles.subtituloInfo}>
-                    {modalidadTexto} · {horasTexto} · {fotosTexto}{gpsTexto}
-                  </Text>
-                </View>
+          <>
+            <View style={styles.tarjetaInfo}>
+              <Icono color={colores.info} nombre="info" tamano={18} />
+              <View style={styles.tarjetaInfoTexto}>
+                <Text style={styles.tituloInfo}>Usa la configuración actual del grupo</Text>
+                <Text style={styles.subtituloInfo}>
+                  {modalidadTexto} · {horasTexto} · {fotosTexto}{gpsTexto}
+                </Text>
               </View>
+            </View>
 
-              {horarioBloqueado ? (
-                <Aviso
-                  texto="Ya hay registros de asistencia en esta jornada; el horario quedó fijo."
-                  tipo="info"
-                />
-              ) : null}
+            {horarioBloqueado ? (
+              <Aviso
+                texto="Ya hay registros de asistencia en esta jornada; el horario quedó fijo."
+                tipo="info"
+              />
+            ) : null}
 
-              {errorGeneral ? <Aviso texto={errorGeneral} tipo="error" /> : null}
+            {errorGeneral ? <Aviso texto={errorGeneral} tipo="error" /> : null}
 
-              <View style={styles.tarjetaFormulario}>
+            <View
+              onLayout={({ nativeEvent }) => { formularioY.current = nativeEvent.layout.y; }}
+              style={styles.tarjetaFormulario}
+            >
+            <View onLayout={({ nativeEvent }) => { posiciones.current.titulo = nativeEvent.layout.y; }}>
               <CampoTexto
+                error={validacionActiva ? errores.titulo : undefined}
                 etiqueta="Título"
                 onChangeText={setTitulo}
                 placeholder="Ej. Entrega de paquetes alimentarios"
                 value={titulo}
               />
+            </View>
 
+            <View onLayout={({ nativeEvent }) => { posiciones.current.descripcion = nativeEvent.layout.y; }}>
               <CampoTexto
+                error={validacionActiva ? errores.descripcion : undefined}
                 etiqueta="Descripción"
                 multilinea
                 numberOfLines={3}
@@ -287,90 +274,104 @@ export default function CrearOEditarJornadaScreen() {
                 placeholder="Describe brevemente la actividad que se realizará"
                 value={descripcion}
               />
+            </View>
 
-              <View style={horarioBloqueado ? styles.bloqueDeshabilitado : undefined} pointerEvents={horarioBloqueado ? 'none' : 'auto'}>
-                <DatePickerField
-                  label="Fecha (un solo día)"
-                  onChange={setFecha}
-                  value={fecha}
-                />
+            <View
+              onLayout={({ nativeEvent }) => {
+                posiciones.current.fecha = nativeEvent.layout.y;
+                posiciones.current.horaFin = nativeEvent.layout.y;
+              }}
+              style={horarioBloqueado ? styles.bloqueDeshabilitado : undefined}
+              pointerEvents={horarioBloqueado ? 'none' : 'auto'}
+            >
+              <DatePickerField
+                error={validacionActiva ? errores.fecha : undefined}
+                label="Fecha (un solo día)"
+                onChange={setFecha}
+                value={fecha}
+              />
 
-                <View style={styles.filaHoras}>
-                  <View style={styles.colHora}>
-                    <HoraPickerField
-                      deshabilitado={horarioBloqueado}
-                      label="Hora de inicio"
-                      onChange={setHoraInicio}
-                      value={horaInicio}
-                    />
-                  </View>
-                  <View style={styles.colHora}>
-                    <HoraPickerField
-                      deshabilitado={horarioBloqueado}
-                      error={errorHoraFin}
-                      label="Hora de fin"
-                      onChange={setHoraFin}
-                      value={horaFin}
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {gpsActivo ? (
-                <View style={styles.bloqueGps}>
-                  <Text style={styles.etiquetaGps}>Ubicación de la jornada</Text>
-                  <Text style={styles.ayudaGps}>
-                    Los participantes deben estar a 100 m o menos de este punto al escanear el QR.
-                  </Text>
-
-                  {refUbicacionEn ? (
-                    <View style={styles.estadoGpsFijado}>
-                      <Icono color={forma.mintInk} nombre="lugar" tamano={18} />
-                      <Text style={styles.textoGpsFijado}>
-                        Ubicación fijada · precisión {precisionMetros} m ·{' '}
-                        {horaEnZona(refUbicacionEn).slice(0, 5)}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {errorGps ? (
-                    <Aviso
-                      accion={
-                        <Boton
-                          onPress={solicitarCapturaGps}
-                          tamano="sm"
-                          titulo="Reintentar"
-                          variante="secundario"
-                        />
-                      }
-                      texto={errorGps}
-                      tipo="error"
-                    />
-                  ) : null}
-
-                  <Boton
-                    cargando={capturandoGps}
-                    icono="lugar"
-                    onPress={solicitarCapturaGps}
-                    titulo={refUbicacionEn ? 'Volver a capturar' : 'Capturar ubicación actual'}
-                    variante="secundario"
+              <View style={styles.filaHoras}>
+                <View style={styles.colHora}>
+                  <HoraPickerField
+                    deshabilitado={horarioBloqueado}
+                    label="Hora de inicio"
+                    onChange={setHoraInicio}
+                    value={horaInicio}
                   />
                 </View>
-              ) : null}
+                <View style={styles.colHora}>
+                  <HoraPickerField
+                    deshabilitado={horarioBloqueado}
+                    error={errores.horaFin}
+                    label="Hora de fin"
+                    onChange={setHoraFin}
+                    value={horaFin}
+                  />
+                </View>
               </View>
-            </>
-          ) : null}
+            </View>
+
+            {gpsActivo ? (
+              <View
+                onLayout={({ nativeEvent }) => { posiciones.current.ubicacion = nativeEvent.layout.y; }}
+                style={styles.bloqueGps}
+              >
+                <Text style={styles.etiquetaGps}>Ubicación de la jornada</Text>
+                <Text style={styles.ayudaGps}>
+                  Los participantes deben estar a 100 m o menos de este punto al escanear el QR.
+                </Text>
+
+                {refUbicacionEn ? (
+                  <View style={styles.estadoGpsFijado}>
+                    <Icono color={forma.mintInk} nombre="lugar" tamano={18} />
+                    <Text style={styles.textoGpsFijado}>
+                      Ubicación fijada · precisión {precisionMetros} m ·{' '}
+                      {horaEnZona(refUbicacionEn).slice(0, 5)}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {errorGps ? (
+                  <Aviso
+                    accion={
+                      <Boton
+                        onPress={solicitarCapturaGps}
+                        tamano="sm"
+                        titulo="Reintentar"
+                        variante="secundario"
+                      />
+                    }
+                    texto={errorGps}
+                    tipo="error"
+                  />
+                ) : null}
+
+                <Boton
+                  cargando={capturandoGps}
+                  icono="lugar"
+                  onPress={solicitarCapturaGps}
+                  titulo={refUbicacionEn ? 'Volver a capturar' : 'Capturar ubicación actual'}
+                  variante="secundario"
+                />
+                {validacionActiva && errores.ubicacion ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.errorCampo}>
+                    {errores.ubicacion}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            </View>
+          </>
         </ScrollView>
 
-        {estadoVista === 'normal' ? (
-          <PieAccion>
-            <Boton
-              cargando={enviando}
-              onPress={manejarGuardar}
-              titulo={esEdicion ? 'Guardar cambios' : 'Crear jornada'}
-            />
-          </PieAccion>
-        ) : null}
+        <PieAccion>
+          <Boton
+            cargando={enviando}
+            onPress={manejarGuardar}
+            titulo={esEdicion ? 'Guardar cambios' : 'Crear jornada'}
+          />
+        </PieAccion>
       </KeyboardAvoidingView>
 
       <HojaAcciones
@@ -408,40 +409,10 @@ const styles = StyleSheet.create({
     gap: espaciados.md,
     padding: espaciados.lg,
   },
-  barraSuperior: {
-    alignItems: 'center',
-    backgroundColor: colores.superficie,
-    borderBottomColor: colores.borde,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: espaciados.sm,
-    paddingVertical: espaciados.sm,
-  },
-  botonIcono: {
-    alignItems: 'center',
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  tituloBarra: {
-    color: colores.tinta,
-    fontSize: tipografia.tituloSm,
-    letterSpacing: interletrado.tituloSm,
-    fontFamily: fuentes.fuerte,
-  },
-  espacioDerecha: {
-    width: 44,
-  },
   contenido: {
     gap: espaciados.lg,
     padding: espaciados.lg,
     paddingBottom: espaciados.xxxl,
-  },
-  estadoCentro: {
-    alignItems: 'center',
-    gap: espaciados.md,
-    paddingVertical: espaciados.xxl,
   },
   textoCarga: {
     color: colores.tintaSuave,
@@ -483,6 +454,11 @@ const styles = StyleSheet.create({
   },
   colHora: {
     flex: 1,
+  },
+  errorCampo: {
+    color: colores.ausente,
+    fontFamily: fuentes.normal,
+    fontSize: tipografia.cuerpoSm,
   },
   bloqueGps: {
     backgroundColor: forma.canvas,

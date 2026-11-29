@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: espaciados.sm,
-    minHeight: 46,
+    minHeight: tamanos.control,
     paddingLeft: espaciados.md,
     paddingRight: espaciados.sm,
   },
