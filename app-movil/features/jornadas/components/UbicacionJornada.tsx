@@ -104,7 +104,7 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
           </Texto>
           {ubicacion.lugar ? <Texto variante="cuerpo">{ubicacion.lugar}</Texto> : null}
           <Texto cifras tono="suave" variante="leyenda">
-            Coordenadas: {ubicacion.latitud.toFixed(5)}, {ubicacion.longitud.toFixed(5)}
+            Coordenadas: {ubicacion.latitud.toFixed(7)}, {ubicacion.longitud.toFixed(7)}
           </Texto>
           <Texto cifras variante="cuerpoSm">
             {ubicacion.precision != null ? `Precisión: ${ubicacion.precision} m · ` : ''}
