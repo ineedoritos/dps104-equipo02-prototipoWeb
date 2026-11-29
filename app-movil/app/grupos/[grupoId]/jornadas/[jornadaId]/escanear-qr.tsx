@@ -6,6 +6,7 @@ import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { HojaAcciones } from '@/components/ui/HojaAcciones';
 import { Pantalla } from '@/components/ui/Pantalla';
+import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { AvisoPermiso } from '@/features/jornadas/components/AvisoPermiso';
 import { VisorCamara } from '@/features/jornadas/components/VisorCamara';
@@ -62,18 +63,46 @@ export default function EscanearQRScreen() {
     <Pantalla
       onVolver={q.volver}
       pie={
-        <>
-          <Boton cargando={q.ocupado} icono="escanear" onPress={() => q.escanear()} titulo="Escanear código QR" />
-          <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
-          {__DEV__ ? (
-            <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
-          ) : null}
-        </>
+        q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+          <>
+            <Boton cargando={q.ocupado} icono="hecho" onPress={q.confirmarConUbicacion} titulo={TITULO_MARCA[q.marca]} />
+            <Boton deshabilitado={q.ocupado} onPress={q.reintentar} titulo="Volver a escanear" variante="secundario" />
+          </>
+        ) : (
+          <>
+            <Boton cargando={q.ocupado} icono="escanear" onPress={() => q.escanear()} titulo="Escanear código QR" />
+            <Boton deshabilitado={q.ocupado} onPress={q.volver} titulo="Cancelar" variante="secundario" />
+            {__DEV__ ? (
+              <Boton onPress={() => setPruebasAbiertas(true)} tamano="sm" titulo="Más casos de prueba" variante="fantasma" />
+            ) : null}
+          </>
+        )
       }
       titulo="Escanear QR"
     >
       <Texto variante="subencabezado">{TITULO_MARCA[q.marca]}</Texto>
-      <VisorCamara fase={q.fase} />
+      {q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente ? (
+        <Tarjeta tinte="mint">
+          <Texto tono="exito" variante="etiqueta">
+            Tu ubicación actual
+          </Texto>
+          {q.ubicacionPendiente.ubicacion.lugar ? (
+            <Texto variante="cuerpo">{q.ubicacionPendiente.ubicacion.lugar}</Texto>
+          ) : null}
+          <Texto cifras tono="suave" variante="leyenda">
+            Coordenadas: {q.ubicacionPendiente.ubicacion.latitud.toFixed(7)},{' '}
+            {q.ubicacionPendiente.ubicacion.longitud.toFixed(7)}
+          </Texto>
+          <Texto cifras variante="cuerpoSm">
+            Precisión: {q.ubicacionPendiente.ubicacion.precision_metros} m
+            {q.ubicacionPendiente.distanciaMetros != null
+              ? ` · Distancia al punto: ${q.ubicacionPendiente.distanciaMetros} m`
+              : ''}
+          </Texto>
+        </Tarjeta>
+      ) : (
+        <VisorCamara fase={q.fase} />
+      )}
 
       {q.error ? (
         <Aviso
