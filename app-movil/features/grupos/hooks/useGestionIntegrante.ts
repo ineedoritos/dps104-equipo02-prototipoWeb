@@ -5,6 +5,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { cambiarRolIntegrante, obtenerIntegrantesActivos, retirarIntegrante } from '@/lib/gruposStore';
+import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { RolGrupo } from '@/types/dominio';
 
@@ -34,9 +35,11 @@ export function useGestionIntegrante() {
     try {
       if (rolElegido !== integrante.rol) {
         cambiarRolIntegrante(contexto.grupoId, integrante.id, rolElegido);
+        hapticaExito();
       }
       volver();
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos cambiar el rol. Intenta de nuevo.'));
     }
   };
@@ -46,9 +49,11 @@ export function useGestionIntegrante() {
     setError('');
     try {
       retirarIntegrante(contexto.grupoId, integrante.id);
+      hapticaAdvertencia();
       setConfirmarRetiro(false);
       volver();
     } catch (err) {
+      hapticaError();
       setConfirmarRetiro(false);
       setError(mensajeDeError(err, 'No pudimos retirar al integrante. Intenta de nuevo.'));
     }

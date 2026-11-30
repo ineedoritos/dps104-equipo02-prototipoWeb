@@ -10,9 +10,19 @@ import {
 } from 'react-native';
 
 import { Boton } from '@/components/ui/Boton';
+import { Dialogo } from '@/components/ui/Dialogo';
 import { Icono } from '@/components/ui/Icono';
 import { formatearFecha, horaEnZona } from '@/lib/fecha';
-import { obtenerNombreAutorFoto, resolverImagenEvidencia } from '@/lib/fotosStore';
+import {
+  etiquetaOrigenFoto,
+  obtenerNombreAutorFoto,
+  resolverImagenEvidencia,
+} from '@/lib/fotosStore';
+import {
+  hapticaAdvertencia,
+  hapticaPulsacionLarga,
+  hapticaSeleccion,
+} from '@/lib/haptica';
 import {
   cifrasTabulares,
   espaciados,
@@ -29,26 +39,63 @@ export interface GaleriaFotosProps {
   fotos: FotoJornada[];
   puedeAgregar: boolean;
   esResponsable: boolean;
+  puedeEliminar?: boolean;
   motivoBloqueoAgregar?: string;
   cargandoAgregar?: boolean;
   onAgregarFoto?: () => void;
   onRetirarFoto?: (fotoId: string) => void;
+  onEliminarFotos?: (fotoIds: string[]) => void;
 }
 
 export function GaleriaFotos({
   fotos,
   puedeAgregar,
   esResponsable,
+  puedeEliminar = esResponsable,
   motivoBloqueoAgregar,
   cargandoAgregar = false,
   onAgregarFoto,
   onRetirarFoto,
+  onEliminarFotos,
 }: GaleriaFotosProps) {
   const [anchoContenedor, setAnchoContenedor] = useState(0);
   const [fotoActiva, setFotoActiva] = useState<FotoJornada | null>(null);
   const [confirmarRetiro, setConfirmarRetiro] = useState(false);
+  const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
+  const [confirmarLote, setConfirmarLote] = useState(false);
 
   const anchoCelda = Math.max(1, Math.floor((anchoContenedor - espaciados.xs * 2) / 3));
+  const habilitadoEliminar = Boolean(puedeEliminar && (onEliminarFotos || onRetirarFoto));
+  const idsDisponibles = new Set(fotos.map((f) => f.id));
+  const seleccionVigentes = habilitadoEliminar
+    ? seleccionadas.filter((id) => idsDisponibles.has(id))
+    : [];
+  const enSeleccion = seleccionVigentes.length > 0;
+  const todasSeleccionadas = fotos.length > 0 && seleccionVigentes.length === fotos.length;
+
+  const limpiarSeleccion = () => {
+    setSeleccionadas([]);
+    setConfirmarLote(false);
+  };
+
+  const alternarSeleccion = (fotoId: string, inicial = false) => {
+    if (inicial) {
+      hapticaPulsacionLarga();
+    } else {
+      hapticaSeleccion();
+    }
+    setSeleccionadas((actual) => {
+      const vigentes = actual.filter((id) => idsDisponibles.has(id));
+      return vigentes.includes(fotoId)
+        ? vigentes.filter((id) => id !== fotoId)
+        : [...vigentes, fotoId];
+    });
+  };
+
+  const alternarTodas = () => {
+    hapticaSeleccion();
+    setSeleccionadas(todasSeleccionadas ? [] : fotos.map((f) => f.id));
+  };
 
   const cerrarModal = () => {
     setFotoActiva(null);
@@ -60,15 +107,77 @@ export function GaleriaFotos({
       return;
     }
     const id = fotoActiva.id;
+    hapticaAdvertencia();
     cerrarModal();
-    onRetirarFoto?.(id);
+    if (onEliminarFotos) {
+      onEliminarFotos([id]);
+    } else {
+      onRetirarFoto?.(id);
+    }
+  };
+
+  const confirmarEliminarLote = () => {
+    const ids = [...seleccionVigentes];
+    limpiarSeleccion();
+    if (ids.length === 0) {
+      return;
+    }
+    hapticaAdvertencia();
+    if (onEliminarFotos) {
+      onEliminarFotos(ids);
+      return;
+    }
+    ids.forEach((id) => onRetirarFoto?.(id));
   };
 
   return (
     <View style={styles.contenedor} onLayout={(event) => setAnchoContenedor(event.nativeEvent.layout.width)}>
+      {enSeleccion ? (
+        <View style={styles.barraSeleccion}>
+          <View style={styles.cabeceraSeleccion}>
+            <Text style={[styles.contadorSeleccion, cifrasTabulares]}>
+              {seleccionVigentes.length === 1
+                ? '1 fotografía seleccionada'
+                : `${seleccionVigentes.length} fotografías seleccionadas`}
+            </Text>
+            <Pressable
+              accessibilityLabel={todasSeleccionadas ? 'Deseleccionar todas' : 'Seleccionar todas'}
+              accessibilityRole="button"
+              hitSlop={4}
+              onPress={alternarTodas}
+              style={({ pressed }) => [styles.botonTodas, pressed && styles.presionado]}
+            >
+              <Text style={styles.textoTodas}>
+                {todasSeleccionadas ? 'Ninguna' : 'Todas'}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={styles.filaConfirmar}>
+            <View style={styles.colConfirmar}>
+              <Boton
+                icono="cerrar"
+                onPress={limpiarSeleccion}
+                tamano="sm"
+                titulo="Cancelar"
+                variante="secundario"
+              />
+            </View>
+            <View style={styles.colConfirmar}>
+              <Boton
+                icono="eliminar"
+                onPress={() => setConfirmarLote(true)}
+                tamano="sm"
+                titulo={`Eliminar (${seleccionVigentes.length})`}
+                variante="peligro"
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
+
       {puedeAgregar || fotos.length > 0 ? (
         <View style={styles.cuadricula}>
-          {puedeAgregar ? (
+          {puedeAgregar && !enSeleccion ? (
             <Pressable
               accessibilityLabel="Agregar foto"
               accessibilityRole="button"
@@ -100,13 +209,30 @@ export function GaleriaFotos({
               month: 'short',
             });
             const horaCorta = horaEnZona(foto.creado_en).slice(0, 5);
+            const seleccionada = seleccionVigentes.includes(foto.id);
 
             return (
               <Pressable
+                accessibilityHint={
+                  habilitadoEliminar && !enSeleccion
+                    ? 'Mantén presionado para seleccionar y eliminar'
+                    : undefined
+                }
                 accessibilityLabel={`Ver foto de ${autor}, ${fechaCorta} ${horaCorta}`}
                 accessibilityRole="button"
+                accessibilityState={enSeleccion ? { selected: seleccionada } : undefined}
+                delayLongPress={280}
                 key={foto.id}
+                onLongPress={() => {
+                  if (habilitadoEliminar) {
+                    alternarSeleccion(foto.id, !enSeleccion);
+                  }
+                }}
                 onPress={() => {
+                  if (enSeleccion) {
+                    alternarSeleccion(foto.id);
+                    return;
+                  }
                   setConfirmarRetiro(false);
                   setFotoActiva(foto);
                 }}
@@ -116,11 +242,29 @@ export function GaleriaFotos({
                   pressed && styles.presionado,
                 ]}
               >
-                <Image
-                  resizeMode="cover"
-                  source={resolverImagenEvidencia(foto.ruta_storage)}
-                  style={[styles.miniatura, { height: anchoCelda, width: anchoCelda }]}
-                />
+                <View style={styles.marcoMiniatura}>
+                  <Image
+                    resizeMode="cover"
+                    source={resolverImagenEvidencia(foto.ruta_storage)}
+                    style={[
+                      styles.miniatura,
+                      { height: anchoCelda, width: anchoCelda },
+                      seleccionada && styles.miniaturaSeleccionada,
+                    ]}
+                  />
+                  {enSeleccion ? (
+                    <View
+                      style={[
+                        styles.insigniaSeleccion,
+                        seleccionada ? styles.insigniaActiva : styles.insigniaInactiva,
+                      ]}
+                    >
+                      {seleccionada ? (
+                        <Icono color={forma.onAction} nombre="marca" tamano={14} trazo={2.4} />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
                 <Text numberOfLines={1} style={styles.autorMini}>
                   {autor}
                 </Text>
@@ -142,6 +286,40 @@ export function GaleriaFotos({
       {!puedeAgregar && motivoBloqueoAgregar ? (
         <Text style={styles.motivoBloqueo}>{motivoBloqueoAgregar}</Text>
       ) : null}
+
+      <Dialogo
+        acciones={
+          <>
+            <Boton
+              icono="eliminar"
+              onPress={confirmarEliminarLote}
+              titulo={
+                seleccionVigentes.length === 1
+                  ? 'Sí, eliminar fotografía'
+                  : `Sí, eliminar ${seleccionVigentes.length} fotografías`
+              }
+              variante="peligro"
+            />
+            <Boton
+              onPress={() => setConfirmarLote(false)}
+              titulo="Cancelar"
+              variante="secundario"
+            />
+          </>
+        }
+        descripcion={
+          esResponsable
+            ? 'Las fotografías seleccionadas dejarán de verse para el grupo. Las asistencias no cambian.'
+            : 'Las fotografías seleccionadas se quitarán de tus evidencias. Tu asistencia no cambia.'
+        }
+        onCerrar={() => setConfirmarLote(false)}
+        titulo={
+          seleccionVigentes.length === 1
+            ? '¿Eliminar esta fotografía?'
+            : `¿Eliminar ${seleccionVigentes.length} fotografías?`
+        }
+        visible={confirmarLote}
+      />
 
       <Modal
         animationType="fade"
@@ -181,14 +359,17 @@ export function GaleriaFotos({
                       month: 'short',
                     })}{' '}
                     · {horaEnZona(fotoActiva.creado_en).slice(0, 5)}
+                    {esResponsable ? ` · ${etiquetaOrigenFoto(fotoActiva.origen)}` : ''}
                   </Text>
                 </View>
 
-                {esResponsable ? (
+                {habilitadoEliminar ? (
                   confirmarRetiro ? (
                     <View style={styles.cajaConfirmar}>
                       <Text style={styles.textoConfirmar}>
-                        La foto deja de verse para el grupo. Las asistencias no cambian.
+                        {esResponsable
+                          ? 'La foto deja de verse para el grupo. Las asistencias no cambian.'
+                          : 'La fotografía se quitará de tus evidencias. Tu asistencia no cambia.'}
                       </Text>
                       <View style={styles.filaConfirmar}>
                         <View style={styles.colConfirmar}>
@@ -203,7 +384,7 @@ export function GaleriaFotos({
                           <Boton
                             onPress={confirmarRetirarFoto}
                             tamano="sm"
-                            titulo="Sí, retirar"
+                            titulo={esResponsable ? 'Sí, retirar' : 'Sí, eliminar'}
                             variante="peligro"
                           />
                         </View>
@@ -211,9 +392,9 @@ export function GaleriaFotos({
                     </View>
                   ) : (
                     <Boton
-                      icono="cancelar"
+                      icono={esResponsable ? 'cancelar' : 'eliminar'}
                       onPress={() => setConfirmarRetiro(true)}
-                      titulo="Retirar foto"
+                      titulo={esResponsable ? 'Retirar foto' : 'Eliminar foto'}
                       variante="peligro"
                     />
                   )
@@ -230,6 +411,35 @@ export function GaleriaFotos({
 const styles = StyleSheet.create({
   contenedor: {
     gap: espaciados.sm,
+  },
+  barraSeleccion: {
+    backgroundColor: forma.paper,
+    borderRadius: radios.tarjeta,
+    gap: espaciados.sm,
+    padding: espaciados.md,
+  },
+  cabeceraSeleccion: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: espaciados.sm,
+  },
+  contadorSeleccion: {
+    color: forma.ink,
+    flex: 1,
+    fontFamily: fuentes.fuerte,
+    fontSize: tipografia.cuerpoSm,
+  },
+  botonTodas: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: tamanos.objetivo,
+    paddingHorizontal: espaciados.sm,
+  },
+  textoTodas: {
+    color: forma.blueInk,
+    fontFamily: fuentes.fuerte,
+    fontSize: tipografia.cuerpoSm,
   },
   cuadricula: {
     flexDirection: 'row',
@@ -262,9 +472,34 @@ const styles = StyleSheet.create({
     gap: 2,
     marginBottom: espaciados.xs,
   },
+  marcoMiniatura: {
+    position: 'relative',
+  },
   miniatura: {
     backgroundColor: forma.fill,
     borderRadius: radios.md,
+  },
+  miniaturaSeleccionada: {
+    borderColor: forma.action,
+    borderWidth: 2,
+  },
+  insigniaSeleccion: {
+    alignItems: 'center',
+    borderRadius: radios.pill,
+    height: tamanos.indicador,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: espaciados.xs + 2,
+    top: espaciados.xs + 2,
+    width: tamanos.indicador,
+  },
+  insigniaActiva: {
+    backgroundColor: forma.action,
+  },
+  insigniaInactiva: {
+    backgroundColor: forma.scrim,
+    borderColor: forma.paper,
+    borderWidth: 1.5,
   },
   autorMini: {
     color: forma.ink,

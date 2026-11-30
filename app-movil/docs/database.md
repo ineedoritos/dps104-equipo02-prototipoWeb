@@ -112,7 +112,7 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 ## 2. Tablas de prioridad Media (4 tablas · `MVP · Media`)
 
 ### 2.1 `public.fotos_jornada` (`RF10` / `HU10`)
-- `id (uuid PK)`, `jornada_id (uuid FK)`, `autor_id (uuid FK)`, `ruta_storage (text NOT NULL)`, `retirada_en (timestamptz NULL)`, `retirada_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`.
+- `id (uuid PK)`, `jornada_id (uuid FK)`, `autor_id (uuid FK)`, `ruta_storage (text NOT NULL)`, `origen (text NOT NULL DEFAULT 'camara' CHECK (origen IN ('camara','galeria')))`, `retirada_en (timestamptz NULL)`, `retirada_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`.
 
 ### 2.2 `public.solicitudes_revision` (`RF13` / `HU13`)
 - `id (uuid PK)`, `jornada_id (uuid FK)`, `participante_id (uuid FK)`, `motivo_solicitud (text NOT NULL)`, `estado (text CHECK IN ('pendiente','resuelta','rechazada') DEFAULT 'pendiente')`, `motivo_resolucion (text NULL)`, `resuelta_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`, `resuelta_en (timestamptz NULL)`.
@@ -152,7 +152,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | `jornadas` | Si `es_integrante(grupo_id)` o el usuario tiene fila en `asistencias` para esa jornada (`HU14`). | INSERT/UPDATE solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable(jornada.grupo_id)`. | INSERT/UPDATE solo `es_responsable(jornada.grupo_id)`. |
 | `asistencias` | `participante_id = auth.uid()` **o** `es_responsable(jornada.grupo_id)`. | Escrituras controladas por RPCs `registrar_asistencia_manual` y `registrar_asistencia_qr`. |
-| `fotos_jornada` | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | INSERT integrantes activos si `modo_fotos <> 'no_permitidas'`; UPDATE (`retirada_en`) solo responsables. |
+| `fotos_jornada` | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | INSERT integrantes activos si `modo_fotos <> 'no_permitidas'`; UPDATE (`retirada_en`) responsables activos o el propio autor en jornadas no canceladas. |
 | `solicitudes_revision` | `participante_id = auth.uid()` o `es_responsable(jornada.grupo_id)`. | INSERT participante elegible; UPDATE (resolución) solo responsable activo. |
 | `notificaciones` / `tokens_push` | Solo `usuario_id = auth.uid()`. | `notificaciones`: UPDATE `leida` por dueño (INSERT por servidor). `tokens_push`: CRUD por dueño. |
 

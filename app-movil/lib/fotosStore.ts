@@ -9,7 +9,12 @@ import {
   obtenerMiRolEnGrupo,
   obtenerSesionActual,
 } from '@/lib/gruposStore';
-import { ErrorDominio, type FotoJornada, type UsuarioCuenta } from '@/types/dominio';
+import {
+  ErrorDominio,
+  type FotoJornada,
+  type OrigenFoto,
+  type UsuarioCuenta,
+} from '@/types/dominio';
 
 let fotos: FotoJornada[] = (fotosJson as FotoJornada[]).map((f) => ({ ...f }));
 const usuarios = usuariosJson as UsuarioCuenta[];
@@ -20,8 +25,6 @@ const IMAGENES_EVIDENCIA: Record<string, ImageSourcePropType> = {
   'evidencias/foto-3.jpg': require('@/assets/images/evidencias/foto-3.jpg') as ImageSourcePropType,
   'evidencias/foto-4.jpg': require('@/assets/images/evidencias/foto-4.jpg') as ImageSourcePropType,
 };
-
-const CLAVES_IMAGENES = Object.keys(IMAGENES_EVIDENCIA);
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -38,7 +41,18 @@ export function suscribirFotos(listener: Listener): () => void {
 }
 
 export function resolverImagenEvidencia(rutaStorage: string): ImageSourcePropType {
-  return IMAGENES_EVIDENCIA[rutaStorage] ?? IMAGENES_EVIDENCIA['evidencias/foto-1.jpg'];
+  const muestra = IMAGENES_EVIDENCIA[rutaStorage];
+  if (muestra) {
+    return muestra;
+  }
+  if (/^(file:|content:|ph:|data:|blob:|https?:|\/)/i.test(rutaStorage)) {
+    return { uri: rutaStorage };
+  }
+  return IMAGENES_EVIDENCIA['evidencias/foto-1.jpg'];
+}
+
+export function etiquetaOrigenFoto(origen: OrigenFoto): string {
+  return origen === 'camara' ? 'Tomada con cámara' : 'Elegida de galería';
 }
 
 export function obtenerNombreAutorFoto(autorId: string): string {
@@ -51,13 +65,11 @@ export function obtenerFotosDeJornada(jornadaId: string): FotoJornada[] {
     .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
 }
 
-/** Imagen de muestra que simula la captura de la camara (se reemplaza con la camara real). */
-export function elegirImagenSimulada(): string {
-  const indice = Math.floor(Math.random() * CLAVES_IMAGENES.length);
-  return CLAVES_IMAGENES[indice] ?? 'evidencias/foto-1.jpg';
-}
-
-export function agregarFotoSimulada(jornadaId: string, rutaStorage?: string): FotoJornada {
+export function agregarFoto(
+  jornadaId: string,
+  rutaStorage: string,
+  origen: OrigenFoto = 'camara',
+): FotoJornada {
   const sesion = obtenerSesionActual();
   if (!sesion) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para agregar fotos.');
@@ -78,10 +90,17 @@ export function agregarFotoSimulada(jornadaId: string, rutaStorage?: string): Fo
     );
   }
 
-  if (derivarEstadoJornada(jornada) === 'programada') {
+  const estadoJornada = derivarEstadoJornada(jornada);
+  if (estadoJornada === 'programada') {
     throw new ErrorDominio(
       'ERR_VALIDACION',
       'Podrás agregar fotos cuando la jornada haya iniciado.',
+    );
+  }
+  if (estadoJornada === 'finalizada') {
+    throw new ErrorDominio(
+      'ERR_VALIDACION',
+      'Esta jornada ya finalizó y no admite nuevas fotografías.',
     );
   }
 
@@ -92,13 +111,17 @@ export function agregarFotoSimulada(jornadaId: string, rutaStorage?: string): Fo
     );
   }
 
-  const clave = rutaStorage ?? elegirImagenSimulada();
+  const rutaLimpia = rutaStorage.trim();
+  if (!rutaLimpia) {
+    throw new ErrorDominio('ERR_VALIDACION', 'No pudimos leer la fotografía seleccionada.');
+  }
 
   const nueva: FotoJornada = {
     id: `fot-${Date.now()}-${fotos.length + 1}`,
     jornada_id: jornadaId,
     autor_id: sesion.id,
-    ruta_storage: clave,
+    ruta_storage: rutaLimpia,
+    origen,
     retirada_en: null,
     retirada_por: null,
     creado_en: aISOConOffset(),
@@ -109,34 +132,59 @@ export function agregarFotoSimulada(jornadaId: string, rutaStorage?: string): Fo
   return nueva;
 }
 
-export function retirarFoto(id: string): void {
+function puedeRetirarFoto(foto: FotoJornada, usuarioId: string): boolean {
+  const jornada = obtenerJornadaPorId(foto.jornada_id);
+  if (!jornada) {
+    return false;
+  }
+  const rol = obtenerMiRolEnGrupo(jornada.grupo_id);
+  if (rol === 'responsable') {
+    return true;
+  }
+  return rol === 'participante' && foto.autor_id === usuarioId && !jornada.cancelada;
+}
+
+export function retirarFotos(ids: string[]): void {
+  const unicos = Array.from(new Set(ids));
+  if (unicos.length === 0) {
+    return;
+  }
+
   const sesion = obtenerSesionActual();
   if (!sesion) {
-    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para retirar fotos.');
+    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para eliminar fotografías.');
   }
 
-  const foto = fotos.find((f) => f.id === id);
-  if (!foto) {
-    throw new ErrorDominio('ERR_VALIDACION', 'No se encontró la fotografía seleccionada.');
+  const objetivos = new Set<string>();
+  for (const id of unicos) {
+    const foto = fotos.find((f) => f.id === id);
+    if (!foto) {
+      throw new ErrorDominio('ERR_VALIDACION', 'No se encontró la fotografía seleccionada.');
+    }
+    if (!puedeRetirarFoto(foto, sesion.id)) {
+      throw new ErrorDominio(
+        'ERR_NO_AUTORIZADO',
+        'Solo un responsable activo o el autor en una jornada activa pueden eliminar fotografías.',
+      );
+    }
+    if (foto.retirada_en === null) {
+      objetivos.add(id);
+    }
   }
 
-  const jornada = obtenerJornadaPorId(foto.jornada_id);
-  if (!jornada || obtenerMiRolEnGrupo(jornada.grupo_id) !== 'responsable') {
-    throw new ErrorDominio(
-      'ERR_NO_AUTORIZADO',
-      'Solo un responsable activo puede retirar fotografías.',
-    );
-  }
-
-  if (foto.retirada_en !== null) {
+  if (objetivos.size === 0) {
     return;
   }
 
   const ahora = aISOConOffset();
   fotos = fotos.map((f) =>
-    f.id === id ? { ...f, retirada_en: ahora, retirada_por: sesion.id } : f,
+    objetivos.has(f.id) ? { ...f, retirada_en: ahora, retirada_por: sesion.id } : f,
   );
   notificar();
+}
+
+export function retirarFoto(id: string): void {
+  retirarFotos([id]);
 }
 
 export function tengoFotoEnJornada(jornadaId: string): boolean {

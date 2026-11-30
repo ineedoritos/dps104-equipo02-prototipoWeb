@@ -51,6 +51,14 @@
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "La cámara se usa para leer el código QR de la jornada y tomar fotos de evidencia.",
+          "photosPermission": "Permite elegir una fotografía de la galería para adjuntarla como evidencia de la jornada.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

@@ -5,6 +5,7 @@ import { ESTADO_ASISTENCIA, coloresDeEstado } from '@/components/ui/Estado';
 import { Icono } from '@/components/ui/Icono';
 import { Texto } from '@/components/ui/Texto';
 import { horaCorta } from '@/lib/formato';
+import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, radios, tamanos, tipografia } from '@/lib/tema';
 import type { Asistencia, EstadoAsistencia, Jornada } from '@/types/dominio';
 
@@ -77,7 +78,10 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
                 disabled={props.deshabilitado}
                 hitSlop={4}
                 key={opcion.codigo}
-                onPress={() => props.onEstado(opcion.estado)}
+                onPress={() => {
+                  hapticaSeleccion();
+                  props.onEstado(opcion.estado);
+                }}
                 style={[estilos.opcion, activa && { backgroundColor: colores.fondo }]}
               >
                 <Text style={[estilos.letra, activa && { color: colores.texto, fontFamily: fuentes.negrita }]}>

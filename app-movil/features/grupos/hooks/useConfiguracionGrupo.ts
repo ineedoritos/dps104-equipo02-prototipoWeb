@@ -10,6 +10,7 @@ import {
   obtenerIntegrantesActivos,
   salirDelGrupo,
 } from '@/lib/gruposStore';
+import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { Grupo } from '@/types/dominio';
 
@@ -59,6 +60,7 @@ export function useConfiguracionGrupo() {
       actualizarConfiguracionGrupo(grupoId, { ...valores, ...cambio });
       setFallo(null);
     } catch (err) {
+      hapticaError();
       setFallo({ cambio, mensaje: mensajeDeError(err, 'No pudimos guardar el cambio. Intenta de nuevo.') });
     }
   };
@@ -77,9 +79,11 @@ export function useConfiguracionGrupo() {
   const salir = () => {
     try {
       salirDelGrupo(grupoId, sucesor?.id);
+      hapticaAdvertencia();
       setConfirmarSalida(false);
       router.dismissTo(rutas.misGrupos);
     } catch (err) {
+      hapticaError();
       setConfirmarSalida(false);
       setFallo({ cambio: {}, mensaje: mensajeDeError(err, 'No pudimos sacarte del grupo. Intenta de nuevo.') });
     }

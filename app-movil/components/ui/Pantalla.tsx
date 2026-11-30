@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Encabezado } from '@/components/ui/Encabezado';
 import { PieAccion } from '@/components/ui/PieAccion';
+import { hapticaToque } from '@/lib/haptica';
 import { colores, espaciados } from '@/lib/tema';
 
 export interface PantallaProps {
@@ -44,6 +45,7 @@ export function Pantalla({
 
   const refrescar = () => {
     // Los datos ya se actualizan solos; el gesto confirma que la vista esta al dia.
+    hapticaToque();
     setRefrescando(true);
     setTimeout(() => setRefrescando(false), 300);
   };

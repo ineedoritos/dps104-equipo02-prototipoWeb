@@ -14,6 +14,7 @@ import {
   jornadaTieneRegistros,
   obtenerJornadaPorId,
 } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito, hapticaSeleccion } from '@/lib/haptica';
 import { esErrorCancelacionHttp } from '@/lib/httpCliente';
 import {
   buscarLugares,
@@ -145,6 +146,7 @@ export function useFormularioJornada() {
   };
 
   const seleccionarLugar = (sugerencia: SugerenciaLugar) => {
+    hapticaSeleccion();
     if (temporizadorBusqueda.current !== null) {
       clearTimeout(temporizadorBusqueda.current);
       temporizadorBusqueda.current = null;
@@ -184,16 +186,19 @@ export function useFormularioJornada() {
           ? obtenerUbicacionSimulada(casoSimulado)
           : await obtenerUbicacionActual();
       if (lectura === 'sin_permiso') {
+        hapticaError();
         setUbicacion(null);
         setSinPermisoUbicacion(true);
         setErrorUbicacion('Sin permiso de ubicación no se puede fijar el punto. Actívalo en los ajustes del teléfono.');
         return;
       }
       if (lectura === 'sin_senal') {
+        hapticaError();
         setUbicacion(null);
         setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
         return;
       }
+      hapticaExito();
       setUbicacion({
         latitud: lectura.latitud,
         longitud: lectura.longitud,
@@ -214,6 +219,7 @@ export function useFormularioJornada() {
   const guardar = () => {
     setErrorGeneral('');
     if (Object.keys(errores).length > 0) {
+      hapticaError();
       setMostrarErrores(true);
       return;
     }
@@ -234,8 +240,10 @@ export function useFormularioJornada() {
         refDireccion: ubicacion?.lugar ?? null,
       };
       const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
+      hapticaExito();
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
     } catch (err) {
+      hapticaError();
       setErrorGeneral(mensajeDeError(err, 'No pudimos guardar la jornada. Intenta de nuevo.'));
     } finally {
       setEnviando(false);

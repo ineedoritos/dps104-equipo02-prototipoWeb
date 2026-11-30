@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Texto } from '@/components/ui/Texto';
+import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, tamanos } from '@/lib/tema';
 
 export interface InterruptorFilaProps {
@@ -19,6 +20,11 @@ export function InterruptorFila({
   onChange,
   deshabilitado = false,
 }: InterruptorFilaProps) {
+  const cambiar = (nuevoValor: boolean) => {
+    hapticaSeleccion();
+    onChange(nuevoValor);
+  };
+
   return (
     <Pressable
       accessibilityHint={descripcion}
@@ -26,7 +32,7 @@ export function InterruptorFila({
       accessibilityRole="switch"
       accessibilityState={{ checked: valor, disabled: deshabilitado }}
       disabled={deshabilitado}
-      onPress={() => onChange(!valor)}
+      onPress={() => cambiar(!valor)}
       style={[estilos.fila, deshabilitado && estilos.deshabilitada]}
     >
       <View style={estilos.textos}>
@@ -40,7 +46,7 @@ export function InterruptorFila({
       <Switch
         accessible={false}
         disabled={deshabilitado}
-        onValueChange={onChange}
+        onValueChange={cambiar}
         thumbColor={forma.paper}
         trackColor={{ false: forma.lineStrong, true: forma.action }}
         value={valor}

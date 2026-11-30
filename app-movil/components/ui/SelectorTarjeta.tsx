@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icono } from '@/components/ui/Icono';
 import type { NombreIcono } from '@/components/ui/Icono';
+import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, radios, tipografia } from '@/lib/tema';
 
 export interface OpcionTarjeta<T extends string> {
@@ -38,7 +39,12 @@ export function SelectorTarjeta<T extends string>({
             key={opcion.valor}
             accessibilityRole="radio"
             accessibilityState={{ checked: activo }}
-            onPress={() => onCambiar(opcion.valor)}
+            onPress={() => {
+              if (!activo) {
+                hapticaSeleccion();
+              }
+              onCambiar(opcion.valor);
+            }}
             style={({ pressed }) => [
               styles.tarjeta,
               { backgroundColor: activo ? forma.blue : forma.fill },

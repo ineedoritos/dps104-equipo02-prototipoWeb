@@ -12,6 +12,7 @@ import {
   obtenerParticipantesActivos,
   tieneHorasIncompletas,
 } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
@@ -82,7 +83,9 @@ export function useAsistencia() {
       guardarAsistenciasManual(jornada.id, cambiosDe(participantes.map((p) => p.usuario_id)));
       setBorradores({});
       setGuardado(true);
+      hapticaExito();
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la asistencia. Intenta de nuevo.'));
     }
   };
@@ -120,12 +123,14 @@ export function useAsistencia() {
     setError('');
     try {
       const { aprobados, omitidos } = aprobarCompletos(jornada.id);
+      hapticaExito();
       setAviso(
         omitidos > 0
           ? `Se aprobaron ${aprobados}. Quedan ${omitidos} con horas incompletas o propios.`
           : `Se aprobaron ${aprobados} registros completos.`,
       );
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos aprobar los registros. Intenta de nuevo.'));
     }
   };

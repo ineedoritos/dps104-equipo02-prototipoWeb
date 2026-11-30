@@ -5,6 +5,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { useVolver } from '@/hooks/useVolver';
 import { obtenerJornadaPorId, obtenerMiRolEnGrupo } from '@/lib/gruposStore';
+import { hapticaSeleccion, hapticaToque } from '@/lib/haptica';
 import {
   contarNoLeidas,
   establecerPermisoPushSimulado,
@@ -58,8 +59,17 @@ export function useNotificaciones() {
     permisoPush,
     aviso,
     abrir,
-    marcarTodasLeidas,
-    activarPush: () => establecerPermisoPushSimulado(true),
-    negarPush: () => establecerPermisoPushSimulado(false),
+    marcarTodasLeidas: () => {
+      hapticaToque();
+      marcarTodasLeidas();
+    },
+    activarPush: () => {
+      hapticaSeleccion();
+      establecerPermisoPushSimulado(true);
+    },
+    negarPush: () => {
+      hapticaSeleccion();
+      establecerPermisoPushSimulado(false);
+    },
   };
 }
