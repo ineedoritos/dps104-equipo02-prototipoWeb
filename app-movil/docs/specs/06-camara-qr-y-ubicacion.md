@@ -151,7 +151,7 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 - Respuesta ante permiso denegado o error al abrir cámara/galería (`HU10 CA03`):
   - `modo_fotos = 'opcionales'`: deja continuar sin foto y no modifica la asistencia; ofrece **Reintentar** (y **Abrir ajustes** si fue por permiso).
   - `modo_fotos = 'obligatorias'`: muestra un mensaje claro con **Abrir ajustes** y **Reintentar**; el responsable conserva la facultad de registrar o corregir manualmente (`HU07 CA05`).
-- `GaleriaFotos` mantiene autor y fecha visibles, muestra el origen (`Tomada con cámara` o `Elegida de galería`) al responsable en el detalle y permite retirar la foto sin afectar asistencias (`HU10 CA02`, `CA04`).
+- `GaleriaFotos` mantiene autor y fecha visibles, muestra el origen (`Tomada con cámara` o `Elegida de galería`) al responsable en el detalle y permite mantener presionada una fotografía para activar la selección múltiple y eliminar/retirar una o varias fotos con confirmación sin afectar asistencias (`HU10 CA02`, `CA04`).
 
 **Criterios de aceptación**
 - `CA-D1`: Con permiso de cámara, **Tomar foto** captura una fotografía real y la muestra en la vista previa (`21a`) antes de guardar.
@@ -159,7 +159,7 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 - `CA-D3`: Con `modo_fotos = 'opcionales'`, negar el permiso deja continuar sin foto y la asistencia no cambia (`HU10 CA03`).
 - `CA-D4`: Con `modo_fotos = 'obligatorias'`, negar el permiso o fallar muestra un mensaje claro con **Abrir ajustes** y **Reintentar**.
 - `CA-D5`: Con `modo_fotos = 'no_permitidas'`, jornada cancelada o programada, no se muestran las acciones para agregar fotos.
-- `CA-D6`: Autor y fecha siguen visibles en la galería y el detalle; el responsable ve el origen (`camara` o `galeria`) y puede retirar la foto sin tocar asistencias (`HU10 CA02`, `CA04`).
+- `CA-D6`: Autor y fecha siguen visibles en la galería y el detalle; el responsable ve el origen (`camara` o `galeria`) y tanto el responsable como el participante (sobre sus propias fotos en jornadas no canceladas) pueden mantener presionado para seleccionar y eliminar/retirar una o varias fotos sin tocar asistencias (`HU10 CA02`, `CA04`).
 - `CA-D7`: Funciona en Expo Go en Android sin build nativo adicional.
 
 **Decisión pendiente para una persona:** una foto elegida de la galería puede haber sido tomada en otro momento o lugar. Esta implementación guarda `origen` (`'camara' | 'galeria'`) en `fotos_jornada` y lo muestra al responsable en el detalle de la foto. Por confirmar con el equipo si se mantiene la galería habilitada para todas las jornadas con fotos o si más adelante se agrega una opción por grupo para exigir solo cámara.

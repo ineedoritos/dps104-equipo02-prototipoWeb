@@ -176,8 +176,10 @@ export default function EvidenciasScreen() {
         <GaleriaFotos
           esResponsable={e.esResponsable}
           fotos={e.fotos}
-          onRetirarFoto={e.esResponsable ? e.retirar : undefined}
+          onEliminarFotos={e.puedeEliminar ? e.retirarVarias : undefined}
+          onRetirarFoto={e.puedeEliminar ? e.retirar : undefined}
           puedeAgregar={false}
+          puedeEliminar={e.puedeEliminar}
         />
       )}
 

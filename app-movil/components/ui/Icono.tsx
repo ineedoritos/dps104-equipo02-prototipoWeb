@@ -6,6 +6,7 @@ import {
   Pencil,
   CalendarX,
   Camera,
+  Check,
   CircleCheck,
   CircleUser,
   ChartColumn,
@@ -31,6 +32,7 @@ import {
   EyeOff,
   Settings,
   ShieldCheck,
+  Trash2,
   User,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
@@ -69,7 +71,9 @@ export type NombreIcono =
   | 'imagen'
   | 'salir'
   | 'correo'
-  | 'lista';
+  | 'lista'
+  | 'marca'
+  | 'eliminar';
 
 const ICONOS: Record<NombreIcono, LucideIcon> = {
   ver: Eye,
@@ -105,6 +109,8 @@ const ICONOS: Record<NombreIcono, LucideIcon> = {
   salir: LogOut,
   correo: Mail,
   lista: ClipboardList,
+  marca: Check,
+  eliminar: Trash2,
 };
 
 /** Trazo de Forma: 1.8 en reposo, 2.1 para el estado activo. */

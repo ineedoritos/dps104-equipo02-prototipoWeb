@@ -152,7 +152,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | `jornadas` | Si `es_integrante(grupo_id)` o el usuario tiene fila en `asistencias` para esa jornada (`HU14`). | INSERT/UPDATE solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable(jornada.grupo_id)`. | INSERT/UPDATE solo `es_responsable(jornada.grupo_id)`. |
 | `asistencias` | `participante_id = auth.uid()` **o** `es_responsable(jornada.grupo_id)`. | Escrituras controladas por RPCs `registrar_asistencia_manual` y `registrar_asistencia_qr`. |
-| `fotos_jornada` | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | INSERT integrantes activos si `modo_fotos <> 'no_permitidas'`; UPDATE (`retirada_en`) solo responsables. |
+| `fotos_jornada` | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | INSERT integrantes activos si `modo_fotos <> 'no_permitidas'`; UPDATE (`retirada_en`) responsables activos o el propio autor en jornadas no canceladas. |
 | `solicitudes_revision` | `participante_id = auth.uid()` o `es_responsable(jornada.grupo_id)`. | INSERT participante elegible; UPDATE (resolución) solo responsable activo. |
 | `notificaciones` / `tokens_push` | Solo `usuario_id = auth.uid()`. | `notificaciones`: UPDATE `leida` por dueño (INSERT por servidor). `tokens_push`: CRUD por dueño. |
 

@@ -13,7 +13,7 @@ Módulo de prioridad **Media** (`RF10`–`RF13`, `RF16`).
   - `CA01`: Si `modo_fotos` es `'opcionales'` u `'obligatorias'` en la jornada, cualquier integrante autorizado puede tomar una foto con la cámara o elegir una de su galería y asociarla a una jornada iniciada y no cancelada (en Supabase Storage al conectar el backend; en local durante la demo). Si es `'no_permitidas'`, no se permite subir fotos.
   - `CA02`: Cada foto muestra autor y fecha; solo los integrantes autorizados del grupo la consultan.
   - `CA03`: Si `modo_fotos = 'opcionales'`, permiso de cámara denegado o error de subida no bloquea el registro de asistencia y permite reintentar. Si `modo_fotos = 'obligatorias'`, el participante debe adjuntar al menos una foto para completar/validar su asistencia; si niega el permiso de cámara o falla la subida, se muestra mensaje claro con opción de abrir ajustes del sistema o reintentar, y el responsable conserva la facultad de registrar o corregir la asistencia manualmente (`HU07 CA05`).
-  - `CA04`: El responsable puede retirar una foto no autorizada (`retirada_en`, `retirada_por`) sin afectar ni borrar asistencias.
+  - `CA04`: El responsable puede retirar cualquier foto no autorizada (`retirada_en`, `retirada_por`) y el participante puede retirar sus propias fotos en jornadas no canceladas (incluyendo selección múltiple al mantener presionado), sin afectar ni borrar asistencias.
 - **Implementación:** librería, permisos, origen (`camara` / `galeria`) y fallbacks en [`06-camara-qr-y-ubicacion.md#tarea-d`](06-camara-qr-y-ubicacion.md#tarea-d).
 
 ---

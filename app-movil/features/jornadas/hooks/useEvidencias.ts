@@ -7,7 +7,7 @@ import { useContextoJornada } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { agregarFoto, obtenerFotosDeJornada, retirarFoto } from '@/lib/fotosStore';
+import { agregarFoto, obtenerFotosDeJornada, retirarFoto, retirarFotos } from '@/lib/fotosStore';
 import { rutas } from '@/lib/rutas';
 import type { FotoJornada, OrigenFoto } from '@/types/dominio';
 
@@ -112,6 +112,9 @@ export function useEvidencias() {
         : undefined;
   const puedeAgregar = Boolean(
     jornada && rol === 'participante' && jornada.modo_fotos !== 'no_permitidas' && !motivoBloqueo,
+  );
+  const puedeEliminar = Boolean(
+    jornada && (esResponsable || (rol === 'participante' && !jornada.cancelada)),
   );
   const esObligatoria = jornada?.modo_fotos === 'obligatorias';
 
@@ -237,6 +240,19 @@ export function useEvidencias() {
     }
   };
 
+  const retirarVarias = (fotoIds: string[]) => {
+    try {
+      retirarFotos(fotoIds);
+    } catch (err) {
+      setError({
+        texto: mensajeDeError(err, 'No pudimos eliminar las fotografías seleccionadas.'),
+        requiereAjustes: false,
+        tipo: 'error',
+        origen: 'camara',
+      });
+    }
+  };
+
   return {
     ...contexto,
     volver,
@@ -248,6 +264,7 @@ export function useEvidencias() {
     error,
     ocupado,
     puedeAgregar,
+    puedeEliminar,
     esObligatoria,
     motivoBloqueo,
     tomarFotografia,
@@ -266,6 +283,7 @@ export function useEvidencias() {
       setFase('galeria');
     },
     retirar,
+    retirarVarias,
     simularSinPermisoCamara: () => {
       permiso.denegar();
       setFase('galeria');
