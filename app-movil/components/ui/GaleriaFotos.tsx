@@ -1,8 +1,10 @@
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -42,6 +44,21 @@ export interface GaleriaFotosProps {
   onEliminarFotos?: (fotoIds: string[]) => void;
 }
 
+function vibrarSeleccion(inicial: boolean): void {
+  if (Platform.OS === 'web') {
+    return;
+  }
+  if (inicial) {
+    const efecto =
+      Platform.OS === 'android'
+        ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press)
+        : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void efecto.catch(() => undefined);
+    return;
+  }
+  void Haptics.selectionAsync().catch(() => undefined);
+}
+
 export function GaleriaFotos({
   fotos,
   puedeAgregar,
@@ -73,7 +90,8 @@ export function GaleriaFotos({
     setConfirmarLote(false);
   };
 
-  const alternarSeleccion = (fotoId: string) => {
+  const alternarSeleccion = (fotoId: string, inicial = false) => {
+    vibrarSeleccion(inicial);
     setSeleccionadas((actual) => {
       const vigentes = actual.filter((id) => idsDisponibles.has(id));
       return vigentes.includes(fotoId)
@@ -83,6 +101,7 @@ export function GaleriaFotos({
   };
 
   const alternarTodas = () => {
+    vibrarSeleccion(false);
     setSeleccionadas(todasSeleccionadas ? [] : fotos.map((f) => f.id));
   };
 
@@ -212,7 +231,7 @@ export function GaleriaFotos({
                 key={foto.id}
                 onLongPress={() => {
                   if (habilitadoEliminar) {
-                    alternarSeleccion(foto.id);
+                    alternarSeleccion(foto.id, !enSeleccion);
                   }
                 }}
                 onPress={() => {
