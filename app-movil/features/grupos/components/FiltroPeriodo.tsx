@@ -33,12 +33,8 @@ export function FiltroPeriodo(props: FiltroPeriodoProps) {
       />
       {props.periodo === 'personalizado' ? (
         <View style={estilos.fechas}>
-          <View style={estilos.columna}>
-            <DatePickerField label="Desde" maxDate={props.hasta} onChange={props.onCambiarDesde} value={props.desde} />
-          </View>
-          <View style={estilos.columna}>
-            <DatePickerField label="Hasta" minDate={props.desde} onChange={props.onCambiarHasta} value={props.hasta} />
-          </View>
+          <DatePickerField label="Desde" maxDate={props.hasta} onChange={props.onCambiarDesde} value={props.desde} />
+          <DatePickerField label="Hasta" minDate={props.desde} onChange={props.onCambiarHasta} value={props.hasta} />
         </View>
       ) : null}
     </View>
@@ -49,11 +45,8 @@ const estilos = StyleSheet.create({
   contenedor: {
     gap: espaciados.md,
   },
+  // Desde y Hasta una debajo de la otra: en un celular angosto no caben en fila.
   fechas: {
-    flexDirection: 'row',
-    gap: espaciados.sm,
-  },
-  columna: {
-    flex: 1,
+    gap: espaciados.md,
   },
 });

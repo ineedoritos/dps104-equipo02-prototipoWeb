@@ -6,6 +6,7 @@ import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { Icono } from '@/components/ui/Icono';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Segmentado } from '@/components/ui/Segmentado';
+import { Tarjeta } from '@/components/ui/Tarjeta';
 import { ListaJornadas } from '@/features/grupos/components/ListaJornadas';
 import { useJornadasGrupo } from '@/features/grupos/hooks/useJornadasGrupo';
 import { rutas } from '@/lib/rutas';
@@ -50,15 +51,15 @@ export default function JornadasGrupoScreen() {
             titulo="Aún no hay jornadas en este grupo"
           />
         ) : null}
-        <ListaJornadas items={datos.activas} onAbrir={abrir} titulo="Jornadas de hoy" />
-        <ListaJornadas items={datos.proximas} onAbrir={abrir} titulo="Próximas" />
-        <ListaJornadas items={datos.pasadas} onAbrir={abrir} titulo="Anteriores" />
         <Boton
           icono="reportes"
           onPress={() => router.push(rutas.miReporte(grupoId))}
           titulo="Mi participación en este grupo"
           variante="secundario"
         />
+        <ListaJornadas items={datos.activas} onAbrir={abrir} titulo="Jornadas de hoy" />
+        <ListaJornadas items={datos.proximas} onAbrir={abrir} titulo="Próximas" />
+        <ListaJornadas items={datos.pasadas} onAbrir={abrir} titulo="Anteriores" />
       </Pantalla>
     );
   }
@@ -70,7 +71,7 @@ export default function JornadasGrupoScreen() {
         icono="ajustes"
         onPress={() => router.push(rutas.configuracion(grupoId))}
         titulo="Configuración"
-        variante="secundario"
+        variante="fantasma"
       />
 
       {datos.total === 0 ? (
@@ -81,15 +82,17 @@ export default function JornadasGrupoScreen() {
         />
       ) : (
         <>
-          <CampoTexto
-            accesorio={<Icono color={forma.muted} estilo={{ marginRight: 16 }} nombre="buscar" tamano={19} />}
-            autoCorrect={false}
-            etiqueta="Buscar jornada"
-            onChangeText={datos.setBusqueda}
-            placeholder="Por título"
-            returnKeyType="search"
-            value={datos.busqueda}
-          />
+          <Tarjeta>
+            <CampoTexto
+              accesorio={<Icono color={forma.muted} estilo={{ marginRight: 16 }} nombre="buscar" tamano={19} />}
+              autoCorrect={false}
+              etiqueta="Buscar jornada"
+              onChangeText={datos.setBusqueda}
+              placeholder="Por título"
+              returnKeyType="search"
+              value={datos.busqueda}
+            />
+          </Tarjeta>
           <Segmentado
             accessibilityLabel="Filtrar jornadas"
             onChange={datos.setFiltro}

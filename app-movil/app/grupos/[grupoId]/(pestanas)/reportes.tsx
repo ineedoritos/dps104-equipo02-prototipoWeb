@@ -3,17 +3,20 @@ import { StyleSheet, View } from 'react-native';
 
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { BarraApilada } from '@/components/ui/BarraApilada';
+import { CampoTexto } from '@/components/ui/CampoTexto';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { FilaLista } from '@/components/ui/FilaLista';
+import { Icono } from '@/components/ui/Icono';
 import { Metrica } from '@/components/ui/Metrica';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Seccion } from '@/components/ui/Seccion';
+import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { FiltroPeriodo } from '@/features/grupos/components/FiltroPeriodo';
 import { useReportesGrupo } from '@/features/grupos/hooks/useReportesGrupo';
 import { horas, plural } from '@/lib/formato';
 import { rutas } from '@/lib/rutas';
-import { espaciados } from '@/lib/tema';
+import { espaciados, forma } from '@/lib/tema';
 
 /** 12 · Reportes del grupo (solo lectura). */
 export default function ReportesGrupoScreen() {
@@ -60,8 +63,19 @@ export default function ReportesGrupoScreen() {
           />
 
           <Seccion titulo="Por integrante">
+            <Tarjeta>
+              <CampoTexto
+                accesorio={<Icono color={forma.muted} estilo={{ marginRight: 16 }} nombre="buscar" tamano={19} />}
+                autoCorrect={false}
+                etiqueta="Buscar integrante"
+                onChangeText={datos.cambiarBusqueda}
+                placeholder="Por nombre"
+                returnKeyType="search"
+                value={datos.busqueda}
+              />
+            </Tarjeta>
             <View style={estilos.lista}>
-              {reporte.filas.map((fila) => {
+              {datos.filasVisibles.map((fila) => {
                 const ausencias = fila.ausentesSinMotivo + fila.justificadas;
                 const partes = [
                   plural(fila.presentes, 'presente'),
@@ -82,6 +96,11 @@ export default function ReportesGrupoScreen() {
                   />
                 );
               })}
+              {datos.busqueda.trim() && datos.filasVisibles.length === 0 ? (
+                <Texto centrado tono="suave" variante="leyenda">
+                  No encontramos a esa persona.
+                </Texto>
+              ) : null}
             </View>
           </Seccion>
 

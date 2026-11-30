@@ -93,35 +93,34 @@ export function FormularioAcceso({ modo, formulario }: FormularioAccesoProps) {
               secureTextEntry={!formulario.mostrarContrasena}
               value={valores.contrasena}
             />
-          </View>
-
-          <View style={estilos.acciones}>
-            <Boton cargando={formulario.enviando} onPress={formulario.enviar} titulo={textos.primario} />
-            <Boton
-              deshabilitado={formulario.enviando}
-              onPress={formulario.irAlOtroModo}
-              titulo={textos.secundario}
-              variante="secundario"
-            />
-            {__DEV__ && modo === 'login' ? (
-              <>
-                <Boton onPress={formulario.usarCuentaDemo} tamano="sm" titulo="Usar cuenta de prueba" variante="fantasma" />
+            <View style={estilos.acciones}>
+              <Boton cargando={formulario.enviando} onPress={formulario.enviar} titulo={textos.primario} />
+              <Boton
+                deshabilitado={formulario.enviando}
+                onPress={formulario.irAlOtroModo}
+                titulo={textos.secundario}
+                variante="secundario"
+              />
+              {__DEV__ && modo === 'login' ? (
+                <>
+                  <Boton onPress={formulario.usarCuentaDemo} tamano="sm" titulo="Usar cuenta de prueba" variante="fantasma" />
+                  <Boton
+                    onPress={formulario.usarCuentaParticipante}
+                    tamano="sm"
+                    titulo="Usar cuenta de participante"
+                    variante="fantasma"
+                  />
+                </>
+              ) : null}
+              {__DEV__ && modo === 'registro' ? (
                 <Boton
-                  onPress={formulario.usarCuentaParticipante}
+                  onPress={formulario.completarRegistroEjemplo}
                   tamano="sm"
-                  titulo="Usar cuenta de participante"
+                  titulo="Completar datos de ejemplo"
                   variante="fantasma"
                 />
-              </>
-            ) : null}
-            {__DEV__ && modo === 'registro' ? (
-              <Boton
-                onPress={formulario.completarRegistroEjemplo}
-                tamano="sm"
-                titulo="Completar datos de ejemplo"
-                variante="fantasma"
-              />
-            ) : null}
+              ) : null}
+            </View>
           </View>
 
           <Texto centrado tono="suave" variante="leyenda">

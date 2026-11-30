@@ -46,7 +46,7 @@ export default function FormularioJornadaScreen() {
       ) : null}
       {f.errorGeneral ? <Aviso texto={f.errorGeneral} tipo="error" /> : null}
 
-      <Tarjeta>
+      <Tarjeta estilo={estilos.tarjeta}>
         <CampoTexto
           error={f.errores.titulo}
           etiqueta="Título"
@@ -62,9 +62,13 @@ export default function FormularioJornadaScreen() {
           placeholder="Actividad del grupo"
           value={f.descripcion}
         />
-      </Tarjeta>
 
-      <Seccion detalle="Una jornada dura un solo día." titulo="Fecha y horario">
+        <View style={estilos.cabeceraFecha}>
+          <Texto variante="subencabezado">Fecha y horario</Texto>
+          <Texto tono="suave" variante="leyenda">
+            Una jornada dura un solo día.
+          </Texto>
+        </View>
         <View pointerEvents={f.horarioFijo ? 'none' : 'auto'} style={[estilos.horario, f.horarioFijo && estilos.fijo]}>
           <DatePickerField
             error={f.errores.fecha}
@@ -88,7 +92,7 @@ export default function FormularioJornadaScreen() {
             </View>
           </View>
         </View>
-      </Seccion>
+      </Tarjeta>
 
       {f.usaUbicacion ? (
         <Seccion titulo="Ubicación de jornada">
@@ -129,6 +133,13 @@ export default function FormularioJornadaScreen() {
 }
 
 const estilos = StyleSheet.create({
+  // Todo el formulario vive en una sola tarjeta: datos, fecha y horario.
+  tarjeta: {
+    gap: espaciados.md,
+  },
+  cabeceraFecha: {
+    gap: espaciados.xs,
+  },
   horario: {
     gap: espaciados.md,
   },

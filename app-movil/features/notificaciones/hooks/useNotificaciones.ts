@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { useVolver } from '@/hooks/useVolver';
-import { obtenerJornadaPorId, obtenerMiRolEnGrupo } from '@/lib/gruposStore';
+import { obtenerGrupoPorId, obtenerJornadaPorId, obtenerMiRolEnGrupo } from '@/lib/gruposStore';
 import { hapticaSeleccion, hapticaToque } from '@/lib/haptica';
 import {
   contarNoLeidas,
@@ -15,7 +15,7 @@ import {
   obtenerPermisoPushSimulado,
 } from '@/lib/notificacionesStore';
 import { rutas } from '@/lib/rutas';
-import type { Notificacion } from '@/types/dominio';
+import type { Grupo, Notificacion } from '@/types/dominio';
 
 const FUENTES = ['notificaciones', 'grupos'] as const;
 
@@ -29,6 +29,7 @@ export function useNotificaciones() {
   useSesionRequerida();
   const volver = useVolver(rutas.misGrupos);
   const [aviso, setAviso] = useState('');
+  const [filtroGrupo, setFiltroGrupo] = useState<string | null>(null);
 
   const { notificaciones, noLeidas, permisoPush } = useDatosStore(
     () => ({
@@ -38,6 +39,24 @@ export function useNotificaciones() {
     }),
     FUENTES,
   );
+
+  // El grupo sale de la jornada del aviso; los avisos sin jornada no tienen grupo.
+  const grupoDe = (item: Notificacion): Grupo | undefined => {
+    const jornada = item.jornada_id ? obtenerJornadaPorId(item.jornada_id) : undefined;
+    return jornada ? obtenerGrupoPorId(jornada.grupo_id) : undefined;
+  };
+
+  const gruposConAvisos: Grupo[] = [];
+  for (const item of notificaciones) {
+    const grupo = grupoDe(item);
+    if (grupo && !gruposConAvisos.some((g) => g.id === grupo.id)) {
+      gruposConAvisos.push(grupo);
+    }
+  }
+
+  const notificacionesVisibles = filtroGrupo
+    ? notificaciones.filter((item) => grupoDe(item)?.id === filtroGrupo)
+    : notificaciones;
 
   const abrir = (item: Notificacion) => {
     setAviso('');
@@ -54,7 +73,12 @@ export function useNotificaciones() {
 
   return {
     volver,
-    notificaciones,
+    notificaciones: notificacionesVisibles,
+    totalNotificaciones: notificaciones.length,
+    gruposConAvisos,
+    filtroGrupo,
+    setFiltroGrupo,
+    grupoNombreDe: (item: Notificacion) => grupoDe(item)?.nombre,
     noLeidas,
     permisoPush,
     aviso,
