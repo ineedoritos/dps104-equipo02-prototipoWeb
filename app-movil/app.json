@@ -36,6 +36,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "La cámara se usa para leer el código QR de la jornada y tomar fotos de evidencia.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "La ubicación se usa solo al fijar el lugar de una jornada o al registrar tu asistencia por QR.",
