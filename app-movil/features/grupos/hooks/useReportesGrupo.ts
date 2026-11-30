@@ -18,12 +18,19 @@ export function useReportesGrupo() {
   const [periodo, setPeriodo] = useState<PeriodoReporte>('mes');
   const [desde, setDesde] = useState(() => `${fechaEnZona().slice(0, 8)}01`);
   const [hasta, setHasta] = useState(() => fechaEnZona());
+  const [busqueda, setBusqueda] = useState('');
 
   const reporte = useDatosStore(() =>
     grupoId && esResponsable ? obtenerReporteGrupo(grupoId, { periodo, desde, hasta }) : null,
   );
 
   const ausencias = reporte ? reporte.totalJustificadas + reporte.totalAusentesSinMotivo : 0;
+
+  // Busqueda por nombre dentro de la tabla por integrante, sin distinguir mayusculas.
+  const termino = busqueda.trim().toLowerCase();
+  const filasVisibles = reporte
+    ? reporte.filas.filter((fila) => !termino || fila.participante.nombre.toLowerCase().includes(termino))
+    : [];
 
   return {
     ...contexto,
@@ -38,5 +45,8 @@ export function useReportesGrupo() {
     tasa: reporte ? calcularTasa(reporte.totalPresentes, ausencias) : null,
     sinDatos: !reporte || reporte.totalPresentes + ausencias === 0,
     parametrosPeriodo: { periodo, desde, hasta },
+    filasVisibles,
+    busqueda,
+    cambiarBusqueda: setBusqueda,
   };
 }

@@ -54,7 +54,7 @@ export function DatePickerField({
           style={({ pressed }) => [styles.campo, pressed && styles.campoPresionado]}
         >
           <Icono color={colores.tintaSuave} nombre="calendario" tamano={16} />
-          <Text style={[styles.campoTexto, !value && styles.placeholder]}>
+          <Text numberOfLines={1} style={[styles.campoTexto, !value && styles.placeholder]}>
             {value ? dayjs(value).format('DD/MM/YYYY') : placeholder}
           </Text>
         </Pressable>
@@ -117,10 +117,10 @@ const styles = StyleSheet.create({
     gap: espaciados.xs,
   },
   etiqueta: {
-    color: colores.tintaSuave,
-    fontSize: tipografia.micro,
+    color: colores.tinta,
+    fontSize: tipografia.cuerpoSm,
     fontFamily: fuentes.fuerte,
-    letterSpacing: 0.2,
+    lineHeight: interlineado.error,
   },
   campoContenedor: {
     alignItems: 'center',
@@ -132,6 +132,7 @@ const styles = StyleSheet.create({
     minHeight: tamanos.control,
   },
   campoConError: {
+    backgroundColor: colores.ausenteSuave,
     borderColor: colores.ausente,
   },
   campo: {
@@ -165,8 +166,8 @@ const styles = StyleSheet.create({
   textoError: {
     color: colores.ausente,
     fontFamily: fuentes.normal,
-    fontSize: tipografia.micro,
-    lineHeight: interlineado.micro,
+    fontSize: 13,
+    lineHeight: interlineado.error,
   },
   overlay: {
     alignItems: 'center',

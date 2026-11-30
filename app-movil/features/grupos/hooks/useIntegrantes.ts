@@ -13,12 +13,22 @@ export function useIntegrantes() {
   const [errorCorreo, setErrorCorreo] = useState('');
   const [agregado, setAgregado] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
 
   const integrantes = useDatosStore(() => (grupoId ? obtenerIntegrantesActivos(grupoId) : []));
   // La sesion va primero: asi la persona se ubica en la lista.
   const ordenados = [...integrantes].sort((a, b) =>
     a.usuario_id === sesion?.id ? -1 : b.usuario_id === sesion?.id ? 1 : 0,
   );
+
+  // Busqueda por nombre o correo, sin distinguir mayusculas.
+  const termino = busqueda.trim().toLowerCase();
+  const filtrados = termino
+    ? ordenados.filter(
+        (i) =>
+          i.usuario.nombre.toLowerCase().includes(termino) || i.usuario.correo.toLowerCase().includes(termino),
+      )
+    : ordenados;
 
   const agregar = () => {
     setAgregado('');
@@ -41,7 +51,10 @@ export function useIntegrantes() {
 
   return {
     ...contexto,
-    integrantes: ordenados,
+    integrantes: filtrados,
+    total: ordenados.length,
+    busqueda,
+    cambiarBusqueda: setBusqueda,
     correo,
     errorCorreo,
     agregado,

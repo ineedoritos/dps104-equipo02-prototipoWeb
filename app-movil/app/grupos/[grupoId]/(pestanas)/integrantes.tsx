@@ -5,6 +5,8 @@ import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { CampoTexto } from '@/components/ui/CampoTexto';
+import { EstadoVacio } from '@/components/ui/EstadoVacio';
+import { Icono } from '@/components/ui/Icono';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
@@ -12,7 +14,7 @@ import { IntegranteItem } from '@/features/grupos/components/IntegranteItem';
 import { useIntegrantes } from '@/features/grupos/hooks/useIntegrantes';
 import { plural } from '@/lib/formato';
 import { rutas } from '@/lib/rutas';
-import { espaciados } from '@/lib/tema';
+import { espaciados, forma } from '@/lib/tema';
 
 /** 06 · Integrantes. */
 export default function IntegrantesScreen() {
@@ -34,6 +36,15 @@ export default function IntegrantesScreen() {
         data={datos.integrantes}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={
+          datos.busqueda.trim() ? (
+            <EstadoVacio
+              descripcion="Prueba con otro nombre o con el correo."
+              icono="gente"
+              titulo="No encontramos a esa persona"
+            />
+          ) : undefined
+        }
         ListFooterComponent={
           <Texto centrado tono="suave" variante="leyenda">
             Un rol por grupo. Siempre queda al menos un responsable y, al retirar a alguien, su historial se
@@ -58,8 +69,21 @@ export default function IntegrantesScreen() {
               <Boton cargando={datos.enviando} icono="nueva" onPress={datos.agregar} titulo="Agregar integrante" />
             </Tarjeta>
             {datos.agregado ? <Aviso texto={datos.agregado} tipo="exito" /> : null}
+            <Tarjeta>
+              <CampoTexto
+                accesorio={<Icono color={forma.muted} estilo={{ marginRight: 16 }} nombre="buscar" tamano={19} />}
+                autoCorrect={false}
+                etiqueta="Buscar integrante"
+                onChangeText={datos.cambiarBusqueda}
+                placeholder="Por nombre o correo"
+                returnKeyType="search"
+                value={datos.busqueda}
+              />
+            </Tarjeta>
             <Texto cifras tono="suave" variante="etiqueta">
-              {plural(datos.integrantes.length, 'integrante')}
+              {datos.busqueda.trim()
+                ? `${datos.integrantes.length} de ${datos.total}`
+                : plural(datos.total, 'integrante')}
             </Texto>
           </View>
         }

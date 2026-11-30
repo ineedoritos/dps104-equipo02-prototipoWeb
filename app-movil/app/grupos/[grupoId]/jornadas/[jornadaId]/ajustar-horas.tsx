@@ -64,45 +64,47 @@ export default function FichaParticipanteScreen() {
 
       {f.conHoras ? (
         <Seccion titulo="Horas">
-          <View style={estilos.fila}>
-            <View style={estilos.columna}>
-              <HoraPickerField label="Entrada" onChange={f.setEntrada} value={f.entrada} />
+          <Tarjeta estilo={estilos.tarjetaHoras}>
+            <View style={estilos.fila}>
+              <View style={estilos.columna}>
+                <HoraPickerField label="Entrada" onChange={f.setEntrada} value={f.entrada} />
+              </View>
+              <View style={estilos.columna}>
+                <HoraPickerField
+                  error={f.duracion === null ? 'Debe ser posterior a la entrada.' : undefined}
+                  label="Salida"
+                  onChange={f.setSalida}
+                  value={f.salida}
+                />
+              </View>
             </View>
-            <View style={estilos.columna}>
-              <HoraPickerField
-                error={f.duracion === null ? 'Debe ser posterior a la entrada.' : undefined}
-                label="Salida"
-                onChange={f.setSalida}
-                value={f.salida}
-              />
+            <View style={estilos.duracion}>
+              <Texto tono="suave" variante="sobretitulo">
+                Duración registrada
+              </Texto>
+              <Texto cifras variante="metricaSm">
+                {f.duracion === null ? '—' : horas(f.duracion)}
+              </Texto>
             </View>
-          </View>
-          <Tarjeta>
-            <Texto tono="suave" variante="sobretitulo">
-              Duración registrada
-            </Texto>
-            <Texto cifras variante="metricaSm">
-              {f.duracion === null ? '—' : horas(f.duracion)}
+            <CampoTexto
+              etiqueta="Tiempo reconocido (minutos)"
+              keyboardType="number-pad"
+              onChangeText={f.setReconocidos}
+              placeholder={f.duracion === null ? '0' : String(f.duracion)}
+              value={f.reconocidos}
+            />
+            <CampoTexto
+              etiqueta={f.exigeMotivoAjuste ? 'Motivo del ajuste' : 'Motivo del ajuste (opcional)'}
+              multilinea
+              onChangeText={f.setMotivoAjuste}
+              placeholder="Ej. Salida anticipada"
+              value={f.motivoAjuste}
+            />
+            <Texto tono="suave" variante="leyenda">
+              Si reconoces menos tiempo del registrado, el motivo es obligatorio y {participante.usuario.nombre} lo verá en
+              su historial.
             </Texto>
           </Tarjeta>
-          <CampoTexto
-            etiqueta="Tiempo reconocido (minutos)"
-            keyboardType="number-pad"
-            onChangeText={f.setReconocidos}
-            placeholder={f.duracion === null ? '0' : String(f.duracion)}
-            value={f.reconocidos}
-          />
-          <CampoTexto
-            etiqueta={f.exigeMotivoAjuste ? 'Motivo del ajuste' : 'Motivo del ajuste (opcional)'}
-            multilinea
-            onChangeText={f.setMotivoAjuste}
-            placeholder="Ej. Salida anticipada"
-            value={f.motivoAjuste}
-          />
-          <Texto tono="suave" variante="leyenda">
-            Si reconoces menos tiempo del registrado, el motivo es obligatorio y {participante.usuario.nombre} lo verá en su
-            historial.
-          </Texto>
         </Seccion>
       ) : null}
 
@@ -133,5 +135,12 @@ const estilos = StyleSheet.create({
   },
   columna: {
     flex: 1,
+  },
+  // Todo el bloque de horas vive en una sola tarjeta: los campos separados por la misma gap.
+  tarjetaHoras: {
+    gap: espaciados.md,
+  },
+  duracion: {
+    gap: espaciados.xs,
   },
 });

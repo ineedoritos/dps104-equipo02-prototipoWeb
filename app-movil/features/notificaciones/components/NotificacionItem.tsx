@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { FilaLista } from '@/components/ui/FilaLista';
 import type { NombreIcono } from '@/components/ui/Icono';
+import { Texto } from '@/components/ui/Texto';
 import { formatearFechaRelativa } from '@/lib/fecha';
 import { forma, radios } from '@/lib/tema';
 import type { Notificacion, TipoEventoNotificacion } from '@/types/dominio';
@@ -13,7 +14,15 @@ const EVENTO: Record<TipoEventoNotificacion, { icono: NombreIcono; tinte: 'blue'
 };
 
 /** NotificacionItem: aviso con fecha; el punto y el texto "Sin leer" marcan las nuevas. */
-export function NotificacionItem({ item, onPress }: { item: Notificacion; onPress: () => void }) {
+export function NotificacionItem({
+  item,
+  onPress,
+  grupoNombre,
+}: {
+  item: Notificacion;
+  onPress: () => void;
+  grupoNombre?: string;
+}) {
   const evento = EVENTO[item.tipo_evento];
   const cuando = formatearFechaRelativa(item.creado_en);
   return (
@@ -25,7 +34,13 @@ export function NotificacionItem({ item, onPress }: { item: Notificacion; onPres
       subtitulo={`${item.mensaje} · ${cuando}${item.leida ? '' : ' · Sin leer'}`}
       tinte={evento.tinte}
       titulo={item.titulo}
-    />
+    >
+      {grupoNombre ? (
+        <Texto tono="suave" variante="sobretitulo">
+          {grupoNombre}
+        </Texto>
+      ) : null}
+    </FilaLista>
   );
 }
 

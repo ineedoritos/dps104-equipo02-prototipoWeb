@@ -51,7 +51,7 @@ export function Aviso({ tipo, texto, accion }: AvisoProps) {
 
         <Text style={[styles.texto, { color: configuracion.texto }]}>{texto}</Text>
       </View>
-      {accion}
+      {accion ? <View style={styles.accion}>{accion}</View> : null}
     </View>
   );
 }
@@ -73,5 +73,10 @@ const styles = StyleSheet.create({
     fontSize: tipografia.cuerpoSm,
     fontFamily: fuentes.medio,
     lineHeight: 20,
+  },
+  // La accion va en la columna del texto (icono 21 + espacio xs), no a todo el ancho.
+  accion: {
+    alignItems: 'flex-start',
+    paddingLeft: 21 + espaciados.xs,
   },
 });
