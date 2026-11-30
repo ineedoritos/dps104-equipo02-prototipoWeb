@@ -1,12 +1,13 @@
-# Spec 06 · Cámara QR, ubicación y búsqueda de lugar (funciones nativas)
+# Spec 06 · Cámara QR, ubicación, búsqueda de lugar y fotos (funciones nativas)
 
-Implementa la función nativa de la clase (navegación + función nativa con permisos y respuesta cuando se niegan) sobre las pantallas de la T Fase 2: **14 / 14a–14d** (escáner y permiso de cámara), **07a** (ubicación de jornada) y la comprobación GPS de **HU11**.
+Implementa la función nativa de la clase (navegación + función nativa con permisos y respuesta cuando se niegan) sobre las pantallas de la T Fase 2: **14 / 14a–14d** (escáner y permiso de cámara), **07a** (ubicación de jornada), **21 / 21a–21b** (fotos de evidencia) y la comprobación GPS de **HU11**.
 
 | Tarea | Prioridad | Estado |
 |---|---|---|
 | [A · Cámara QR con fallback](#tarea-a) | Alta (`HU08`, `RNF04`) | Lista para implementar |
 | [B · Ubicación GPS puntual](#tarea-b) | Media (`HU11`) | Lista para implementar |
 | [C · Búsqueda del lugar sin mapa (responsable)](#tarea-c) | Media (`HU11`) | Lista para implementar (decisión del equipo, 2026-11-28) |
+| [D · Fotos de evidencia con cámara o galería](#tarea-d) | Media (`HU10`, `RNF04`) | Lista para implementar |
 
 ---
 
@@ -18,8 +19,9 @@ Implementa la función nativa de la clase (navegación + función nativa con per
 | GPS puntual | `expo-location` | **`expo-location` ~58** | `requestForegroundPermissionsAsync` + `getCurrentPositionAsync` devuelven `coords.accuracy` en metros, que es lo que pide `HU11 CA02` (≤ 50 m). Funciona en Expo Go. |
 | Mapa (tarea C) | `react-native-maps`, `expo-maps` | **Descartado** | `HU11 CA04` y el alcance dejan los mapas interactivos fuera del MVP. Además, ambas librerías piden una API key de Google en builds propios. |
 | Autocompletado (tarea C) | Google Places Autocomplete (New), Photon (OSM), Nominatim | **Photon limitado a El Salvador** (aprobado), con `axios` | Photon es gratis, sin key y hecho para "buscar mientras escribes", con uso razonable. **Nominatim prohíbe el autocompletado del lado del cliente** en su servidor público. Google tiene 10 000 solicitudes gratis al mes, pero exige cuenta de facturación y una key. |
+| Fotos de evidencia (tarea D) | `expo-image-picker`, `expo-camera`, `react-native-image-picker` | **`expo-image-picker` ~58** | `launchCameraAsync` y `launchImageLibraryAsync` resuelven cámara y galería con compresión (`quality`), usan el Photo Picker del sistema en Android sin permisos amplios de almacenamiento y funcionan en Expo Go. `expo-camera` no abre la galería y `react-native-image-picker` exige build nativo. |
 
-Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), [expo-location](https://docs.expo.dev/versions/latest/sdk/location), [react-native-maps en Expo v58](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/), [expo-maps v58](https://docs.expo.dev/versions/v58.0.0/sdk/maps/), [anuncio de expo-maps (alpha)](https://expo.dev/blog/introducing-expo-maps-a-modern-maps-api-for-expo-developers), [política de Nominatim](https://operations.osmfoundation.org/policies/nominatim/), [Photon](https://github.com/komoot/photon), [precios de Places Autocomplete (New)](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing).
+Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), [expo-location](https://docs.expo.dev/versions/latest/sdk/location), [expo-image-picker v58](https://docs.expo.dev/versions/v58.0.0/sdk/imagepicker/), [react-native-maps en Expo v58](https://docs.expo.dev/versions/v58.0.0/sdk/map-view/), [expo-maps v58](https://docs.expo.dev/versions/v58.0.0/sdk/maps/), [anuncio de expo-maps (alpha)](https://expo.dev/blog/introducing-expo-maps-a-modern-maps-api-for-expo-developers), [política de Nominatim](https://operations.osmfoundation.org/policies/nominatim/), [Photon](https://github.com/komoot/photon), [precios de Places Autocomplete (New)](https://developers.google.com/maps/documentation/places/web-service/usage-and-billing).
 
 ---
 
@@ -129,13 +131,51 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 
 ---
 
-## 6. Cambios en la base (`docs/database.md`)
+<a id="tarea-d"></a>
+
+## 6. Tarea D · Fotos de evidencia con cámara o galería
+
+**Pantallas:** 21 (galería de evidencias), 21a (confirmar fotografía) y 21b (evidencia guardada), más la consulta y retiro en 08, 10 (`ajustar-horas`) y 17 (`mi-registro`).
+
+**Archivos:** `features/jornadas/hooks/useEvidencias.ts`, `app/grupos/[grupoId]/jornadas/[jornadaId]/evidencias.tsx`, `lib/fotosStore.ts`, `features/jornadas/components/AvisoPermisoFoto.tsx`, `features/jornadas/components/VistaFoto.tsx`, `components/ui/GaleriaFotos.tsx`, `types/dominio.ts`, `data/fotosJornada.json`, `app.json`, `package.json`, `docs/database.md`, `docs/specs/04-funciones-media.md`.
+
+**Implementación**
+- Instalar con `npx expo install expo-image-picker` (`~58.0.10`). Agregar el plugin en `app.json` con `cameraPermission` y `photosPermission` en español, y `microphonePermission: false` (no se graba audio ni video).
+- Compartir el permiso de cámara con el escáner QR mediante `usePermisoCamara()` (`CA-A6`). Si aún no se solicitó, mostrar `AvisoPermisoFoto` antes del aviso del sistema; si ya se concedió en el escáner, abrir la cámara directamente.
+- Dos acciones cuando la jornada permite fotos (`modo_fotos !== 'no_permitidas'`, rol `'participante'`, jornada iniciada y no cancelada):
+  - **Tomar foto:** `ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.7 })`.
+  - **Elegir de galería:** `ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, allowsMultipleSelection: false, quality: 0.7 })`. En Android usa el Photo Picker del sistema sin pedir permisos amplios de almacenamiento.
+- Al montar en Android, revisar `ImagePicker.getPendingResultAsync()` por si el sistema cierra la actividad mientras la cámara o la galería están abiertas, recuperando la vista previa.
+- Ambas vías llevan a la vista previa (`21a`) con `VistaFoto` soportando URIs locales reales (`file://`, `content://`, `data:`, etc.) además de las imágenes de muestra. Cancelar la cámara, la galería o la vista previa no guarda nada ni cambia la asistencia.
+- Al confirmar (`21b`), `lib/fotosStore.ts` guarda la URI local y su `origen` (`'camara'` o `'galeria'`). La subida a Supabase Storage queda fuera de esta tarea.
+- Respuesta ante permiso denegado o error al abrir cámara/galería (`HU10 CA03`):
+  - `modo_fotos = 'opcionales'`: deja continuar sin foto y no modifica la asistencia; ofrece **Reintentar** (y **Abrir ajustes** si fue por permiso).
+  - `modo_fotos = 'obligatorias'`: muestra un mensaje claro con **Abrir ajustes** y **Reintentar**; el responsable conserva la facultad de registrar o corregir manualmente (`HU07 CA05`).
+- `GaleriaFotos` mantiene autor y fecha visibles, muestra el origen (`Tomada con cámara` o `Elegida de galería`) al responsable en el detalle y permite retirar la foto sin afectar asistencias (`HU10 CA02`, `CA04`).
+
+**Criterios de aceptación**
+- `CA-D1`: Con permiso de cámara, **Tomar foto** captura una fotografía real y la muestra en la vista previa (`21a`) antes de guardar.
+- `CA-D2`: **Elegir de galería** abre el selector del sistema y lleva a la misma vista previa (`21a`); cancelar la cámara o la galería no cambia nada.
+- `CA-D3`: Con `modo_fotos = 'opcionales'`, negar el permiso deja continuar sin foto y la asistencia no cambia (`HU10 CA03`).
+- `CA-D4`: Con `modo_fotos = 'obligatorias'`, negar el permiso o fallar muestra un mensaje claro con **Abrir ajustes** y **Reintentar**.
+- `CA-D5`: Con `modo_fotos = 'no_permitidas'`, jornada cancelada o programada, no se muestran las acciones para agregar fotos.
+- `CA-D6`: Autor y fecha siguen visibles en la galería y el detalle; el responsable ve el origen (`camara` o `galeria`) y puede retirar la foto sin tocar asistencias (`HU10 CA02`, `CA04`).
+- `CA-D7`: Funciona en Expo Go en Android sin build nativo adicional.
+
+**Decisión pendiente para una persona:** una foto elegida de la galería puede haber sido tomada en otro momento o lugar. Esta implementación guarda `origen` (`'camara' | 'galeria'`) en `fotos_jornada` y lo muestra al responsable en el detalle de la foto. Por confirmar con el equipo si se mantiene la galería habilitada para todas las jornadas con fotos o si más adelante se agrega una opción por grupo para exigir solo cámara.
+
+**Fuera de alcance:** subida a Supabase Storage, edición o recorte de la foto y selección múltiple de fotos.
+
+---
+
+## 7. Cambios en la base (`docs/database.md`)
 
 | Tabla | Columna | Tarea | Estado |
 |---|---|---|---|
 | `jornadas` | `ref_precision_metros integer NULL CHECK (ref_precision_metros >= 0)` | B | Precisión de la captura GPS; `NULL` si salió de la búsqueda. |
 | `jornadas` | `ref_origen text NULL CHECK (ref_origen IN ('gps','busqueda'))` | B y C | `'gps'` si se capturó en el sitio; `'busqueda'` si salió del autocompletado y falta confirmarla. |
 | `jornadas` | `ref_direccion text NULL` | C | Nombre y ciudad del lugar elegido; solo para mostrar, no se valida. |
+| `fotos_jornada` | `origen text NOT NULL DEFAULT 'camara' CHECK (origen IN ('camara','galeria'))` | D | Indica si la fotografía se tomó con la cámara o se eligió de la galería. |
 
 - El RPC `registrar_asistencia_qr` **no cambia**: compara siempre contra `(ref_latitud, ref_longitud)` con radio de 100 m y precisión ≤ 50 m, sin importar `ref_origen`.
 - **No se agregan** columnas ni tablas de excepción para el participante (sección 2.2).

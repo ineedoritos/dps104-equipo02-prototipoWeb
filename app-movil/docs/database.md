@@ -112,7 +112,7 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 ## 2. Tablas de prioridad Media (4 tablas · `MVP · Media`)
 
 ### 2.1 `public.fotos_jornada` (`RF10` / `HU10`)
-- `id (uuid PK)`, `jornada_id (uuid FK)`, `autor_id (uuid FK)`, `ruta_storage (text NOT NULL)`, `retirada_en (timestamptz NULL)`, `retirada_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`.
+- `id (uuid PK)`, `jornada_id (uuid FK)`, `autor_id (uuid FK)`, `ruta_storage (text NOT NULL)`, `origen (text NOT NULL DEFAULT 'camara' CHECK (origen IN ('camara','galeria')))`, `retirada_en (timestamptz NULL)`, `retirada_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`.
 
 ### 2.2 `public.solicitudes_revision` (`RF13` / `HU13`)
 - `id (uuid PK)`, `jornada_id (uuid FK)`, `participante_id (uuid FK)`, `motivo_solicitud (text NOT NULL)`, `estado (text CHECK IN ('pendiente','resuelta','rechazada') DEFAULT 'pendiente')`, `motivo_resolucion (text NULL)`, `resuelta_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`, `resuelta_en (timestamptz NULL)`.
