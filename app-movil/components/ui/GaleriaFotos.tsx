@@ -12,7 +12,11 @@ import {
 import { Boton } from '@/components/ui/Boton';
 import { Icono } from '@/components/ui/Icono';
 import { formatearFecha, horaEnZona } from '@/lib/fecha';
-import { obtenerNombreAutorFoto, resolverImagenEvidencia } from '@/lib/fotosStore';
+import {
+  etiquetaOrigenFoto,
+  obtenerNombreAutorFoto,
+  resolverImagenEvidencia,
+} from '@/lib/fotosStore';
 import {
   cifrasTabulares,
   espaciados,
@@ -181,6 +185,7 @@ export function GaleriaFotos({
                       month: 'short',
                     })}{' '}
                     · {horaEnZona(fotoActiva.creado_en).slice(0, 5)}
+                    {esResponsable ? ` · ${etiquetaOrigenFoto(fotoActiva.origen)}` : ''}
                   </Text>
                 </View>
 

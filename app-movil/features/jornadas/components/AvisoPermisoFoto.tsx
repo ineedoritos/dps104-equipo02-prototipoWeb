@@ -6,12 +6,17 @@ import { Texto } from '@/components/ui/Texto';
 import { espaciados, forma, radios } from '@/lib/tema';
 
 export interface AvisoPermisoFotoProps {
+  obligatoria?: boolean;
   onPermitir: () => void;
   onNoPermitir: () => void;
 }
 
 /** Explica el uso de la camara para la evidencia antes del aviso del sistema. */
-export function AvisoPermisoFoto({ onPermitir, onNoPermitir }: AvisoPermisoFotoProps) {
+export function AvisoPermisoFoto({
+  obligatoria = false,
+  onPermitir,
+  onNoPermitir,
+}: AvisoPermisoFotoProps) {
   return (
     <View style={estilos.contenedor}>
       <View style={estilos.circulo}>
@@ -21,12 +26,17 @@ export function AvisoPermisoFoto({ onPermitir, onNoPermitir }: AvisoPermisoFotoP
         Permiso de cámara
       </Texto>
       <Texto centrado tono="suave" variante="cuerpoSm">
-        Permite el acceso a la cámara para tomar la fotografía de evidencia. Es opcional: sin foto, tu asistencia no
-        cambia.
+        {obligatoria
+          ? 'Permite el acceso a la cámara para tomar la fotografía de evidencia solicitada en esta jornada.'
+          : 'Permite el acceso a la cámara para tomar la fotografía de evidencia. Es opcional: sin foto, tu asistencia no cambia.'}
       </Texto>
       <View style={estilos.acciones}>
         <Boton onPress={onPermitir} titulo="Permitir acceso" />
-        <Boton onPress={onNoPermitir} titulo="Continuar sin fotografía" variante="secundario" />
+        <Boton
+          onPress={onNoPermitir}
+          titulo={obligatoria ? 'No permitir' : 'Continuar sin fotografía'}
+          variante="secundario"
+        />
       </View>
     </View>
   );

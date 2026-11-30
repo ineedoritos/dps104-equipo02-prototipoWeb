@@ -217,11 +217,14 @@ export interface SolicitudRevision {
 }
 
 // Media · HU10
+export type OrigenFoto = 'camara' | 'galeria';
+
 export interface FotoJornada {
   id: string;
   jornada_id: string;
   autor_id: string;
   ruta_storage: string;
+  origen: OrigenFoto;
   retirada_en: string | null;
   retirada_por: string | null;
   creado_en: string;
