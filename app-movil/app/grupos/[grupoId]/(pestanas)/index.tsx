@@ -17,10 +17,16 @@ const FILTROS = [
   { valor: 'pasadas', etiqueta: 'Pasadas' },
 ] as const;
 
+const TITULO_VACIO_FILTRO = {
+  activas: 'Todo tranquilo por hoy',
+  proximas: 'Aún no hay próximas jornadas',
+  pasadas: 'Todavía no hay jornadas pasadas',
+} as const;
+
 const VACIO_FILTRO = {
-  activas: 'No hay jornadas en curso ni programadas para hoy.',
-  proximas: 'No hay jornadas programadas para los próximos días.',
-  pasadas: 'Todavía no hay jornadas finalizadas o canceladas.',
+  activas: 'No hay jornadas en curso ni programadas para hoy. Puedes crear una cuando la necesites.',
+  proximas: 'Cuando programes una jornada para los próximos días, aparecerá aquí.',
+  pasadas: 'Aquí verás las jornadas que ya finalizaron o fueron canceladas.',
 } as const;
 
 /**
@@ -96,11 +102,15 @@ export default function JornadasGrupoScreen() {
             <EstadoVacio
               descripcion={
                 datos.busqueda.trim()
-                  ? 'Prueba con otra palabra o cambia el filtro.'
+                  ? 'Prueba con otro nombre o revisa las demás pestañas.'
                   : VACIO_FILTRO[datos.filtro]
               }
               icono="sinEventos"
-              titulo={datos.busqueda.trim() ? 'Sin coincidencias' : 'Nada por aquí'}
+              titulo={
+                datos.busqueda.trim()
+                  ? 'No encontramos esa jornada'
+                  : TITULO_VACIO_FILTRO[datos.filtro]
+              }
             />
           )}
         </>

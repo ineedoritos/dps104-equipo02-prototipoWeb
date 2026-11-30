@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
     width: 66,
   },
   titulo: {
+    alignSelf: 'stretch',
     color: colores.tinta,
     fontSize: tipografia.tituloSm,
     fontFamily: fuentes.fuerte,
@@ -55,6 +56,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   descripcion: {
+    alignSelf: 'stretch',
     color: colores.tintaSuave,
     fontFamily: fuentes.normal,
     fontSize: tipografia.cuerpoSm,
