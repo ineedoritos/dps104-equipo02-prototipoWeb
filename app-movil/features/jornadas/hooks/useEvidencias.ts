@@ -110,7 +110,9 @@ export function useEvidencias() {
       ? 'Las jornadas canceladas no admiten fotografías.'
       : estado === 'programada'
         ? 'Podrás agregar fotografías cuando la jornada inicie.'
-        : undefined;
+        : estado === 'finalizada'
+          ? 'Esta jornada ya finalizó y no admite nuevas fotografías.'
+          : undefined;
   const puedeAgregar = Boolean(
     jornada && rol === 'participante' && jornada.modo_fotos !== 'no_permitidas' && !motivoBloqueo,
   );

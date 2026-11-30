@@ -142,7 +142,7 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 **Implementación**
 - Instalar con `npx expo install expo-image-picker` (`~58.0.10`). Agregar el plugin en `app.json` con `cameraPermission` y `photosPermission` en español, y `microphonePermission: false` (no se graba audio ni video).
 - Compartir el permiso de cámara con el escáner QR mediante `usePermisoCamara()` (`CA-A6`). Si aún no se solicitó, mostrar `AvisoPermisoFoto` antes del aviso del sistema; si ya se concedió en el escáner, abrir la cámara directamente.
-- Dos acciones cuando la jornada permite fotos (`modo_fotos !== 'no_permitidas'`, rol `'participante'`, jornada iniciada y no cancelada):
+- Dos acciones cuando la jornada permite fotos (`modo_fotos !== 'no_permitidas'`, rol `'participante'`, jornada en curso, no finalizada y no cancelada):
   - **Tomar foto:** `ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.7 })`.
   - **Elegir de galería:** `ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, allowsMultipleSelection: false, quality: 0.7 })`. En Android usa el Photo Picker del sistema sin pedir permisos amplios de almacenamiento.
 - Al montar en Android, revisar `ImagePicker.getPendingResultAsync()` por si el sistema cierra la actividad mientras la cámara o la galería están abiertas, recuperando la vista previa.
@@ -158,7 +158,7 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 - `CA-D2`: **Elegir de galería** abre el selector del sistema y lleva a la misma vista previa (`21a`); cancelar la cámara o la galería no cambia nada.
 - `CA-D3`: Con `modo_fotos = 'opcionales'`, negar el permiso deja continuar sin foto y la asistencia no cambia (`HU10 CA03`).
 - `CA-D4`: Con `modo_fotos = 'obligatorias'`, negar el permiso o fallar muestra un mensaje claro con **Abrir ajustes** y **Reintentar**.
-- `CA-D5`: Con `modo_fotos = 'no_permitidas'`, jornada cancelada o programada, no se muestran las acciones para agregar fotos.
+- `CA-D5`: Con `modo_fotos = 'no_permitidas'`, jornada cancelada, programada o finalizada, no se muestran las acciones para agregar fotos y el guardado las rechaza.
 - `CA-D6`: Autor y fecha siguen visibles en la galería y el detalle; el responsable ve el origen (`camara` o `galeria`) y tanto el responsable como el participante (sobre sus propias fotos en jornadas no canceladas) pueden mantener presionado para seleccionar y eliminar/retirar una o varias fotos sin tocar asistencias (`HU10 CA02`, `CA04`).
 - `CA-D7`: Funciona en Expo Go en Android sin build nativo adicional.
 

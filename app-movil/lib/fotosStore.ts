@@ -90,10 +90,17 @@ export function agregarFoto(
     );
   }
 
-  if (derivarEstadoJornada(jornada) === 'programada') {
+  const estadoJornada = derivarEstadoJornada(jornada);
+  if (estadoJornada === 'programada') {
     throw new ErrorDominio(
       'ERR_VALIDACION',
       'Podrás agregar fotos cuando la jornada haya iniciado.',
+    );
+  }
+  if (estadoJornada === 'finalizada') {
+    throw new ErrorDominio(
+      'ERR_VALIDACION',
+      'Esta jornada ya finalizó y no admite nuevas fotografías.',
     );
   }
 

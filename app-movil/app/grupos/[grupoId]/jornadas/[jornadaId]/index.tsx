@@ -100,12 +100,27 @@ export default function DetalleJornadaScreen() {
                   detalle={jornada.modo_fotos === 'obligatorias' ? 'Se pide al menos una fotografía.' : 'Opcional'}
                   titulo={d.misFotos > 0 ? `Evidencias (${d.misFotos})` : 'Evidencias'}
                 >
-                  <Boton
-                    icono="camara"
-                    onPress={() => router.push(rutas.evidencias(ids))}
-                    titulo={d.misFotos > 0 ? 'Ver o añadir fotografías' : 'Añadir fotografía'}
-                    variante="secundario"
-                  />
+                  {estado === 'en_curso' ? (
+                    <Boton
+                      icono="camara"
+                      onPress={() => router.push(rutas.evidencias(ids))}
+                      titulo={d.misFotos > 0 ? 'Ver o añadir fotografías' : 'Añadir fotografía'}
+                      variante="secundario"
+                    />
+                  ) : d.misFotos > 0 ? (
+                    <Boton
+                      icono="imagen"
+                      onPress={() => router.push(rutas.evidencias(ids))}
+                      titulo="Ver fotografías"
+                      variante="secundario"
+                    />
+                  ) : (
+                    <Texto tono="suave" variante="cuerpoSm">
+                      {estado === 'finalizada'
+                        ? 'Esta jornada ya finalizó y no admite nuevas fotografías.'
+                        : 'Podrás añadir fotografías cuando la jornada inicie.'}
+                    </Texto>
+                  )}
                 </Seccion>
               ) : null}
             </>
