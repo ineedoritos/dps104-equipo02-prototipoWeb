@@ -75,12 +75,31 @@ export function useFormularioAcceso(modo: ModoAcceso) {
   /** Cambia entre login y registro sin apilar pantallas. */
   const irAlOtroModo = () => router.replace(modo === 'login' ? rutas.registro : rutas.login);
 
-  /** Solo en desarrollo: completa la cuenta de prueba. */
+  /** Solo en desarrollo: completa la cuenta de prueba (responsable en grupo 1). */
   const usarCuentaDemo = () => {
     const demo = { nombre: '', correo: 'carlos@ejemplo.com', contrasena: '123456' };
     borradorAcceso = demo;
     setValores(demo);
     setErrores({});
+    setErrorGeneral('');
+  };
+
+  /** Solo en desarrollo: completa una cuenta existente con rol de participante. */
+  const usarCuentaParticipante = () => {
+    const demo = { nombre: '', correo: 'maria@ejemplo.com', contrasena: '123456' };
+    borradorAcceso = demo;
+    setValores(demo);
+    setErrores({});
+    setErrorGeneral('');
+  };
+
+  /** Solo en desarrollo: completa datos nuevos de ejemplo para registrarse. */
+  const completarRegistroEjemplo = () => {
+    const demo = { nombre: 'Elena Morales', correo: 'elena@ejemplo.com', contrasena: '123456' };
+    borradorAcceso = demo;
+    setValores(demo);
+    setErrores({});
+    setErrorGeneral('');
   };
 
   return {
@@ -94,5 +113,7 @@ export function useFormularioAcceso(modo: ModoAcceso) {
     enviar,
     irAlOtroModo,
     usarCuentaDemo,
+    usarCuentaParticipante,
+    completarRegistroEjemplo,
   };
 }
