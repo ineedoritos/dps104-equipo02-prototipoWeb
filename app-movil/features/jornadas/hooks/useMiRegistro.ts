@@ -7,6 +7,7 @@ import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerFotosDeJornada } from '@/lib/fotosStore';
 import { obtenerMiAsistenciaEnJornada, obtenerResponsableDeGrupo } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { crearSolicitudRevision, obtenerMiSolicitud } from '@/lib/revisionesStore';
 import { rutas } from '@/lib/rutas';
 
@@ -45,14 +46,17 @@ export function useMiRegistro() {
     if (!jornada) return;
     const limpio = motivo.trim();
     if (limpio.length < 10) {
+      hapticaError();
       setErrorMotivo('Cuenta qué hay que revisar en al menos 10 caracteres. Ej. "Registré cuatro horas".');
       return;
     }
     try {
       crearSolicitudRevision(jornada.id, limpio);
+      hapticaExito();
       setDialogoAbierto(false);
       setMotivo('');
     } catch (err) {
+      hapticaError();
       setErrorMotivo(mensajeDeError(err, 'No pudimos enviar tu solicitud. Intenta de nuevo.'));
     }
   };

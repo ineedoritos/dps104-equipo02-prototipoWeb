@@ -10,6 +10,7 @@ import {
   obtenerCodigoQRVigente,
   obtenerResumenAsistenciaJornada,
 } from '@/lib/gruposStore';
+import { hapticaError, hapticaToque } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 
 /** El codigo vence a los 15 minutos o al terminar la jornada (HU08 CA01). */
@@ -61,7 +62,9 @@ export function useCodigoQR() {
     try {
       generarCodigoQR(jornadaId, VIGENCIA_MINUTOS);
       setAhora(Date.now());
+      hapticaToque();
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos generar el código. Intenta de nuevo.'));
     }
   };

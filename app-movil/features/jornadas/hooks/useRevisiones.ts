@@ -5,6 +5,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerAsistenciasDeJornada } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito } from '@/lib/haptica';
 import {
   hayCorreccion,
   obtenerNombreUsuarioSolicitud,
@@ -44,13 +45,16 @@ export function useRevisiones() {
   const resolver = (decision: 'resuelta' | 'rechazada') => {
     if (!activa) return;
     if (!motivo.trim()) {
+      hapticaError();
       setError('Escribe el motivo de tu decisión; la persona lo verá en su registro.');
       return;
     }
     try {
       resolverSolicitud(activa.id, decision, motivo.trim());
+      hapticaExito();
       setActiva(null);
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la resolución. Intenta de nuevo.'));
     }
   };

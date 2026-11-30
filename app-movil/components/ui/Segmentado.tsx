@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icono, TRAZO_ICONO, type NombreIcono } from '@/components/ui/Icono';
+import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, radios, tamanos, tipografia } from '@/lib/tema';
 
 export interface OpcionSegmento<T extends string> {
@@ -42,7 +43,12 @@ export function Segmentado<T extends string>({
             accessibilityRole={rol}
             accessibilityState={rol === 'tab' ? { selected: activa } : { checked: activa }}
             key={opcion.valor}
-            onPress={() => onChange(opcion.valor)}
+            onPress={() => {
+              if (!activa) {
+                hapticaSeleccion();
+              }
+              onChange(opcion.valor);
+            }}
             style={({ pressed }) => [
               estilos.opcion,
               activa && estilos.opcionActiva,

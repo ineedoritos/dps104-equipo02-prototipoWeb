@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { hapticaSeleccion } from '@/lib/haptica';
 import { colores, espaciados, fuentes, radios, tipografia } from '@/lib/tema';
 
 export interface OpcionSelector<T extends string> {
@@ -40,7 +41,12 @@ export function SelectorSegmentado<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: seleccionado, disabled: deshabilitado }}
             disabled={deshabilitado}
-            onPress={() => onChange(opcion.valor)}
+            onPress={() => {
+              if (!seleccionado) {
+                hapticaSeleccion();
+              }
+              onChange(opcion.valor);
+            }}
             style={({ pressed }) => [
               styles.opcion,
               seleccionado && styles.opcionActiva,

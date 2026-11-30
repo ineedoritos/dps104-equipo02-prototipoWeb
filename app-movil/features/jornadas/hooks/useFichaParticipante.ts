@@ -15,6 +15,7 @@ import {
   obtenerParticipantesActivos,
   tieneHorasIncompletas,
 } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { EstadoAsistencia } from '@/types/dominio';
 
@@ -75,10 +76,12 @@ export function useFichaParticipante() {
     if (!jornada) return;
     setError('');
     if (conHoras && duracion === null) {
+      hapticaError();
       setError('La salida debe ser posterior a la entrada.');
       return;
     }
     if (conHoras && (reconocidosNumero === null || Number.isNaN(reconocidosNumero))) {
+      hapticaError();
       setError('Escribe el tiempo reconocido en minutos.');
       return;
     }
@@ -106,8 +109,10 @@ export function useFichaParticipante() {
           aprobarAsistencia(actual.id);
         }
       }
+      hapticaExito();
       volver();
     } catch (err) {
+      hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar los cambios. Intenta de nuevo.'));
     }
   };

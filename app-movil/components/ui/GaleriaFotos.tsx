@@ -1,10 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -20,6 +18,11 @@ import {
   obtenerNombreAutorFoto,
   resolverImagenEvidencia,
 } from '@/lib/fotosStore';
+import {
+  hapticaAdvertencia,
+  hapticaPulsacionLarga,
+  hapticaSeleccion,
+} from '@/lib/haptica';
 import {
   cifrasTabulares,
   espaciados,
@@ -42,21 +45,6 @@ export interface GaleriaFotosProps {
   onAgregarFoto?: () => void;
   onRetirarFoto?: (fotoId: string) => void;
   onEliminarFotos?: (fotoIds: string[]) => void;
-}
-
-function vibrarSeleccion(inicial: boolean): void {
-  if (Platform.OS === 'web') {
-    return;
-  }
-  if (inicial) {
-    const efecto =
-      Platform.OS === 'android'
-        ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press)
-        : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    void efecto.catch(() => undefined);
-    return;
-  }
-  void Haptics.selectionAsync().catch(() => undefined);
 }
 
 export function GaleriaFotos({
@@ -91,7 +79,11 @@ export function GaleriaFotos({
   };
 
   const alternarSeleccion = (fotoId: string, inicial = false) => {
-    vibrarSeleccion(inicial);
+    if (inicial) {
+      hapticaPulsacionLarga();
+    } else {
+      hapticaSeleccion();
+    }
     setSeleccionadas((actual) => {
       const vigentes = actual.filter((id) => idsDisponibles.has(id));
       return vigentes.includes(fotoId)
@@ -101,7 +93,7 @@ export function GaleriaFotos({
   };
 
   const alternarTodas = () => {
-    vibrarSeleccion(false);
+    hapticaSeleccion();
     setSeleccionadas(todasSeleccionadas ? [] : fotos.map((f) => f.id));
   };
 
@@ -115,6 +107,7 @@ export function GaleriaFotos({
       return;
     }
     const id = fotoActiva.id;
+    hapticaAdvertencia();
     cerrarModal();
     if (onEliminarFotos) {
       onEliminarFotos([id]);
@@ -129,6 +122,7 @@ export function GaleriaFotos({
     if (ids.length === 0) {
       return;
     }
+    hapticaAdvertencia();
     if (onEliminarFotos) {
       onEliminarFotos(ids);
       return;

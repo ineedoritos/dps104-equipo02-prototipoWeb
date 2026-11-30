@@ -8,6 +8,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { agregarFoto, obtenerFotosDeJornada, retirarFoto, retirarFotos } from '@/lib/fotosStore';
+import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { FotoJornada, OrigenFoto } from '@/types/dominio';
 
@@ -149,11 +150,13 @@ export function useEvidencias() {
       if (resultado.canceled || !resultado.assets[0]?.uri) {
         return;
       }
+      hapticaExito();
       setVistaPrevia({ uri: resultado.assets[0].uri, origen });
       setFase('confirmar');
     } catch (err) {
       const detalle = err instanceof Error ? err.message : '';
       const esPermiso = /permis|denied|camera|photo|library/i.test(detalle);
+      hapticaError();
       setFase('galeria');
       setError(construirErrorCaptura(origen, esPermiso, esObligatoria));
     } finally {
@@ -217,7 +220,9 @@ export function useEvidencias() {
       setVistaPrevia(null);
       setError(null);
       setFase('guardada');
+      hapticaExito();
     } catch (err) {
+      hapticaError();
       setError({
         texto: mensajeDeError(err, 'No pudimos guardar la fotografía. Intenta de nuevo.'),
         requiereAjustes: false,

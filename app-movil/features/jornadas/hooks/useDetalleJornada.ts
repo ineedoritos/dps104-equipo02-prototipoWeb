@@ -15,6 +15,7 @@ import {
   obtenerResumenAsistenciaJornada,
 } from '@/lib/gruposStore';
 import { contarPendientes, obtenerSolicitudesDeJornada } from '@/lib/revisionesStore';
+import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import { obtenerUbicacionActual } from '@/lib/ubicacion';
 
@@ -55,8 +56,10 @@ export function useDetalleJornada() {
     if (!jornada) return;
     try {
       cancelarJornada(jornada.id);
+      hapticaAdvertencia();
       setConfirmarCancelacion(false);
     } catch (err) {
+      hapticaError();
       setConfirmarCancelacion(false);
       setError(mensajeDeError(err, 'No pudimos cancelar la jornada. Intenta de nuevo.'));
     }
@@ -71,21 +74,25 @@ export function useDetalleJornada() {
     try {
       const lectura = await obtenerUbicacionActual();
       if (lectura === 'sin_permiso') {
+        hapticaError();
         setSinPermisoUbicacion(true);
         setErrorUbicacion('Sin permiso de ubicación no se puede confirmar el punto. Actívalo en los ajustes del teléfono.');
         return;
       }
       if (lectura === 'sin_senal') {
+        hapticaError();
         setErrorUbicacion('No pudimos obtener tu ubicación a tiempo. Sal a un lugar abierto, verifica que el GPS esté activado e intenta de nuevo.');
         return;
       }
       confirmarUbicacionJornadaConGPS(jornada.id, lectura);
+      hapticaExito();
       if (lectura.precision_metros > 50) {
         setAvisoUbicacion(
           `La señal es débil (precisión de ${lectura.precision_metros} m). Acércate a un lugar abierto y vuelve a confirmar desde Editar jornada si lo necesitas.`,
         );
       }
     } catch (err) {
+      hapticaError();
       setErrorUbicacion(mensajeDeError(err, 'No pudimos confirmar la ubicación. Intenta de nuevo.'));
     } finally {
       setConfirmandoUbicacion(false);

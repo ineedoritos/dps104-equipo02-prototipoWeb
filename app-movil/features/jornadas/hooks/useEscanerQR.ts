@@ -8,6 +8,7 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerMiAsistenciaEnJornada, registrarAsistenciaQR } from '@/lib/gruposStore';
+import { hapticaError, hapticaExito, hapticaToque } from '@/lib/haptica';
 import { CODIGO_QR_DEMO, esCodigoQRDemoValido, MENSAJE_QR_INVALIDO_DEMO } from '@/lib/qrDemo';
 import { rutas } from '@/lib/rutas';
 import {
@@ -73,6 +74,7 @@ export function useEscanerQR() {
     if (!jornada) return;
     setFase('procesando');
     const resultado = registrarAsistenciaQR(jornada.id, codigo, ubicacion);
+    hapticaExito();
     router.replace(
       rutas.confirmacionQR(
         { grupoId, jornadaId },
@@ -86,6 +88,7 @@ export function useEscanerQR() {
   };
 
   const manejarErrorRegistro = (err: unknown, codigo?: CodigoSimulado) => {
+    hapticaError();
     setFase('error');
     setUbicacionPendiente(null);
     if (codigo === 'INVALIDO') {
@@ -129,6 +132,7 @@ export function useEscanerQR() {
             ? obtenerUbicacionSimulada(casoGps, referencia)
             : await obtenerUbicacionActual();
         if (lectura === 'sin_permiso') {
+          hapticaError();
           setFase('error');
           setError({
             titulo: 'Necesitamos tu ubicación para confirmar la marca.',
@@ -138,6 +142,7 @@ export function useEscanerQR() {
           return;
         }
         if (lectura === 'sin_senal') {
+          hapticaError();
           setFase('error');
           setError({
             titulo: 'No pudimos obtener tu ubicación a tiempo.',
@@ -158,6 +163,7 @@ export function useEscanerQR() {
             'Estás lejos del lugar de la jornada. Acércate al punto de encuentro e intenta de nuevo.',
           );
         }
+        hapticaToque();
         setUbicacionPendiente({
           codigo,
           ubicacion: lectura,
@@ -174,6 +180,7 @@ export function useEscanerQR() {
 
   /** Valida el texto leido por camara o escrito en el fallback con la misma regla de demo. */
   const procesarCodigo = (texto: string) => {
+    hapticaToque();
     const codigo: CodigoSimulado = esCodigoQRDemoValido(texto) ? 'VALIDO' : 'INVALIDO';
     void escanear(codigo);
   };

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icono, TRAZO_ICONO } from '@/components/ui/Icono';
 import type { NombreIcono } from '@/components/ui/Icono';
+import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, interlineado, radios, tamanos, tipografia } from '@/lib/tema';
 
 /** Icono de cada destino, por nombre de ruta. */
@@ -47,6 +48,7 @@ export function BarraTabs({ state, descriptors, emitter, navigateToTab, insets }
                   canPreventDefault: true,
                 });
                 if (!activo && !evento.defaultPrevented) {
+                  hapticaSeleccion();
                   navigateToTab(ruta.key);
                 }
               }}
