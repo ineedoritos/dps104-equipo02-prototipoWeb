@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
+import { useDatosDeGrupo } from '@/features/grupos/hooks/useDatosDeGrupo';
 import { calcularMiParticipacion } from '@/features/jornadas/participacion';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
@@ -8,7 +9,6 @@ import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerFotosDeJornada } from '@/lib/fotosStore';
 import {
-  cancelarJornada,
   confirmarUbicacionJornadaConGPS,
   contarPendientesValidacion,
   obtenerMiAsistenciaEnJornada,
@@ -16,7 +16,9 @@ import {
 } from '@/lib/gruposStore';
 import { contarPendientes, obtenerSolicitudesDeJornada } from '@/lib/revisionesStore';
 import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
+import { reflejarJornada } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { cancelarJornada } from '@/lib/servicios/jornadas';
 import { obtenerUbicacionActual } from '@/lib/ubicacion';
 
 const FUENTES = ['grupos', 'revisiones', 'fotos'] as const;
@@ -30,6 +32,7 @@ export function useDetalleJornada() {
   const contexto = useContextoJornada(FUENTES);
   const { jornadaId, jornada, sesion } = contexto;
   const volver = useVolver(rutas.grupo(contexto.grupoId));
+  const remoto = useDatosDeGrupo(contexto.grupoId);
   const [confirmarCancelacion, setConfirmarCancelacion] = useState(false);
   const [error, setError] = useState('');
   const [confirmandoUbicacion, setConfirmandoUbicacion] = useState(false);
@@ -52,10 +55,10 @@ export function useDetalleJornada() {
     FUENTES,
   );
 
-  const cancelar = () => {
+  const cancelar = async () => {
     if (!jornada) return;
     try {
-      cancelarJornada(jornada.id);
+      reflejarJornada(await cancelarJornada(jornada.id));
       hapticaAdvertencia();
       setConfirmarCancelacion(false);
     } catch (err) {
@@ -117,7 +120,7 @@ export function useDetalleJornada() {
     misFotos: misFotos.length,
     miAsistencia: datos?.miAsistencia,
     miParticipacion: jornada ? calcularMiParticipacion(jornada, datos?.miAsistencia) : 'sin_registrar',
-    error,
+    error: error || remoto.error?.message || '',
     confirmandoUbicacion,
     errorUbicacion,
     sinPermisoUbicacion,

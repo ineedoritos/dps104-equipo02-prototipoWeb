@@ -5,24 +5,11 @@ import { useContextoGrupo } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import {
-  actualizarConfiguracionGrupo,
-  obtenerIntegrantesActivos,
-  salirDelGrupo,
-} from '@/lib/gruposStore';
+import { obtenerIntegrantesActivos, salirDelGrupo } from '@/lib/gruposStore';
 import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
+import { reflejarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
-import type { Grupo } from '@/types/dominio';
-
-type CamposConfiguracion = Pick<
-  Grupo,
-  | 'modalidad_asistencia'
-  | 'control_horas'
-  | 'gps_habilitado'
-  | 'modo_fotos'
-  | 'requiere_validacion'
-  | 'notificaciones_habilitadas'
->;
+import { actualizarConfiguracionGrupo, type ConfiguracionGrupo } from '@/lib/servicios/grupos';
 
 /**
  * Configuracion (05): cada ajuste se guarda al instante y aplica solo a
@@ -34,7 +21,8 @@ export function useConfiguracionGrupo() {
   const { grupo, grupoId, sesion } = contexto;
   const volver = useVolver(rutas.grupo(grupoId));
 
-  const [fallo, setFallo] = useState<{ mensaje: string; cambio: Partial<CamposConfiguracion> } | null>(null);
+  const [fallo, setFallo] = useState<{ mensaje: string; cambio: Partial<ConfiguracionGrupo> } | null>(null);
+  const [guardando, setGuardando] = useState(false);
   const [sucesorId, setSucesorId] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
 
@@ -42,7 +30,7 @@ export function useConfiguracionGrupo() {
     grupoId ? obtenerIntegrantesActivos(grupoId).filter((i) => i.usuario_id !== sesion?.id) : [],
   );
 
-  const valores: CamposConfiguracion | null = grupo
+  const valores: ConfiguracionGrupo | null = grupo
     ? {
         modalidad_asistencia: grupo.modalidad_asistencia,
         control_horas: grupo.control_horas,
@@ -54,19 +42,22 @@ export function useConfiguracionGrupo() {
     : null;
 
   /** Cada ajuste se guarda al tocarlo; si falla, se ofrece reintentar ese mismo cambio. */
-  const aplicar = (cambio: Partial<CamposConfiguracion>) => {
-    if (!valores) return;
+  const aplicar = async (cambio: Partial<ConfiguracionGrupo>) => {
+    if (!valores || guardando) return;
+    setGuardando(true);
     try {
-      actualizarConfiguracionGrupo(grupoId, { ...valores, ...cambio });
+      reflejarGrupo(await actualizarConfiguracionGrupo(grupoId, cambio));
       setFallo(null);
     } catch (err) {
       hapticaError();
       setFallo({ cambio, mensaje: mensajeDeError(err, 'No pudimos guardar el cambio. Intenta de nuevo.') });
+    } finally {
+      setGuardando(false);
     }
   };
 
-  const cambiar = <K extends keyof CamposConfiguracion>(campo: K, valor: CamposConfiguracion[K]) => {
-    aplicar({
+  const cambiar = <K extends keyof ConfiguracionGrupo>(campo: K, valor: ConfiguracionGrupo[K]) => {
+    void aplicar({
       [campo]: valor,
       // La comprobacion de cercania solo existe con QR (HU04 CA02).
       ...(campo === 'modalidad_asistencia' && valor === 'manual' ? { gps_habilitado: false } : null),

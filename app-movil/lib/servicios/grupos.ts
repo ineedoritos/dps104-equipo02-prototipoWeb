@@ -5,7 +5,7 @@ import { derivarEstadoJornada } from '@/lib/estadoJornada';
 import { usuarioActualId } from '@/lib/servicios/cuenta';
 import { aGrupo, aJornada, aRol, COLUMNAS_GRUPO, COLUMNAS_JORNADA } from '@/lib/servicios/mapeos';
 import { supabase } from '@/lib/supabase';
-import type { Grupo, Jornada, ResumenGrupoUsuario, RolGrupo } from '@/types/dominio';
+import { ErrorDominio, type Grupo, type Jornada, type ResumenGrupoUsuario, type RolGrupo } from '@/types/dominio';
 
 /**
  * Grupos (HU02). La RLS decide que filas se ven: aqui solo se filtra por la
@@ -96,5 +96,31 @@ export async function crearGrupo(datos: { nombre: string; descripcion?: string }
     .select(COLUMNAS_GRUPO)
     .single();
   if (error) throw aErrorDominio(error);
+  return aGrupo(data);
+}
+
+export type ConfiguracionGrupo = Pick<
+  Grupo,
+  | 'modalidad_asistencia'
+  | 'control_horas'
+  | 'gps_habilitado'
+  | 'modo_fotos'
+  | 'requiere_validacion'
+  | 'notificaciones_habilitadas'
+>;
+
+/** Configuracion (05, HU04): solo responsables; aplica a jornadas nuevas. */
+export async function actualizarConfiguracionGrupo(
+  grupoId: string,
+  cambios: Partial<ConfiguracionGrupo>,
+): Promise<Grupo> {
+  const { data, error } = await supabase
+    .from('grupos')
+    .update(cambios)
+    .eq('id', grupoId)
+    .select(COLUMNAS_GRUPO)
+    .maybeSingle();
+  if (error) throw aErrorDominio(error);
+  if (!data) throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Solo un responsable puede cambiar la configuración.');
   return aGrupo(data);
 }

@@ -1,31 +1,21 @@
 import { usePathname, useRouter } from 'expo-router';
 
 import type { SeccionGrupo } from '@/features/grupos/components/EncabezadoGrupo';
-import { useConsulta } from '@/hooks/useConsulta';
+import { useDatosDeGrupo } from '@/features/grupos/hooks/useDatosDeGrupo';
 import { useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
-import { reflejarGrupoEnMock } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
-import { obtenerGrupoConRol } from '@/lib/servicios/grupos';
 
 /**
  * Marco del GrupoStack: grupo y rol reales (HU02), seccion activa y cambio de
- * seccion sin apilar. Las secciones internas aun leen el mock hasta que su
- * historia las migre (ADR-007).
+ * seccion sin apilar. Las secciones internas leen el mock, que se alimenta
+ * con los datos reales mientras dura la migracion (ADR-007).
  */
 export function useMarcoGrupo() {
   const router = useRouter();
   const pathname = usePathname();
   const grupoId = useParametro('grupoId');
-  const consulta = useConsulta(
-    async () => {
-      const datos = await obtenerGrupoConRol(grupoId);
-      reflejarGrupoEnMock(grupoId, datos);
-      return datos;
-    },
-    [grupoId],
-    { esVacio: (datos) => datos === null },
-  );
+  const consulta = useDatosDeGrupo(grupoId);
   const volver = useVolver(rutas.misGrupos);
 
   const seccion: SeccionGrupo = pathname.endsWith('/integrantes')

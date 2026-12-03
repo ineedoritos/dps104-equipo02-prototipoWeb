@@ -8,12 +8,7 @@ import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { aISOConOffset, fechaEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
-import {
-  crearJornada,
-  editarJornada,
-  jornadaTieneRegistros,
-  obtenerJornadaPorId,
-} from '@/lib/gruposStore';
+import { jornadaTieneRegistros, obtenerJornadaPorId } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito, hapticaSeleccion } from '@/lib/haptica';
 import { esErrorCancelacionHttp } from '@/lib/httpCliente';
 import {
@@ -23,7 +18,9 @@ import {
   MIN_CARACTERES_BUSQUEDA,
   type SugerenciaLugar,
 } from '@/lib/lugares';
+import { reflejarJornada } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { crearJornada, editarJornada } from '@/lib/servicios/jornadas';
 import {
   type CasoUbicacionSimulada,
   obtenerUbicacionActual,
@@ -216,7 +213,8 @@ export function useFormularioJornada() {
     void Linking.openSettings().catch(() => undefined);
   };
 
-  const guardar = () => {
+  const guardar = async () => {
+    if (enviando) return;
     setErrorGeneral('');
     if (Object.keys(errores).length > 0) {
       hapticaError();
@@ -239,7 +237,10 @@ export function useFormularioJornada() {
         refOrigen: ubicacion?.origen ?? null,
         refDireccion: ubicacion?.lugar ?? null,
       };
-      const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
+      const jornada = existente
+        ? await editarJornada(existente, datos)
+        : await crearJornada(grupo.id, datos);
+      reflejarJornada(jornada);
       hapticaExito();
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
     } catch (err) {

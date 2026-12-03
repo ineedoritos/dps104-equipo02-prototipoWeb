@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { CampoTexto } from '@/components/ui/CampoTexto';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
@@ -41,9 +42,14 @@ export default function JornadasGrupoScreen() {
   const { grupoId } = datos;
   const abrir = (jornadaId: string) => router.push(rutas.jornada({ grupoId, jornadaId }));
 
+  const avisoError = datos.consulta.error ? (
+    <Aviso texto={datos.consulta.error.message} tipo="error" />
+  ) : null;
+
   if (!datos.esResponsable) {
     return (
-      <Pantalla refrescable>
+      <Pantalla onRefrescar={datos.consulta.recargar} refrescable>
+        {avisoError}
         {datos.total === 0 ? (
           <EstadoVacio
             descripcion="Cuando el responsable programe una jornada, aparecerá aquí."
@@ -65,7 +71,8 @@ export default function JornadasGrupoScreen() {
   }
 
   return (
-    <Pantalla refrescable>
+    <Pantalla onRefrescar={datos.consulta.recargar} refrescable>
+        {avisoError}
       <Boton icono="nueva" onPress={() => router.push(rutas.crearJornada(grupoId))} titulo="Nueva jornada" />
       <Boton
         icono="ajustes"

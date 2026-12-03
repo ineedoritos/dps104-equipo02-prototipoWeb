@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { useDatosDeGrupo } from '@/features/grupos/hooks/useDatosDeGrupo';
 import { useContextoGrupo } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import {
@@ -29,6 +30,7 @@ export interface ItemJornada {
 export function useJornadasGrupo() {
   const contexto = useContextoGrupo();
   const { grupoId, esResponsable } = contexto;
+  const consulta = useDatosDeGrupo(grupoId);
   const [filtro, setFiltro] = useState<ClaseJornada>('activas');
   const [busqueda, setBusqueda] = useState('');
 
@@ -61,6 +63,7 @@ export function useJornadasGrupo() {
 
   return {
     ...contexto,
+    consulta,
     total: items.length,
     activas: porClase('activas'),
     proximas: porClase('proximas'),
