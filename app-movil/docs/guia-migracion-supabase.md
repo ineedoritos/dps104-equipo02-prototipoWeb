@@ -27,7 +27,7 @@ app/**  ->  features/<area>/hooks  ->  features/<area>/consultas y modelo  ->  l
 Un cambio optimista nunca dice "guardado" antes de que el servidor responda, y al fallar avisa con `avisarFallo`.
 
 ## Conexión
-Se recupera sola: las lecturas en pausa se reanudan al volver la red y las que fallaron por la red se reintentan cada 5 segundos. El botón **Reintentar** queda como atajo, nunca como única salida.
+Siempre hay dos formas de reintentar. **Automática:** las lecturas en pausa se reanudan al volver la red y las que fallaron por la red se reintentan cada 5 segundos. **Manual:** botón **Reintentar** en el aviso flotante sin conexión y en las tarjetas de error. Ninguna reemplaza a la otra, y los cambios que fallaron al guardar no se reenvían solos.
 
 ## Crear registros
 El teléfono elige el id (`lib/id.ts`) y el servicio, ante un error, comprueba si ya existe. Así un reintento con mala señal no duplica.
