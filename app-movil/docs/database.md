@@ -133,9 +133,14 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 ## 3. Políticas RLS (versión simplificada para el MVP)
 La app usa la `anon key` (pública dentro del APK), así que RLS es lo que impide leer o modificar datos ajenos (`RNF03`). Se mantiene **mínima**: 2 funciones de ayuda y la misma idea en todas las tablas.
 
-Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políticas sobre `integrantes_grupo`):
-- `es_integrante(p_grupo_id uuid)`: `auth.uid()` tiene membresía activa (`retirado_en IS NULL`) en el grupo.
-- `es_responsable(p_grupo_id uuid)`: igual, y además `rol = 'responsable'`.
+Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políticas sobre `integrantes_grupo`). Viven en el esquema **`private`**, que la API de datos no expone: nadie las llama por RPC, solo las usan las políticas y los RPCs. Todas comparan contra `auth.uid()`.
+- `private.es_integrante(p_grupo_id uuid)`: `auth.uid()` tiene membresía activa (`retirado_en IS NULL`) en el grupo.
+- `private.es_responsable(p_grupo_id uuid)`: igual, y además `rol = 'responsable'`.
+- `private.es_participante(p_grupo_id uuid)`: igual, con `rol = 'participante'`.
+- `private.grupo_de_jornada(p_jornada_id uuid)`: grupo de una jornada (políticas de tablas hijas).
+- `private.comparte_grupo(p_usuario_id uuid)`, `private.tiene_asistencia_en_grupo(...)`, `private.tiene_asistencia_en_jornada(...)`, `private.jornada_admite_fotos(...)`, `private.jornada_cancelada(...)`.
+
+**Permisos de tabla:** además de RLS, `anon` no tiene acceso a ninguna tabla de `public` y `authenticated` solo tiene los `GRANT` que usa la app (por ejemplo, `UPDATE` solo de `usuarios.nombre`). Cada migración nueva declara sus propios `GRANT`. Esquema aplicado en `supabase/migrations/20261203032833_esquema_inicial.sql`.
 
 | Tabla | Leer (SELECT) | Escribir (INSERT / UPDATE) |
 |---|---|---|
