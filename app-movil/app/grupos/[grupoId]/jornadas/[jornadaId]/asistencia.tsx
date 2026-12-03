@@ -72,11 +72,16 @@ export default function AsistenciaScreen() {
             {jornada.requiere_validacion ? (
               <Boton
                 deshabilitado={a.aprobables === 0 || jornada.cancelada || a.hayCambios}
+                cargando={a.aprobando}
                 onPress={a.aprobarRegistros}
                 titulo={`Aprobar registros (${a.aprobables})`}
                 variante="secundario"
               />
-            ) : null}
+            ) : (
+              <Texto centrado tono="suave" variante="leyenda">
+                Esta jornada no pide validación: los registros cuentan al guardarse.
+              </Texto>
+            )}
           </>
         ) : undefined
       }

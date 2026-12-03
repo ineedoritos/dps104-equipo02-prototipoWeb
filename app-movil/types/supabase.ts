@@ -562,6 +562,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      aprobar_asistencias: {
+        Args: { p_asistencia_ids?: string[]; p_jornada_id: string }
+        Returns: Json
+      }
       gestionar_integrante: {
         Args: {
           p_accion: string

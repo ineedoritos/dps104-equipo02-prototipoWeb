@@ -1,5 +1,5 @@
 import type { DatosGrupo } from '@/lib/servicios/datosGrupo';
-import type { Asistencia, IntegranteConUsuario } from '@/types/dominio';
+import type { Asistencia, IntegranteConUsuario, Jornada } from '@/types/dominio';
 
 /** Lecturas derivadas de los datos de un grupo. Funciones puras. */
 
@@ -43,4 +43,19 @@ export function resumenAsistencia(datos: DatosGrupo | null, jornadaId: string) {
     sinRegistrar: participantes.length - presentes - ausentesJustificadas,
     totalParticipantes: participantes.length,
   };
+}
+
+/** Pendientes que puedo aprobar: ni los mios ni los de horas incompletas (HU12). */
+export function registrosAprobables(
+  datos: DatosGrupo | null,
+  jornada: Jornada | undefined,
+  miId: string | undefined,
+): Asistencia[] {
+  if (!jornada?.requiere_validacion || jornada.cancelada) return [];
+  return asistenciasDeJornada(datos, jornada.id).filter(
+    (a) =>
+      a.estado_validacion === 'pendiente' &&
+      a.participante_id !== miId &&
+      !(jornada.control_horas && a.estado === 'presente' && (!a.hora_entrada || !a.hora_salida)),
+  );
 }

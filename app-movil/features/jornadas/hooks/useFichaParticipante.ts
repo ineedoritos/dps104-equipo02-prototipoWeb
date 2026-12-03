@@ -5,14 +5,14 @@ import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada, useParametro } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
-import { mensajeDeError } from '@/lib/errores';
+import { aErrorDominio, mensajeDeError } from '@/lib/errores';
 import { fechaEnZona, fechaHoraEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
 import { obtenerFotosDeJornada, retirarFoto } from '@/lib/fotosStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
-import { registrarAsistenciaManual } from '@/lib/servicios/asistencias';
-import type { EstadoAsistencia } from '@/types/dominio';
+import { aprobarAsistencias, registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
+import { ErrorDominio, type EstadoAsistencia } from '@/types/dominio';
 
 /**
  * Ficha del participante (10): asistencia, entrada y salida, tiempo
@@ -31,7 +31,20 @@ export function useFichaParticipante() {
     () => obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === participanteId),
     ['fotos'],
   );
-  const guardado = useAccion(registrarAsistenciaManual);
+  // Guardar deja el registro en pendiente; si se pidio, se aprueba a continuacion.
+  const guardado = useAccion(async ({ aprobarDespues, ...datos }: RegistroManual & { aprobarDespues: boolean }) => {
+    const asistenciaId = await registrarAsistenciaManual(datos);
+    if (!aprobarDespues) return;
+    try {
+      await aprobarAsistencias(datos.jornadaId, [asistenciaId]);
+    } catch (err) {
+      // El registro ya quedo guardado: no hay que decir que fallo el guardado.
+      throw new ErrorDominio(
+        aErrorDominio(err).codigo,
+        'Los cambios se guardaron, pero no pudimos aprobarlos. Intenta guardar de nuevo.',
+      );
+    }
+  });
 
   const inicioDefecto = jornada ? horaCorta(jornada.inicio_en) : '08:00';
   const finDefecto = jornada ? horaCorta(jornada.fin_en) : '12:00';
@@ -60,8 +73,8 @@ export function useFichaParticipante() {
     duracion !== null && reconocidosNumero !== null && !Number.isNaN(reconocidosNumero) && reconocidosNumero < duracion;
 
   const conHoras = Boolean(jornada?.control_horas && estado === 'presente');
-  // La aprobacion (HU12) aun no tiene servidor: no se ofrece.
-  const puedeAprobar = false;
+  // Nadie aprueba su propio registro (HU12 CA04).
+  const puedeAprobar = Boolean(jornada?.requiere_validacion && participanteId !== contexto.sesion?.id);
 
   const guardar = async () => {
     if (!jornada || guardado.isPending) return;
@@ -80,6 +93,7 @@ export function useFichaParticipante() {
       const fecha = fechaEnZona(jornada.inicio_en);
       await guardado.mutateAsync({
         jornadaId: jornada.id,
+        aprobarDespues: puedeAprobar && aprobar,
         participanteId,
         estado,
         motivoAusencia: motivoAusencia || undefined,

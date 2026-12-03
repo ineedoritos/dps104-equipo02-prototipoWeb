@@ -166,7 +166,7 @@ export function useEscanerQR() {
     }
   };
 
-  /** Valida el texto leido por camara o escrito en el fallback con la misma regla de demo. */
+  /** Texto leido por la camara o escrito a mano: lo valida el servidor. */
   const procesarCodigo = (texto: string) => {
     hapticaToque();
     void escanear(texto);

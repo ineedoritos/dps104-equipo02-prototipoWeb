@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { asistenciasDeJornada, participantesActivos } from '@/features/grupos/modelo';
+import { asistenciasDeJornada, participantesActivos, registrosAprobables } from '@/features/grupos/modelo';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
@@ -9,7 +9,7 @@ import { avisarError } from '@/lib/avisos';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
-import { registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
+import { aprobarAsistencias, registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
 interface Borrador {
@@ -115,9 +115,26 @@ export function useAsistencia() {
     }
   };
 
-  // La aprobacion (HU12) aun no tiene servidor: no se ofrece para no simular que se guarda.
-  const aprobables = 0;
-  const aprobarRegistros = () => setAviso('La aprobación de registros aún no está disponible.');
+  const aprobables = registrosAprobables(contexto.datos, jornada, contexto.sesion?.id).length;
+  const aprobacion = useAccion((jornadaActual: string) => aprobarAsistencias(jornadaActual));
+
+  const aprobarRegistros = async () => {
+    if (!jornada || aprobacion.isPending) return;
+    setError('');
+    setAviso('');
+    try {
+      const { aprobados, omitidos } = await aprobacion.mutateAsync(jornada.id);
+      hapticaExito();
+      setAviso(
+        omitidos > 0
+          ? `Registros aprobados: ${aprobados}. Sin aprobar: ${omitidos} (horas incompletas o propios).`
+          : `Registros aprobados: ${aprobados}.`,
+      );
+    } catch (err) {
+      hapticaError();
+      setError(mensajeDeError(err, 'No pudimos aprobar los registros. Intenta de nuevo.'));
+    }
+  };
 
   const conteo = { presentes: 0, ausentes: 0, justificadas: 0, sinRegistro: 0 };
   for (const p of participantes) {
@@ -142,6 +159,7 @@ export function useAsistencia() {
     guardado,
     abrirFicha,
     aprobables,
+    aprobando: aprobacion.isPending,
     aprobarRegistros,
     conteo,
     hayCambios: Object.keys(borradores).length > 0,

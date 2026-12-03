@@ -11,10 +11,12 @@ import { claves } from '@/lib/claves';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaToque } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
-import { generarCodigo, obtenerCodigoVigente } from '@/lib/servicios/qr';
-
-/** El codigo vence a los 15 minutos o al terminar la jornada (HU08 CA01). */
-const VIGENCIA_MINUTOS = 15;
+import {
+  generarCodigo,
+  obtenerCodigoVigente,
+  VIGENCIA_PREDETERMINADA,
+  type VigenciaMinutos,
+} from '@/lib/servicios/qr';
 
 function segundosHasta(iso: string | undefined, ahora: number): number {
   return iso ? Math.max(0, Math.floor((new Date(iso).getTime() - ahora) / 1000)) : 0;
@@ -37,14 +39,17 @@ export function useCodigoQR() {
   const consulta = useQuery({
     queryKey: claves.codigoQR(contexto.grupoId, jornadaId),
     queryFn: async () =>
-      jornada ? ((await obtenerCodigoVigente(jornada.id)) ?? (await generarCodigo(jornada, VIGENCIA_MINUTOS))) : null,
+      jornada
+        ? ((await obtenerCodigoVigente(jornada.id)) ?? (await generarCodigo(jornada, VIGENCIA_PREDETERMINADA)))
+        : null,
     enabled: disponible,
     staleTime: 0,
     gcTime: 0,
   });
   const codigo = consulta.data ?? undefined;
-  const nuevoCodigo = useAccion(async () => {
-    if (jornada) await generarCodigo(jornada, VIGENCIA_MINUTOS);
+  const [minutos, setMinutos] = useState<VigenciaMinutos>(VIGENCIA_PREDETERMINADA);
+  const nuevoCodigo = useAccion(async (vigencia: VigenciaMinutos) => {
+    if (jornada) await generarCodigo(jornada, vigencia);
   });
 
   // Reloj de la cuenta regresiva: solo avanza mientras hay un codigo.
@@ -57,17 +62,23 @@ export function useCodigoQR() {
   }, [expiraEn]);
   const segundos = segundosHasta(expiraEn, ahora);
 
-  const regenerar = async () => {
+  const generar = async (vigencia: VigenciaMinutos) => {
     if (nuevoCodigo.isPending) return;
     setError('');
     try {
-      await nuevoCodigo.mutateAsync();
+      await nuevoCodigo.mutateAsync(vigencia);
       setAhora(Date.now());
       hapticaToque();
     } catch (err) {
       hapticaError();
       setError(mensajeDeError(err, 'No pudimos generar el código. Intenta de nuevo.'));
     }
+  };
+
+  /** Elegir otra duracion genera de una vez un codigo nuevo con ella. */
+  const elegirVigencia = (vigencia: VigenciaMinutos) => {
+    setMinutos(vigencia);
+    void generar(vigencia);
   };
 
   return {
@@ -81,6 +92,8 @@ export function useCodigoQR() {
     consulta,
     generando: nuevoCodigo.isPending || consulta.isLoading,
     error: error || (consulta.error ? mensajeDeError(consulta.error, 'No pudimos cargar el código.') : ''),
-    regenerar,
+    minutos,
+    elegirVigencia,
+    regenerar: () => generar(minutos),
   };
 }

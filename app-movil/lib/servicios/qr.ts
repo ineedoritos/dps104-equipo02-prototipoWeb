@@ -9,6 +9,11 @@ import type { CodigoQR, Jornada, ResultadoRegistroQR, TipoConfirmacionQR } from 
 
 /** QR de jornada (HU08). El codigo lo genera la base; el escaneo lo valida el RPC. */
 
+/** Duraciones que puede elegir el responsable (HU08 CA01). */
+export const VIGENCIAS_MINUTOS = [5, 10, 15, 30] as const;
+export type VigenciaMinutos = (typeof VIGENCIAS_MINUTOS)[number];
+export const VIGENCIA_PREDETERMINADA: VigenciaMinutos = 15;
+
 const COLUMNAS = 'id, jornada_id, codigo_hash, expira_en, revocado_en, generado_por, creado_en';
 
 export async function obtenerCodigoVigente(jornadaId: string): Promise<CodigoQR | null> {
@@ -26,7 +31,7 @@ export async function obtenerCodigoVigente(jornadaId: string): Promise<CodigoQR 
 }
 
 /** Revoca el anterior y crea uno que vence a los `minutos` o al terminar la jornada (HU08 CA01). */
-export async function generarCodigo(jornada: Jornada, minutos: 5 | 10 | 15 | 30): Promise<CodigoQR> {
+export async function generarCodigo(jornada: Jornada, minutos: VigenciaMinutos): Promise<CodigoQR> {
   const usuarioId = await usuarioActualId();
   const revocado = await supabase
     .from('codigos_qr')
