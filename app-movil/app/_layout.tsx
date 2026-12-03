@@ -8,16 +8,20 @@ import {
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
+import { arrancarSesion } from '@/lib/sesion';
 import { store } from '@/lib/store';
 import { colores } from '@/lib/tema';
 
-// La splash se mantiene hasta cargar Instrument Sans, para no mostrar la fuente del sistema.
+// La splash se mantiene hasta cargar Instrument Sans y leer la sesion guardada (HU01).
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const leerSesionLista = () => store.getState().cuenta.sesionLista;
+const leerHaySesion = () => store.getState().cuenta.sesionActual !== null;
 
 /**
  * RootStack (seccion 11.2): AuthStack, MainTabs, Notificaciones, Crear grupo
@@ -30,7 +34,12 @@ export default function RootLayout() {
     InstrumentSans_600SemiBold,
     InstrumentSans_700Bold,
   });
-  const listo = fuentesListas || errorFuentes != null;
+  const sesionLista = useSyncExternalStore(store.subscribe, leerSesionLista);
+  const haySesion = useSyncExternalStore(store.subscribe, leerHaySesion);
+  const listo = (fuentesListas || errorFuentes != null) && sesionLista;
+
+  // Escucha Supabase Auth durante toda la vida de la app.
+  useEffect(() => arrancarSesion(), []);
 
   useEffect(() => {
     if (listo) {
@@ -48,11 +57,16 @@ export default function RootLayout() {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
           <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
-            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-            <Stack.Screen name="notificaciones" />
-            <Stack.Screen name="grupos/crear" />
-            <Stack.Screen name="grupos/[grupoId]" />
+            {/* Guardia de rutas (HU01 CA03): sin sesion solo existe (auth). */}
+            <Stack.Protected guard={!haySesion}>
+              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={haySesion}>
+              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="notificaciones" />
+              <Stack.Screen name="grupos/crear" />
+              <Stack.Screen name="grupos/[grupoId]" />
+            </Stack.Protected>
           </Stack>
         </KeyboardAvoidingView>
         <StatusBar style="dark" />

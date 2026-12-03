@@ -1,23 +1,12 @@
-import { useDatosStore } from '@/hooks/useDatosStore';
+import { useConsulta } from '@/hooks/useConsulta';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
-import { derivarEstadoJornada, obtenerJornadasDeGrupo, obtenerMisGrupos } from '@/lib/gruposStore';
-import type { Grupo, Jornada, ResumenGrupoUsuario } from '@/types/dominio';
+import { obtenerMisGrupos } from '@/lib/servicios/grupos';
 
-export interface JornadaEnCurso {
-  jornada: Jornada;
-  grupo: Grupo;
-}
+export type { MisGrupos } from '@/lib/servicios/grupos';
 
 /** Datos de Mis grupos (02): membresias activas y jornadas en curso de esos grupos. */
-export function useMisGrupos(): { grupos: ResumenGrupoUsuario[]; enCurso: JornadaEnCurso[] } {
-  useSesionRequerida();
-  return useDatosStore(() => {
-    const grupos = obtenerMisGrupos();
-    const enCurso = grupos.flatMap(({ grupo }) =>
-      obtenerJornadasDeGrupo(grupo.id)
-        .filter((jornada) => derivarEstadoJornada(jornada) === 'en_curso')
-        .map((jornada) => ({ jornada, grupo })),
-    );
-    return { grupos, enCurso };
-  });
+export function useMisGrupos() {
+  const sesion = useSesionRequerida();
+  // La consulta depende de la sesion: al cambiar de cuenta se vuelve a pedir.
+  return useConsulta(obtenerMisGrupos, [sesion?.id], { esVacio: (d) => d.grupos.length === 0 });
 }

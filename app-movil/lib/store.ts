@@ -16,7 +16,10 @@ import type {
 
 interface EstadoGrupos {
   usuarios: UsuarioCuenta[];
+  /** Sesion real de Supabase Auth (HU01). Redux solo guarda la sesion (ADR-007). */
   sesionActual: UsuarioCuenta | null;
+  /** `true` cuando ya se leyo la sesion guardada al abrir la app. */
+  sesionLista: boolean;
   grupos: Grupo[];
   integrantes: IntegranteGrupo[];
   jornadas: Jornada[];
@@ -28,12 +31,17 @@ const actualizar = createAction<Partial<EstadoGrupos>>('dominio/actualizar');
 
 const cuenta = createSlice({
   name: 'cuenta',
-  initialState: { usuarios: usuariosJson as UsuarioCuenta[], sesionActual: null as UsuarioCuenta | null },
+  initialState: {
+    usuarios: usuariosJson as UsuarioCuenta[],
+    sesionActual: null as UsuarioCuenta | null,
+    sesionLista: false,
+  },
   reducers: {},
   extraReducers: (builder) => {
     builder.addCase(actualizar, (state, { payload }) => {
       if (payload.usuarios !== undefined) state.usuarios = payload.usuarios;
       if (payload.sesionActual !== undefined) state.sesionActual = payload.sesionActual;
+      if (payload.sesionLista !== undefined) state.sesionLista = payload.sesionLista;
     });
   },
 });

@@ -48,6 +48,15 @@ export function useConsulta<T>(
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const ejecutar = useCallback(consultar, deps);
 
+  // Si cambian `deps` (otro grupo, otra cuenta), los datos anteriores no se muestran.
+  const [origen, setOrigen] = useState(() => ejecutar);
+  if (origen !== ejecutar) {
+    setOrigen(() => ejecutar);
+    setDatos(undefined);
+    setError(null);
+    setEstado('cargando');
+  }
+
   const recargar = useCallback(async () => {
     const peticion = ++ultimaPeticion.current;
     setRecargando(true);

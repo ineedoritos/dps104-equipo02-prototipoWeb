@@ -1,0 +1,101 @@
+import type { Session } from '@supabase/supabase-js';
+
+import { aErrorDominio } from '@/lib/errores';
+import { supabase, supabaseConfigurado } from '@/lib/supabase';
+import { ErrorDominio, type UsuarioCuenta } from '@/types/dominio';
+
+/**
+ * Cuenta y sesion (HU01) con Supabase Auth. El trigger
+ * `crear_usuario_desde_auth` crea la fila de `usuarios` al registrarse.
+ */
+
+function exigirConfiguracion(): void {
+  if (!supabaseConfigurado) {
+    if (__DEV__) {
+      console.warn('Falta app-movil/.env con EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY.');
+    }
+    throw new ErrorDominio('ERR_SIN_CONEXION', 'No pudimos conectar con el servidor. Intenta más tarde.');
+  }
+}
+
+/**
+ * Id de quien inicio sesion, leido de la sesion guardada (sin ir a la red).
+ * Los servicios lo usan para filtrar; la RLS es la que protege los datos.
+ */
+export async function usuarioActualId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) {
+    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Tu sesión terminó. Inicia sesión de nuevo.');
+  }
+  return id;
+}
+
+/** Perfil visible (`public.usuarios`) del usuario autenticado. */
+export async function obtenerPerfil(usuarioId: string): Promise<UsuarioCuenta> {
+  const { data, error } = await supabase
+    .from('usuarios')
+    .select('id, nombre, correo, creado_en')
+    .eq('id', usuarioId)
+    .single();
+  if (error) throw aErrorDominio(error);
+  return data;
+}
+
+export async function iniciarSesion(correo: string, contrasena: string): Promise<UsuarioCuenta> {
+  exigirConfiguracion();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: correo.trim().toLowerCase(),
+    password: contrasena,
+  });
+  if (error) throw aErrorDominio(error);
+  return obtenerPerfil(data.user.id);
+}
+
+export type ResultadoRegistro =
+  | { tipo: 'con_sesion'; usuario: UsuarioCuenta }
+  /** El proyecto pide confirmar el correo: la cuenta existe pero aun no hay sesion. */
+  | { tipo: 'confirmar_correo' };
+
+export async function crearCuenta(
+  nombre: string,
+  correo: string,
+  contrasena: string,
+): Promise<ResultadoRegistro> {
+  exigirConfiguracion();
+  const { data, error } = await supabase.auth.signUp({
+    email: correo.trim().toLowerCase(),
+    password: contrasena,
+    options: { data: { nombre: nombre.trim() } },
+  });
+  if (error) throw aErrorDominio(error);
+
+  // Con confirmacion de correo activa, Supabase no revela si el correo ya
+  // existia: devuelve un usuario sin identidades.
+  if (data.user && data.user.identities?.length === 0) {
+    throw new ErrorDominio('ERR_CORREO_DUPLICADO', 'Ya existe una cuenta registrada con ese correo.');
+  }
+  if (!data.session || !data.user) {
+    return { tipo: 'confirmar_correo' };
+  }
+  return { tipo: 'con_sesion', usuario: await obtenerPerfil(data.user.id) };
+}
+
+export async function cerrarSesion(): Promise<void> {
+  // `local`: cierra la sesion en este telefono aunque no haya red (HU01 CA03).
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error) throw aErrorDominio(error);
+}
+
+export async function leerSesionGuardada(): Promise<Session | null> {
+  if (!supabaseConfigurado) return null;
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw aErrorDominio(error);
+  return data.session;
+}
+
+/** Avisa cada vez que la sesion cambia (inicio, cierre, token renovado). */
+export function escucharSesion(alCambiar: (sesion: Session | null) => void): () => void {
+  const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => alCambiar(sesion));
+  return () => data.subscription.unsubscribe();
+}

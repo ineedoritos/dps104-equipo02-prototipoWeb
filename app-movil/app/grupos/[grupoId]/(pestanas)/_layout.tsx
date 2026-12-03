@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Encabezado } from '@/components/ui/Encabezado';
+import { EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { EncabezadoGrupo } from '@/features/grupos/components/EncabezadoGrupo';
 import { useMarcoGrupo } from '@/features/grupos/hooks/useMarcoGrupo';
 import { colores, espaciados } from '@/lib/tema';
@@ -14,7 +15,19 @@ import { colores, espaciados } from '@/lib/tema';
  */
 export default function SeccionesGrupoLayout() {
   const marco = useMarcoGrupo();
-  const { grupo, rol } = marco;
+  const { grupo, rol, consulta } = marco;
+
+  // Primera carga o error sin datos: encabezado simple y el estado de la consulta.
+  if (consulta.datos === undefined) {
+    return (
+      <SafeAreaView edges={['bottom']} style={estilos.pantalla}>
+        <Encabezado onVolver={marco.volver} titulo="Grupo" />
+        <View style={estilos.aviso}>
+          <EstadoConsulta consulta={consulta}>{() => null}</EstadoConsulta>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={['bottom']} style={estilos.pantalla}>

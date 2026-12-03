@@ -32,6 +32,7 @@ const MENSAJES: Partial<Record<CodigoErrorDominio, string>> = {
   ERR_CORREO_DUPLICADO: 'Ya existe una cuenta registrada con ese correo.',
   ERR_SIN_CONEXION: 'No hay conexión. Revisa tu internet e intenta de nuevo.',
   ERR_DESCONOCIDO: 'Algo salió mal. Intenta de nuevo.',
+  ERR_VALIDACION: 'Revisa los datos e intenta de nuevo.',
 };
 
 /** Codigos del servidor que la interfaz conoce con otro nombre. */
@@ -52,7 +53,6 @@ function codigoDeAuth(error: ErrorConMensaje): CodigoErrorDominio | null {
   const code = typeof error.code === 'string' ? error.code : '';
   if (code === 'invalid_credentials') return 'ERR_CREDENCIALES';
   if (code === 'user_already_exists' || code === 'email_exists') return 'ERR_CORREO_DUPLICADO';
-  if (code === 'weak_password') return 'ERR_VALIDACION';
   return null;
 }
 
@@ -73,6 +73,13 @@ export function aErrorDominio(error: unknown): ErrorDominio {
     const codigo = ALIAS[encontrado] ?? (encontrado as CodigoErrorDominio);
     const pista = typeof e.hint === 'string' && e.hint.trim() ? e.hint : null;
     return new ErrorDominio(codigo, pista ?? MENSAJES[codigo] ?? MENSAJES.ERR_DESCONOCIDO!);
+  }
+
+  if (e.code === 'weak_password') {
+    return new ErrorDominio('ERR_VALIDACION', 'Elige una contraseña más segura, de al menos 6 caracteres.');
+  }
+  if (e.code === 'email_not_confirmed') {
+    return new ErrorDominio('ERR_CREDENCIALES', 'Confirma tu correo antes de iniciar sesión.');
   }
 
   const deAuth = codigoDeAuth(e);

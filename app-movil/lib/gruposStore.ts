@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 
+import { derivarEstadoJornada } from '@/lib/estadoJornada';
 import { aISOConOffset, fechaEnZona, fechaHoraEnZona, horaEnZona } from '@/lib/fecha';
 import { estadoGrupos, guardarEstadoGrupos, store } from '@/lib/store';
 import { crearNotificacion } from '@/lib/notificacionesStore';
@@ -34,113 +35,9 @@ export function obtenerSesionActual(): UsuarioCuenta | null {
   return sesionActual;
 }
 
-export function iniciarSesion(correo: string, contrasena: string): UsuarioCuenta {
-  const { usuarios } = estadoGrupos();
-  let { sesionActual } = estadoGrupos();
-  const correoNormalizado = correo.trim().toLowerCase();
-  if (contrasena.length < 6) {
-    throw new ErrorDominio('ERR_CREDENCIALES', 'La contraseña debe tener al menos 6 caracteres.');
-  }
+/** Se movio a `lib/estadoJornada.ts`; se reexporta mientras el mock lo use. */
+export { derivarEstadoJornada };
 
-  const encontrado = usuarios.find((u) => u.correo.toLowerCase() === correoNormalizado);
-  if (!encontrado) {
-    throw new ErrorDominio(
-      'ERR_CREDENCIALES',
-      'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.',
-    );
-  }
-
-  sesionActual = encontrado;
-  guardarEstadoGrupos({ sesionActual });
-  return encontrado;
-}
-
-export function crearCuenta(nombre: string, correo: string, contrasena: string): UsuarioCuenta {
-  let { usuarios, sesionActual } = estadoGrupos();
-  const nombreLimpio = nombre.trim();
-  const correoNormalizado = correo.trim().toLowerCase();
-
-  if (!nombreLimpio) {
-    throw new ErrorDominio('ERR_CREDENCIALES', 'Ingresa tu nombre completo.');
-  }
-  if (contrasena.length < 6) {
-    throw new ErrorDominio('ERR_CREDENCIALES', 'La contraseña debe tener al menos 6 caracteres.');
-  }
-
-  const yaExiste = usuarios.some((u) => u.correo.toLowerCase() === correoNormalizado);
-  if (yaExiste) {
-    throw new ErrorDominio('ERR_CORREO_DUPLICADO', 'Ya existe una cuenta registrada con ese correo.');
-  }
-
-  const nuevoUsuario: UsuarioCuenta = {
-    id: `usr-${String(usuarios.length + 1).padStart(2, '0')}`,
-    nombre: nombreLimpio,
-    correo: correoNormalizado,
-    creado_en: dayjs().toISOString(),
-  };
-
-  usuarios = [...usuarios, nuevoUsuario];
-  sesionActual = nuevoUsuario;
-  guardarEstadoGrupos({ usuarios, sesionActual });
-  return nuevoUsuario;
-}
-
-export function cerrarSesion(): void {
-  let { sesionActual } = estadoGrupos();
-  sesionActual = null;
-  guardarEstadoGrupos({ sesionActual });
-}
-
-export function derivarEstadoJornada(jornada: Jornada, ahora = dayjs()): EstadoJornada {
-  if (jornada.cancelada) {
-    return 'cancelada';
-  }
-  const inicio = dayjs(jornada.inicio_en);
-  const fin = dayjs(jornada.fin_en);
-  if (ahora.isBefore(inicio)) {
-    return 'programada';
-  }
-  if (ahora.isAfter(fin)) {
-    return 'finalizada';
-  }
-  return 'en_curso';
-}
-
-export function obtenerMisGrupos(): ResumenGrupoUsuario[] {
-  const { grupos, integrantes, jornadas, sesionActual } = estadoGrupos();
-  if (!sesionActual) {
-    return [];
-  }
-
-  const membresiasActivas = integrantes.filter(
-    (i) => i.usuario_id === sesionActual?.id && i.retirado_en === null,
-  );
-
-  const resumenes: (ResumenGrupoUsuario | null)[] = membresiasActivas.map((membresia) => {
-    const grupo = grupos.find((g) => g.id === membresia.grupo_id);
-    if (!grupo) {
-      return null;
-    }
-    const totalIntegrantes = integrantes.filter(
-      (i) => i.grupo_id === grupo.id && i.retirado_en === null,
-    ).length;
-    const jornadasGrupo = jornadas.filter((j) => j.grupo_id === grupo.id);
-    const enCurso = jornadasGrupo.find((j) => derivarEstadoJornada(j) === 'en_curso');
-    const proxima = jornadasGrupo
-      .filter((j) => derivarEstadoJornada(j) === 'programada')
-      .sort((a, b) => a.inicio_en.localeCompare(b.inicio_en))[0];
-
-    return {
-      grupo,
-      rol: membresia.rol,
-      totalIntegrantes,
-      tieneJornadaEnCurso: Boolean(enCurso),
-      proximaJornadaTitulo: enCurso?.titulo ?? proxima?.titulo ?? null,
-    };
-  });
-
-  return resumenes.filter((item): item is ResumenGrupoUsuario => item !== null);
-}
 
 export function obtenerGrupoPorId(grupoId: string): Grupo | undefined {
   const { grupos } = estadoGrupos();
@@ -156,46 +53,6 @@ export function obtenerMiRolEnGrupo(grupoId: string): RolGrupo | null {
     (i) => i.grupo_id === grupoId && i.usuario_id === sesionActual?.id && i.retirado_en === null,
   );
   return membresia?.rol ?? null;
-}
-
-export function crearGrupo(datos: { nombre: string; descripcion?: string }): Grupo {
-  const { sesionActual } = estadoGrupos();
-  let { grupos, integrantes } = estadoGrupos();
-  if (!sesionActual) {
-    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Debes iniciar sesión para crear un grupo.');
-  }
-
-  const nombreLimpio = datos.nombre.trim();
-  const descripcionLimpia = datos.descripcion?.trim() ?? '';
-  const ahora = dayjs().toISOString();
-
-  const nuevoGrupo: Grupo = {
-    id: `grp-${String(grupos.length + 1).padStart(2, '0')}`,
-    nombre: nombreLimpio,
-    descripcion: descripcionLimpia ? descripcionLimpia : null,
-    modalidad_asistencia: 'manual',
-    control_horas: false,
-    gps_habilitado: false,
-    modo_fotos: 'no_permitidas',
-    requiere_validacion: false,
-    notificaciones_habilitadas: false,
-    creado_por: sesionActual.id,
-    creado_en: ahora,
-  };
-
-  const nuevaMembresia: IntegranteGrupo = {
-    id: `int-${String(integrantes.length + 1).padStart(2, '0')}`,
-    grupo_id: nuevoGrupo.id,
-    usuario_id: sesionActual.id,
-    rol: 'responsable',
-    unido_en: ahora,
-    retirado_en: null,
-  };
-
-  grupos = [nuevoGrupo, ...grupos];
-  integrantes = [...integrantes, nuevaMembresia];
-  guardarEstadoGrupos({ grupos, integrantes });
-  return nuevoGrupo;
 }
 
 function exigirResponsable(grupoId: string): UsuarioCuenta {

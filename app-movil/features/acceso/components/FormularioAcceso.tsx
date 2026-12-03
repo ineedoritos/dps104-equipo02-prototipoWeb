@@ -47,6 +47,7 @@ export function FormularioAcceso({ modo, formulario }: FormularioAccesoProps) {
           </View>
 
           {formulario.errorGeneral ? <Aviso texto={formulario.errorGeneral} tipo="error" /> : null}
+          {formulario.avisoGeneral ? <Aviso texto={formulario.avisoGeneral} tipo="info" /> : null}
 
           <View style={estilos.tarjeta}>
             {modo === 'registro' ? (

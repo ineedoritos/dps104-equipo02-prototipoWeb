@@ -25,6 +25,8 @@ export interface PantallaProps {
   desplazable?: boolean;
   /** Muestra el gesto de deslizar para actualizar. */
   refrescable?: boolean;
+  /** Recarga real de datos remotos (`recargar` de `useConsulta`). */
+  onRefrescar?: () => Promise<void>;
   children: ReactNode;
 }
 
@@ -39,14 +41,19 @@ export function Pantalla({
   pie,
   desplazable = true,
   refrescable = false,
+  onRefrescar,
   children,
 }: PantallaProps) {
   const [refrescando, setRefrescando] = useState(false);
 
   const refrescar = () => {
-    // Los datos ya se actualizan solos; el gesto confirma que la vista esta al dia.
     hapticaToque();
     setRefrescando(true);
+    if (onRefrescar) {
+      void onRefrescar().finally(() => setRefrescando(false));
+      return;
+    }
+    // Datos del mock: ya se actualizan solos; el gesto confirma que la vista esta al dia.
     setTimeout(() => setRefrescando(false), 300);
   };
 
