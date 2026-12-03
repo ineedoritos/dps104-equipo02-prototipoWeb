@@ -143,6 +143,10 @@ export type CodigoErrorDominio =
   | 'ERR_SOLICITUD_PENDIENTE'
   | 'ERR_GPS_SIN_PRECISION'
   | 'ERR_GPS_FUERA_DE_RADIO'
+  | 'ERR_JORNADA_NO_INICIADA'
+  | 'ERR_NO_ELEGIBLE'
+  | 'ERR_SIN_CONEXION'
+  | 'ERR_DESCONOCIDO'
   | 'ERR_VALIDACION';
 
 export type TipoConfirmacionQR = 'presencia' | 'entrada' | 'salida' | 'ya_completa';

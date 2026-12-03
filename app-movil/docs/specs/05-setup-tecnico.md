@@ -168,8 +168,9 @@ La migración inicial incluye, en este orden:
 6. Al terminar, correr los *advisors* de seguridad de Supabase (`get_advisors` del MCP o el panel *Advisors*) y corregir lo que marquen sobre RLS.
 
 ### 5.5 Datos demo
-1. Crear las 3 cuentas demo de `docs/e2e-manual-guide.md` (*Authentication → Users → Add user*, con "Auto confirm").
-2. Ejecutar `supabase/seed.sql` en el *SQL Editor*: crea los grupos *Iglesia*, *Fútbol* y *Banco de alimentos* con sus configuraciones y membresías, buscando a los usuarios por correo. Sus valores salen de `app-movil/data/*.json` (el mock actual), para que la app se vea igual con datos reales.
+1. Crear en *Authentication → Users → Add user* (con "Auto confirm") las 5 cuentas de `app-movil/data/usuarios.json` (`carlos@ejemplo.com`, `maria@ejemplo.com`, `diego@ejemplo.com`, `sofia@ejemplo.com`, `andres@ejemplo.com`). La contraseña la elige el equipo y no va al repo.
+2. Ejecutar `supabase/seed.sql` en el *SQL Editor*. Lo genera `python supabase/generar_seed.py` a partir de `app-movil/data/*.json` (el mock actual), para que la app se vea igual con datos reales: grupos *Banco de Alimentos*, *Fútbol Comunitario* y *Voluntariado Parroquial*, sus jornadas, asistencias, solicitudes y notificaciones. Busca a las personas por correo, falla con un mensaje claro si falta alguna cuenta y se puede repetir sin duplicar. Las fotos de ejemplo no se siembran (llegan con Storage en `HU10-DB`).
+3. Las cuentas de la prueba con usuarios de `docs/e2e-manual-guide.md` (Mariana, Ana y Luis) se crean aparte antes de esa prueba.
 
 ### 5.7 Base del cliente en la app (sin migrar pantallas)
 1. `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill` y anotar versiones en §1.
