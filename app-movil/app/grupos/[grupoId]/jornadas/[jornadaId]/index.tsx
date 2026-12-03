@@ -8,6 +8,7 @@ import { Dialogo } from '@/components/ui/Dialogo';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Seccion } from '@/components/ui/Seccion';
 import { Texto } from '@/components/ui/Texto';
+import { AvisoFaltaFoto } from '@/features/jornadas/components/AvisoFaltaFoto';
 import { AccionesJornada } from '@/features/jornadas/components/AccionesJornada';
 import { AccionesParticipante } from '@/features/jornadas/components/AccionesParticipante';
 import { CabeceraJornada } from '@/features/jornadas/components/CabeceraJornada';
@@ -86,6 +87,11 @@ export default function DetalleJornadaScreen() {
           <Seccion titulo="Mi participación">
             <MiParticipacionCard asistencia={d.miAsistencia} jornada={jornada} />
           </Seccion>
+          {d.faltaMiFoto && !jornada.cancelada ? (
+            <AvisoFaltaFoto
+              onSubir={estado === 'en_curso' ? () => router.push(rutas.evidencias(ids)) : undefined}
+            />
+          ) : null}
           {jornada.cancelada ? (
             <JornadaCancelada onVolverAlGrupo={volverAlGrupo} />
           ) : (

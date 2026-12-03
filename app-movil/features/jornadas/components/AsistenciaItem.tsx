@@ -21,15 +21,18 @@ export interface AsistenciaItemProps {
   estado: EstadoAsistencia | null;
   motivo: string;
   registro?: Asistencia;
+  /** No subio la foto obligatoria de la jornada. */
+  faltaFoto: boolean;
   deshabilitado: boolean;
   onEstado: (estado: EstadoAsistencia) => void;
   onMotivo: (motivo: string) => void;
   onAbrirFicha: () => void;
 }
 
-function resumen(jornada: Jornada, estado: EstadoAsistencia | null, registro?: Asistencia): string {
+function resumen({ jornada, estado, registro, faltaFoto }: AsistenciaItemProps): string {
   if (!estado) return 'Sin registrar';
   const partes: string[] = [ESTADO_ASISTENCIA[estado].etiqueta];
+  if (faltaFoto && estado === 'presente') partes.push('Falta foto');
   if (estado === 'presente' && jornada.control_horas && registro?.hora_entrada) {
     partes.push(`${horaCorta(registro.hora_entrada)} – ${registro.hora_salida ? horaCorta(registro.hora_salida) : 'sin salida'}`);
   }
@@ -44,13 +47,14 @@ function resumen(jornada: Jornada, estado: EstadoAsistencia | null, registro?: A
  * comunica con letra, relleno y estado accesible, no solo con color.
  */
 export function AsistenciaItem(props: AsistenciaItemProps) {
-  const { nombre, jornada, estado, registro } = props;
+  const { nombre, estado } = props;
+  const texto = resumen(props);
   return (
     <View style={estilos.tarjeta}>
       <View style={estilos.fila}>
         <Pressable
           accessibilityHint="Abre la ficha con horas y validación"
-          accessibilityLabel={`${nombre}. ${resumen(jornada, estado, registro)}`}
+          accessibilityLabel={`${nombre}. ${texto}`}
           accessibilityRole="button"
           onPress={props.onAbrirFicha}
           style={estilos.persona}
@@ -60,7 +64,7 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
           </Texto>
           <View style={estilos.resumen}>
             <Texto cifras estilo={estilos.flex} numberOfLines={1} tono="suave" variante="leyenda">
-              {resumen(jornada, estado, registro)}
+              {texto}
             </Texto>
             <Icono color={forma.muted} nombre="avanzar" tamano={16} />
           </View>

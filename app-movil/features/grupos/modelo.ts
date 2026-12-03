@@ -56,6 +56,21 @@ export function registrosAprobables(
     (a) =>
       a.estado_validacion === 'pendiente' &&
       a.participante_id !== miId &&
-      !(jornada.control_horas && a.estado === 'presente' && (!a.hora_entrada || !a.hora_salida)),
+      !(jornada.control_horas && a.estado === 'presente' && (!a.hora_entrada || !a.hora_salida)) &&
+      !faltaFoto(datos, jornada, a),
   );
+}
+
+export function tieneFoto(datos: DatosGrupo | null, jornadaId: string, usuarioId: string | undefined): boolean {
+  return Boolean(datos?.fotos.some((f) => f.jornada_id === jornadaId && f.autor_id === usuarioId));
+}
+
+/** Presente en una jornada con fotos obligatorias y sin ninguna foto vigente (HU10 CA03). */
+export function faltaFoto(
+  datos: DatosGrupo | null,
+  jornada: Jornada | undefined,
+  asistencia: Asistencia | undefined,
+): boolean {
+  if (jornada?.modo_fotos !== 'obligatorias' || asistencia?.estado !== 'presente') return false;
+  return !tieneFoto(datos, jornada.id, asistencia.participante_id);
 }

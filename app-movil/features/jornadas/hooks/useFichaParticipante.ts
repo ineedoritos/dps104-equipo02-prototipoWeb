@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { asistenciaDe, participantesActivos } from '@/features/grupos/modelo';
+import { asistenciaDe, participantesActivos, tieneFoto } from '@/features/grupos/modelo';
 import { useFotosQuery } from '@/features/jornadas/consultas';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada, useParametro } from '@/hooks/useContexto';
@@ -143,6 +143,8 @@ export function useFichaParticipante() {
     setAprobar,
     conHoras,
     puedeAprobar,
+    sinFotoObligatoria:
+      jornada?.modo_fotos === 'obligatorias' && estado === 'presente' && !tieneFoto(contexto.datos, jornadaId, participanteId),
     error,
     enviando: guardado.isPending,
     guardar,

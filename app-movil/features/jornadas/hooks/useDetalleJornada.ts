@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { useGrupoQuery } from '@/features/grupos/consultas';
-import { asistenciaDe, asistenciasDeJornada, resumenAsistencia } from '@/features/grupos/modelo';
+import { asistenciaDe, asistenciasDeJornada, faltaFoto, resumenAsistencia } from '@/features/grupos/modelo';
 import { conJornadaCancelada } from '@/features/grupos/optimismo';
 import { useFotosQuery, useSolicitudesQuery } from '@/features/jornadas/consultas';
 import { calcularMiParticipacion } from '@/features/jornadas/participacion';
@@ -107,6 +107,7 @@ export function useDetalleJornada() {
     totalFotos: fotos.length,
     misFotos: misFotos.length,
     miAsistencia,
+    faltaMiFoto: faltaFoto(contexto.datos, jornada, miAsistencia),
     miParticipacion: jornada ? calcularMiParticipacion(jornada, miAsistencia) : 'sin_registrar',
     error,
     confirmandoUbicacion,

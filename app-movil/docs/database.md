@@ -209,6 +209,8 @@ Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se re
 
 `eliminar_registro_asistencia(p_jornada_id, p_participante_id)`: solo responsables y jornadas no canceladas. Deja a la persona sin registro y le avisa; repetirlo no falla.
 
+Con `modo_fotos = 'obligatorias'`: `registrar_asistencia_qr` rechaza la presencia o la salida sin foto vigente (`ERR_FOTO_OBLIGATORIA`) y `aprobar_asistencias` sin lista omite a quien no la tiene; aprobar un registro concreto es la excepcion del responsable.
+
 <a id="rpc-obtener-reporte-grupo"></a>
 
 ### 4.4 `obtener_reporte_grupo(p_grupo_id, p_desde, p_hasta)`

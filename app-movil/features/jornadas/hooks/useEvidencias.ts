@@ -132,7 +132,8 @@ export function useEvidencias() {
       cliente.setQueryData(claveFotos, contexto?.previo);
       avisarError(mensajeDeError(err, 'No pudimos retirar la fotografía.'));
     },
-    onSettled: () => cliente.invalidateQueries({ queryKey: claveFotos }),
+    // Todo el grupo: retirar una foto cambia a quien le falta la obligatoria.
+    onSettled: () => cliente.invalidateQueries({ queryKey: claves.grupo(grupoId) }),
   });
 
   const motivoBloqueo = !jornada

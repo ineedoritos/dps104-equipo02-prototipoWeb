@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { asistenciasDeJornada, participantesActivos, registrosAprobables } from '@/features/grupos/modelo';
+import { asistenciasDeJornada, faltaFoto, participantesActivos, registrosAprobables } from '@/features/grupos/modelo';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
@@ -145,7 +145,7 @@ export function useAsistencia() {
       hapticaExito();
       setAviso(
         omitidos > 0
-          ? `Registros aprobados: ${aprobados}. Sin aprobar: ${omitidos} (horas incompletas o propios).`
+          ? `Registros aprobados: ${aprobados}. Sin aprobar: ${omitidos} (horas incompletas, sin foto obligatoria o propios).`
           : `Registros aprobados: ${aprobados}.`,
       );
     } catch (err) {
@@ -170,6 +170,7 @@ export function useAsistencia() {
     registros,
     estadoDe,
     motivoDe,
+    faltaFotoDe: (usuarioId: string) => faltaFoto(contexto.datos, jornada, registros.get(usuarioId)),
     seleccionarEstado,
     cambiarMotivo,
     guardar,

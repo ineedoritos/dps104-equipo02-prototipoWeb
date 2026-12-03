@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { asistenciaDe, integrantesActivos } from '@/features/grupos/modelo';
+import { asistenciaDe, faltaFoto, integrantesActivos } from '@/features/grupos/modelo';
 import { useFotosQuery, useSolicitudesQuery } from '@/features/jornadas/consultas';
 import { fueAjustada } from '@/features/jornadas/participacion';
 import { miSolicitud } from '@/features/jornadas/revisiones';
@@ -75,6 +75,7 @@ export function useMiRegistro() {
     ...contexto,
     ...datos,
     volver,
+    faltaMiFoto: faltaFoto(contexto.datos, jornada, datos.asistencia),
     ajustada: jornada ? fueAjustada(jornada, datos.asistencia) : false,
     puedeSolicitar,
     dialogoAbierto,
