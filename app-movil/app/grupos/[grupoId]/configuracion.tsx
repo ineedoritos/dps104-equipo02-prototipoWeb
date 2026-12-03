@@ -10,6 +10,7 @@ import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { SalirDelGrupo } from '@/features/grupos/components/SalirDelGrupo';
 import { useConfiguracionGrupo } from '@/features/grupos/hooks/useConfiguracionGrupo';
+import { useEliminarGrupo } from '@/features/grupos/hooks/useEliminarGrupo';
 import type { ModalidadAsistencia, ModoFotos } from '@/types/dominio';
 
 const MODALIDADES: readonly OpcionSelector<ModalidadAsistencia>[] = [
@@ -26,6 +27,7 @@ const MODOS_FOTO: readonly OpcionSelector<ModoFotos>[] = [
 /** 05 · Configuracion del grupo. */
 export default function ConfiguracionGrupoScreen() {
   const datos = useConfiguracionGrupo();
+  const borrado = useEliminarGrupo(datos.grupoId);
   const { valores } = datos;
 
   if (!datos.esResponsable || !valores) {
@@ -118,6 +120,26 @@ export default function ConfiguracionGrupoScreen() {
         otros={datos.otros}
         puedeSalir={datos.puedeSalir}
         sucesorId={datos.sucesorId}
+      />
+
+      <Seccion detalle="Se borra para todos sus integrantes. No se puede deshacer." titulo="Eliminar grupo">
+        <Boton icono="cancelar" onPress={borrado.pedirEliminacion} titulo="Eliminar grupo" variante="peligro" />
+      </Seccion>
+
+      <Dialogo
+        acciones={
+          <>
+            <Boton cargando={borrado.eliminando} onPress={borrado.eliminar} titulo="Sí, eliminar todo" variante="peligro" />
+            <Boton onPress={borrado.cancelarEliminacion} titulo="Volver" variante="secundario" />
+          </>
+        }
+        descripcion={
+          borrado.error ||
+          `Se borrarán «${datos.grupo?.nombre}», sus jornadas, asistencias, fotos y reportes, también del historial de cada participante. No se puede deshacer.`
+        }
+        onCerrar={borrado.cancelarEliminacion}
+        titulo="¿Eliminar el grupo?"
+        visible={borrado.confirmando}
       />
 
       <Dialogo

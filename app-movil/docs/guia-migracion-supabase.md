@@ -42,6 +42,8 @@ El teléfono elige el id (`lib/id.ts`) y el servicio, ante un error, comprueba s
 | Crear sin protegerse de respuestas perdidas | Mensaje de error y el grupo sí se creaba | Id elegido en el teléfono |
 | Guardar la sesión confiando en el primer evento de Auth | Sin internet pedía iniciar sesión otra vez | Leer la sesión guardada al arrancar |
 | Encadenar verificación y commit con `;` | Se subió un commit que no compilaba | Commit solo con `&&` después de que todo pase |
+| Cambiar un valor por defecto sin revisar las restricciones | El código QR de 10 caracteres violaba `length >= 16` y no se podía generar ninguno | Revisar los `CHECK` de la tabla y probar la inserción real, no solo la función que la lee |
+| Cambiar un valor por defecto sin revisar las restricciones | El código QR de 10 caracteres violaba `length >= 16` y no se podía generar ninguno | Revisar los `CHECK` de la tabla y probar la inserción real, no solo la función que lo lee |
 | Dar por probado lo que solo compila | Los fallos de teclado y red salieron en el teléfono | Decir qué no se probó y pedir la prueba en Android |
 
 ## Verificación

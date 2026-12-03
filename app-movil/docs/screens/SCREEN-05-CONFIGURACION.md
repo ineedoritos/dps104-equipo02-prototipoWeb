@@ -31,6 +31,8 @@
   - Si soy el **único integrante**: aviso *"Agrega a alguien desde Integrantes antes de salir"* y sin botón.
   - Al salir se vuelve a `SCREEN-02`; el historial se conserva.
 
+- Bloque **Eliminar grupo** (al final, botón de peligro): con confirmación. Borra el grupo y todo lo suyo para todos sus integrantes, incluido su historial. No se puede deshacer. Se espera la respuesta del servidor y se vuelve a `SCREEN-02`.
+
 ## Estados obligatorios (`RNF04`)
 - **Cargando / Guardando:** bloquear controles durante guardado.
 - **Error:** si un no-responsable intenta guardar o falla red, mostrar error y permitir reintentar.

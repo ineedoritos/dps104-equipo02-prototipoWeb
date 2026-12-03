@@ -145,7 +145,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | Tabla | Leer (SELECT) | Escribir (INSERT / UPDATE) |
 |---|---|---|
 | `usuarios` | Fila propia **o** usuarios que comparten un grupo activo contigo (para ver nombres en integrantes, lista y reportes). | `UPDATE` solo del propio `nombre`. La fila se crea por trigger de Auth. |
-| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` solo `es_responsable(id)`. |
+| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` y `DELETE` solo `es_responsable(id)` (borrar el grupo elimina en cascada todo lo suyo). |
 | `integrantes_grupo` | `es_integrante(grupo_id)` **o** `usuario_id = auth.uid()`. | Solo vía RPC `gestionar_integrante` (y trigger al crear grupo). |
 | `jornadas` | `es_integrante(grupo_id)` **o** tienes asistencia en esa jornada. | `INSERT` / `UPDATE` solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable` del grupo de la jornada. | Solo `es_responsable` del grupo de la jornada. |

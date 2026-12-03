@@ -44,6 +44,14 @@ Módulo de prioridad **Alta** (`RF01`–`RF04`).
 
 ---
 
+<a id="eliminar-grupo"></a>
+
+## Eliminar grupo
+Añadido a pedido del equipo en el PR #99.
+- Cualquier **responsable activo** puede eliminar su grupo, con confirmación.
+- Se borran en cascada integrantes, jornadas, asistencias, códigos QR, fotos, revisiones y notificaciones. Es la excepción a la conservación del historial de `HU03 CA03`.
+- No se puede deshacer. Cuando exista el bucket `evidencias` (`HU10`), también hay que borrar sus archivos.
+
 <a id="hu04"></a>
 
 ## HU04 · Configurar mi grupo

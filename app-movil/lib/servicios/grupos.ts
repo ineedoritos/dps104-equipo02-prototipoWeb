@@ -128,3 +128,17 @@ export async function actualizarConfiguracionGrupo(
   if (!data) throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Solo un responsable puede cambiar la configuración.');
   return aGrupo(data);
 }
+
+/** Borra el grupo y todo lo suyo (cascada). Solo un responsable (RLS). No se puede deshacer. */
+export async function eliminarGrupo(grupoId: string): Promise<void> {
+  const { data, error } = await supabase.from('grupos').delete().eq('id', grupoId).select('id');
+  if (error) throw aErrorDominio(error);
+  if (data.length > 0) return;
+
+  // Nada borrado: o ya no existia (reintento) o no tengo permiso.
+  const sigue = await supabase.from('grupos').select('id').eq('id', grupoId).maybeSingle();
+  if (sigue.error) throw aErrorDominio(sigue.error);
+  if (sigue.data) {
+    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'Solo un responsable puede eliminar el grupo.');
+  }
+}
