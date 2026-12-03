@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { asistenciaDe, participantesActivos } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada, useParametro } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
@@ -7,9 +9,7 @@ import { mensajeDeError } from '@/lib/errores';
 import { fechaEnZona, fechaHoraEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
 import { obtenerFotosDeJornada, retirarFoto } from '@/lib/fotosStore';
-import { obtenerAsistenciasDeJornada, obtenerParticipantesActivos } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
-import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
 import { registrarAsistenciaManual } from '@/lib/servicios/asistencias';
 import type { EstadoAsistencia } from '@/types/dominio';
@@ -20,23 +20,18 @@ import type { EstadoAsistencia } from '@/types/dominio';
  * el unico registro de la persona en la jornada (HU07 CA03).
  */
 export function useFichaParticipante() {
-  const contexto = useContextoJornada(['grupos', 'fotos']);
+  const contexto = useContextoJornada();
   const { grupoId, jornadaId, jornada } = contexto;
   const participanteId = useParametro('participanteId');
   const volver = useVolver(rutas.asistencia({ grupoId, jornadaId }));
 
-  const { participante, registro, fotos } = useDatosStore(
-    () => ({
-      participante: grupoId
-        ? obtenerParticipantesActivos(grupoId).find((p) => p.usuario_id === participanteId)
-        : undefined,
-      registro: jornadaId
-        ? obtenerAsistenciasDeJornada(jornadaId).find((a) => a.participante_id === participanteId)
-        : undefined,
-      fotos: jornadaId ? obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === participanteId) : [],
-    }),
-    ['grupos', 'fotos'],
+  const participante = participantesActivos(contexto.datos).find((p) => p.usuario_id === participanteId);
+  const registro = asistenciaDe(contexto.datos, jornadaId, participanteId);
+  const fotos = useDatosStore(
+    () => obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === participanteId),
+    ['fotos'],
   );
+  const guardado = useAccion(registrarAsistenciaManual);
 
   const inicioDefecto = jornada ? horaCorta(jornada.inicio_en) : '08:00';
   const finDefecto = jornada ? horaCorta(jornada.fin_en) : '12:00';
@@ -69,7 +64,7 @@ export function useFichaParticipante() {
   const puedeAprobar = false;
 
   const guardar = async () => {
-    if (!jornada) return;
+    if (!jornada || guardado.isPending) return;
     setError('');
     if (conHoras && duracion === null) {
       hapticaError();
@@ -83,7 +78,7 @@ export function useFichaParticipante() {
     }
     try {
       const fecha = fechaEnZona(jornada.inicio_en);
-      await registrarAsistenciaManual({
+      await guardado.mutateAsync({
         jornadaId: jornada.id,
         participanteId,
         estado,
@@ -97,7 +92,6 @@ export function useFichaParticipante() {
             }
           : null),
       });
-      await sincronizarGrupo(grupoId);
       hapticaExito();
       volver();
     } catch (err) {
@@ -139,6 +133,7 @@ export function useFichaParticipante() {
     conHoras,
     puedeAprobar,
     error,
+    enviando: guardado.isPending,
     guardar,
     retirar,
   };

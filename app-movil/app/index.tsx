@@ -1,9 +1,10 @@
 import { Redirect } from 'expo-router';
 
-import { obtenerSesionActual } from '@/lib/gruposStore';
+import { useSesion } from '@/hooks/useSesion';
 import { rutas } from '@/lib/rutas';
 
 /** Entrada: con sesion va a Mis grupos; sin sesion, a Iniciar sesion. */
 export default function Index() {
-  return <Redirect href={obtenerSesionActual() ? rutas.misGrupos : rutas.login} />;
+  const sesion = useSesion();
+  return <Redirect href={sesion ? rutas.misGrupos : rutas.login} />;
 }

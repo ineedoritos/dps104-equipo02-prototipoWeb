@@ -5,6 +5,7 @@ import {
   InstrumentSans_700Bold,
   useFonts,
 } from '@expo-google-fonts/instrument-sans';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +14,8 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
+import { BandaSinConexion } from '@/components/ui/BandaSinConexion';
+import { consultaCliente } from '@/lib/consultaCliente';
 import { arrancarSesion } from '@/lib/sesion';
 import { store } from '@/lib/store';
 import { colores } from '@/lib/tema';
@@ -53,6 +56,7 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
+      <QueryClientProvider client={consultaCliente}>
       <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
           <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
@@ -68,9 +72,11 @@ export default function RootLayout() {
               <Stack.Screen name="grupos/[grupoId]" />
             </Stack.Protected>
           </Stack>
+          <BandaSinConexion />
         </KeyboardAvoidingView>
         <StatusBar style="dark" />
       </SafeAreaProvider>
+      </QueryClientProvider>
     </Provider>
   );
 }

@@ -1,21 +1,17 @@
 import { usePathname, useRouter } from 'expo-router';
 
+import { useGrupoQuery } from '@/features/grupos/consultas';
 import type { SeccionGrupo } from '@/features/grupos/components/EncabezadoGrupo';
-import { useDatosDeGrupo } from '@/features/grupos/hooks/useDatosDeGrupo';
 import { useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
 import { rutas } from '@/lib/rutas';
 
-/**
- * Marco del GrupoStack: grupo y rol reales (HU02), seccion activa y cambio de
- * seccion sin apilar. Las secciones internas leen el mock, que se alimenta
- * con los datos reales mientras dura la migracion (ADR-007).
- */
+/** Marco del GrupoStack: seccion activa y cambio de seccion sin apilar. */
 export function useMarcoGrupo() {
   const router = useRouter();
   const pathname = usePathname();
   const grupoId = useParametro('grupoId');
-  const consulta = useDatosDeGrupo(grupoId);
+  const consulta = useGrupoQuery(grupoId);
   const volver = useVolver(rutas.misGrupos);
 
   const seccion: SeccionGrupo = pathname.endsWith('/integrantes')
@@ -39,8 +35,8 @@ export function useMarcoGrupo() {
   return {
     grupoId,
     consulta,
-    grupo: consulta.datos?.grupo,
-    rol: consulta.datos?.rol ?? null,
+    grupo: consulta.data?.grupo,
+    rol: consulta.data?.rol ?? null,
     seccion,
     cambiarSeccion,
     volver,

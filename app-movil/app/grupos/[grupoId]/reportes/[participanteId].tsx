@@ -17,7 +17,7 @@ export default function ReporteIntegranteScreen() {
   const { fila, grupo } = datos;
 
   // Primera carga o error del reporte: aun no se sabe si la persona esta en el.
-  if (datos.esResponsable && datos.consulta.datos === undefined) {
+  if (datos.esResponsable && datos.consulta.data === undefined) {
     return (
       <Pantalla onVolver={datos.volver} titulo="Reporte de integrante">
         <EstadoConsulta consulta={datos.consulta}>{() => null}</EstadoConsulta>

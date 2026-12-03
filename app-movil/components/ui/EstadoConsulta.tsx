@@ -1,40 +1,58 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
-import type { ResultadoConsulta } from '@/hooks/useConsulta';
+import { mensajeDeError } from '@/lib/errores';
 import { colores, espaciados } from '@/lib/tema';
 
+const SIN_CONEXION = 'No hay conexión. Revisa tu internet e intenta de nuevo.';
+const DATOS_GUARDADOS = 'Sin conexión. Ves la última información cargada.';
+
+/** Aviso de red o de error de una consulta, con reintento (RNF04). `null` si todo va bien. */
+export function AvisoConsulta({ consulta }: { consulta: UseQueryResult<unknown> }) {
+  const sinRed = consulta.fetchStatus === 'paused';
+  if (!sinRed && !consulta.isError) return null;
+
+  const hayDatos = consulta.data !== undefined;
+  const texto = sinRed
+    ? hayDatos
+      ? DATOS_GUARDADOS
+      : SIN_CONEXION
+    : mensajeDeError(consulta.error, 'No pudimos cargar la información.');
+
+  return (
+    <Aviso
+      accion={
+        <Boton
+          cargando={consulta.isFetching}
+          onPress={() => void consulta.refetch()}
+          tamano="sm"
+          titulo="Reintentar"
+          variante="secundario"
+        />
+      }
+      texto={texto}
+      tipo={sinRed && hayDatos ? 'info' : 'error'}
+    />
+  );
+}
+
 export interface EstadoConsultaProps<T> {
-  consulta: ResultadoConsulta<T>;
-  /** Contenido cuando ya hay datos (`listo` o `vacio`). Recibe los datos sin `undefined`. */
+  consulta: UseQueryResult<T>;
+  /** Se dibuja solo cuando ya hay datos. */
   children: (datos: T) => ReactNode;
 }
 
 /**
- * Estados de una lectura remota (RNF04): cargando la primera vez, error con
- * reintento y, si ya hubo datos, los conserva mientras recarga.
+ * Primera carga, error y falta de red de una lectura. Si ya habia datos, se
+ * conservan y el aviso aparece encima.
  */
 export function EstadoConsulta<T>({ consulta, children }: EstadoConsultaProps<T>) {
-  const { datos, estado, error, recargar, recargando } = consulta;
+  const { data, isError, fetchStatus } = consulta;
 
-  const avisoError =
-    estado === 'error' ? (
-      <Aviso
-        accion={
-          <Boton cargando={recargando} onPress={recargar} tamano="sm" titulo="Reintentar" variante="secundario" />
-        }
-        texto={error?.message ?? 'No pudimos cargar la información.'}
-        tipo="error"
-      />
-    ) : null;
-
-  if (avisoError && datos === undefined) {
-    return avisoError;
-  }
-
-  if (datos === undefined) {
+  if (data === undefined && !isError && fetchStatus !== 'paused') {
     return (
       <View accessibilityLabel="Cargando" style={estilos.cargando}>
         <ActivityIndicator color={colores.acento} size="large" />
@@ -42,11 +60,10 @@ export function EstadoConsulta<T>({ consulta, children }: EstadoConsultaProps<T>
     );
   }
 
-  // Si una recarga falla, se avisa encima y se siguen mostrando los ultimos datos.
   return (
     <>
-      {avisoError}
-      {children(datos)}
+      <AvisoConsulta consulta={consulta} />
+      {data === undefined ? null : children(data)}
     </>
   );
 }

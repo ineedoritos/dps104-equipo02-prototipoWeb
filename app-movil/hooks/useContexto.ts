@@ -1,13 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { type FuenteDatos, useDatosStore } from '@/hooks/useDatosStore';
-import {
-  derivarEstadoJornada,
-  obtenerGrupoPorId,
-  obtenerJornadaPorId,
-  obtenerMiRolEnGrupo,
-  obtenerSesionActual,
-} from '@/lib/gruposStore';
+import { useGrupoQuery } from '@/features/grupos/consultas';
+import { useSesion } from '@/hooks/useSesion';
+import { derivarEstadoJornada } from '@/lib/estadoJornada';
+import type { DatosGrupo } from '@/lib/servicios/datosGrupo';
 import type { EstadoJornada, Grupo, Jornada, RolGrupo, UsuarioCuenta } from '@/types/dominio';
 
 /** Lee un parametro de ruta como texto (expo-router puede entregar un arreglo). */
@@ -23,21 +19,17 @@ export interface ContextoGrupo {
   grupo: Grupo | undefined;
   rol: RolGrupo | null;
   esResponsable: boolean;
+  /** Todo lo cargado del grupo; el layout del grupo garantiza que ya llego. */
+  datos: DatosGrupo | null;
 }
 
-/** Contexto del GrupoStack: el grupo de la ruta y el rol de la sesion en el. */
-export function useContextoGrupo(fuentes?: readonly FuenteDatos[]): ContextoGrupo {
+/** Contexto del GrupoStack: el grupo de la ruta y mi rol en el. */
+export function useContextoGrupo(): ContextoGrupo {
   const grupoId = useParametro('grupoId');
-  return useDatosStore(() => {
-    const rol = grupoId ? obtenerMiRolEnGrupo(grupoId) : null;
-    return {
-      grupoId,
-      sesion: obtenerSesionActual(),
-      grupo: grupoId ? obtenerGrupoPorId(grupoId) : undefined,
-      rol,
-      esResponsable: rol === 'responsable',
-    };
-  }, fuentes);
+  const sesion = useSesion();
+  const datos = useGrupoQuery(grupoId).data ?? null;
+  const rol = datos?.rol ?? null;
+  return { grupoId, sesion, datos, grupo: datos?.grupo, rol, esResponsable: rol === 'responsable' };
 }
 
 export interface ContextoJornada extends ContextoGrupo {
@@ -47,21 +39,9 @@ export interface ContextoJornada extends ContextoGrupo {
 }
 
 /** Contexto del JornadaStack: grupo, jornada y estado derivado de su horario. */
-export function useContextoJornada(fuentes?: readonly FuenteDatos[]): ContextoJornada {
-  const grupoId = useParametro('grupoId');
+export function useContextoJornada(): ContextoJornada {
+  const contexto = useContextoGrupo();
   const jornadaId = useParametro('jornadaId');
-  return useDatosStore(() => {
-    const rol = grupoId ? obtenerMiRolEnGrupo(grupoId) : null;
-    const jornada = jornadaId ? obtenerJornadaPorId(jornadaId) : undefined;
-    return {
-      grupoId,
-      jornadaId,
-      sesion: obtenerSesionActual(),
-      grupo: grupoId ? obtenerGrupoPorId(grupoId) : undefined,
-      rol,
-      esResponsable: rol === 'responsable',
-      jornada,
-      estado: jornada ? derivarEstadoJornada(jornada) : null,
-    };
-  }, fuentes);
+  const jornada = contexto.datos?.jornadas.find((j) => j.id === jornadaId);
+  return { ...contexto, jornadaId, jornada, estado: jornada ? derivarEstadoJornada(jornada) : null };
 }

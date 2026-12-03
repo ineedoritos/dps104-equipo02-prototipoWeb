@@ -1,17 +1,17 @@
 import { useState } from 'react';
 
+import { asistenciaDe, integrantesActivos } from '@/features/grupos/modelo';
 import { fueAjustada } from '@/features/jornadas/participacion';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { obtenerFotosDeJornada } from '@/lib/fotosStore';
-import { obtenerMiAsistenciaEnJornada, obtenerResponsableDeGrupo } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { crearSolicitudRevision, obtenerMiSolicitud } from '@/lib/revisionesStore';
 import { rutas } from '@/lib/rutas';
 
-const FUENTES = ['grupos', 'revisiones', 'fotos'] as const;
+const FUENTES = ['revisiones', 'fotos'] as const;
 
 /**
  * Mi registro (17): marcas, duracion, tiempo reconocido y motivo del ajuste.
@@ -19,20 +19,23 @@ const FUENTES = ['grupos', 'revisiones', 'fotos'] as const;
  * (17b) y no cambia horas ni asistencia (HU13 CA02).
  */
 export function useMiRegistro() {
-  const contexto = useContextoJornada(FUENTES);
+  const contexto = useContextoJornada();
   const { grupoId, jornadaId, jornada, sesion, rol } = contexto;
   // Se vuelve al origen (jornada o Mi historial); sin historial, a Mi historial.
   const volver = useVolver(rutas.historial(grupoId));
 
-  const datos = useDatosStore(
+  const media = useDatosStore(
     () => ({
-      asistencia: jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined,
       solicitud: jornadaId ? obtenerMiSolicitud(jornadaId) : undefined,
-      responsable: grupoId ? obtenerResponsableDeGrupo(grupoId) : undefined,
       misFotos: jornadaId ? obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === sesion?.id).length : 0,
     }),
     FUENTES,
   );
+  const datos = {
+    ...media,
+    asistencia: asistenciaDe(contexto.datos, jornadaId, sesion?.id),
+    responsable: integrantesActivos(contexto.datos).find((i) => i.rol === 'responsable')?.usuario,
+  };
 
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [motivo, setMotivo] = useState('');

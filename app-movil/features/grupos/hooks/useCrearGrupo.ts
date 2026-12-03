@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { useAccion } from '@/hooks/useAccion';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
@@ -13,27 +14,24 @@ export function useCrearGrupo() {
   const [descripcion, setDescripcion] = useState('');
   const [errorNombre, setErrorNombre] = useState('');
   const [errorGeneral, setErrorGeneral] = useState('');
-  const [enviando, setEnviando] = useState(false);
+  const accion = useAccion(crearGrupo);
 
   const crear = async () => {
-    if (enviando) return;
+    if (accion.isPending) return;
     setErrorGeneral('');
     if (!nombre.trim()) {
       hapticaError();
       setErrorNombre('Escribe el nombre del grupo.');
       return;
     }
-    setEnviando(true);
     try {
-      const nuevo = await crearGrupo({ nombre, descripcion });
+      const nuevo = await accion.mutateAsync({ nombre, descripcion });
       hapticaExito();
       // replace: volver desde el grupo nuevo lleva a Mis grupos, no al formulario.
       router.replace(rutas.grupo(nuevo.id));
     } catch (error) {
       hapticaError();
       setErrorGeneral(mensajeDeError(error, 'No pudimos crear el grupo. Intenta de nuevo.'));
-    } finally {
-      setEnviando(false);
     }
   };
 
@@ -42,7 +40,7 @@ export function useCrearGrupo() {
     descripcion,
     errorNombre,
     errorGeneral,
-    enviando,
+    enviando: accion.isPending,
     cambiarNombre: (valor: string) => {
       setNombre(valor);
       setErrorNombre('');

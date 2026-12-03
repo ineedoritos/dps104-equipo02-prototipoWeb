@@ -25,7 +25,7 @@ export default function MisGruposScreen() {
   );
 
   return (
-    <Pantalla onRefrescar={consulta.recargar} refrescable>
+    <Pantalla onRefrescar={consulta.refetch} refrescable>
       <EstadoConsulta consulta={consulta}>
         {({ grupos, enCurso }) =>
           grupos.length === 0 ? (

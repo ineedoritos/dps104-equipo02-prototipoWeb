@@ -123,7 +123,7 @@ export default function ConfiguracionGrupoScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton onPress={datos.salir} titulo="Salir del grupo" variante="peligro" />
+            <Boton cargando={datos.saliendo} onPress={datos.salir} titulo="Salir del grupo" variante="peligro" />
             <Boton onPress={datos.cancelarSalida} titulo="Volver" variante="secundario" />
           </>
         }

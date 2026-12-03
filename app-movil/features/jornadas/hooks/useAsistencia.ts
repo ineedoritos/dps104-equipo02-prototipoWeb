@@ -1,18 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { asistenciasDeJornada, participantesActivos } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import {
-  obtenerAsistenciasDeJornada,
-  obtenerParticipantesActivos,
-} from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
-import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
-import { registrarAsistenciaManual } from '@/lib/servicios/asistencias';
+import { registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
 interface Borrador {
@@ -36,14 +32,15 @@ export function useAsistencia() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState(false);
-  const [enviando, setEnviando] = useState(false);
+  // En serie: si una falla, las anteriores quedan guardadas y se puede reintentar.
+  const envio = useAccion(async (lote: RegistroManual[]) => {
+    for (const registro of lote) await registrarAsistenciaManual(registro);
+  });
 
-  const { participantes, registros } = useDatosStore(() => ({
-    participantes: grupoId ? obtenerParticipantesActivos(grupoId) : [],
-    registros: new Map<string, Asistencia>(
-      (jornadaId ? obtenerAsistenciasDeJornada(jornadaId) : []).map((r) => [r.participante_id, r]),
-    ),
-  }));
+  const participantes = participantesActivos(contexto.datos);
+  const registros = new Map<string, Asistencia>(
+    asistenciasDeJornada(contexto.datos, jornadaId).map((r) => [r.participante_id, r]),
+  );
 
   // En manual se parte de "presente" y se marcan las excepciones; en QR, sin marca = sin registro.
   const estadoInicial: EstadoAsistencia | null = jornada?.modalidad_asistencia === 'manual' ? 'presente' : null;
@@ -73,29 +70,20 @@ export function useAsistencia() {
    * Envia solo lo que cambio: reenviar un registro igual borraria sus horas.
    * Quien queda sin marca no se envia (el registro no se elimina).
    */
-  const registrar = async (jornadaActual: string, usuarios: string[]) => {
-    try {
-      for (const participanteId of usuarios) {
-        const estado = estadoDe(participanteId);
-        const previo = registros.get(participanteId);
-        const motivo = motivoDe(participanteId);
-        if (!estado || (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo)) continue;
-        await registrarAsistenciaManual({
-          jornadaId: jornadaActual,
-          participanteId,
-          estado,
-          motivoAusencia: motivo || undefined,
-        });
-      }
-    } finally {
-      await sincronizarGrupo(grupoId).catch(() => undefined);
-    }
+  const registrar = (jornadaActual: string, usuarios: string[]) => {
+    const lote = usuarios.flatMap((participanteId): RegistroManual[] => {
+      const estado = estadoDe(participanteId);
+      const previo = registros.get(participanteId);
+      const motivo = motivoDe(participanteId);
+      if (!estado || (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo)) return [];
+      return [{ jornadaId: jornadaActual, participanteId, estado, motivoAusencia: motivo || undefined }];
+    });
+    return envio.mutateAsync(lote);
   };
 
   const guardar = async () => {
-    if (!jornada || enviando) return;
+    if (!jornada || envio.isPending) return;
     setError('');
-    setEnviando(true);
     try {
       await registrar(jornada.id, participantes.map((p) => p.usuario_id));
       setBorradores({});
@@ -104,17 +92,14 @@ export function useAsistencia() {
     } catch (err) {
       hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la asistencia. Intenta de nuevo.'));
-    } finally {
-      setEnviando(false);
     }
   };
 
   /** Guarda lo marcado (para no perderlo) y abre la ficha de la persona. */
   const abrirFicha = async (usuarioId: string) => {
-    if (!jornada || enviando) return;
+    if (!jornada || envio.isPending) return;
     setError('');
     const pendientes = Object.keys(borradores);
-    setEnviando(true);
     try {
       if (pendientes.length > 0 || !registros.has(usuarioId)) {
         await registrar(jornada.id, [...new Set([...pendientes, usuarioId])]);
@@ -123,8 +108,6 @@ export function useAsistencia() {
       router.push(rutas.fichaParticipante(ids, usuarioId));
     } catch (err) {
       setError(mensajeDeError(err, 'Completa los motivos pendientes antes de abrir la ficha.'));
-    } finally {
-      setEnviando(false);
     }
   };
 
@@ -151,6 +134,7 @@ export function useAsistencia() {
     seleccionarEstado,
     cambiarMotivo,
     guardar,
+    enviando: envio.isPending,
     guardado,
     abrirFicha,
     aprobables,

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerIntegrantesActivos } from '@/lib/gruposStore';
 import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
-import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
 import { cambiarRolIntegrante, retirarIntegrante } from '@/lib/servicios/integrantes';
 import type { RolGrupo } from '@/types/dominio';
@@ -20,11 +19,13 @@ export function useGestionIntegrante() {
   const integranteId = useParametro('integranteId');
   const volver = useVolver(rutas.integrantes(contexto.grupoId));
 
-  const integrante = useDatosStore(() =>
-    contexto.grupoId
-      ? obtenerIntegrantesActivos(contexto.grupoId).find((item) => item.id === integranteId)
-      : undefined,
+  const { grupoId } = contexto;
+  const integrante = integrantesActivos(contexto.datos).find((item) => item.id === integranteId);
+  const cambioRol = useAccion((e: { usuarioId: string; rol: RolGrupo }) =>
+    cambiarRolIntegrante(grupoId, e.usuarioId, e.rol),
   );
+  const retiro = useAccion((usuarioId: string) => retirarIntegrante(grupoId, usuarioId));
+  const enviando = cambioRol.isPending || retiro.isPending;
 
   const [rol, setRol] = useState<RolGrupo | null>(null);
   const [error, setError] = useState('');
@@ -32,12 +33,11 @@ export function useGestionIntegrante() {
   const rolElegido = rol ?? integrante?.rol ?? 'participante';
 
   const guardarRol = async () => {
-    if (!integrante) return;
+    if (!integrante || enviando) return;
     setError('');
     try {
       if (rolElegido !== integrante.rol) {
-        await cambiarRolIntegrante(contexto.grupoId, integrante.usuario_id, rolElegido);
-        await sincronizarGrupo(contexto.grupoId);
+        await cambioRol.mutateAsync({ usuarioId: integrante.usuario_id, rol: rolElegido });
         hapticaExito();
       }
       volver();
@@ -48,11 +48,10 @@ export function useGestionIntegrante() {
   };
 
   const retirar = async () => {
-    if (!integrante) return;
+    if (!integrante || enviando) return;
     setError('');
     try {
-      await retirarIntegrante(contexto.grupoId, integrante.usuario_id);
-      await sincronizarGrupo(contexto.grupoId);
+      await retiro.mutateAsync(integrante.usuario_id);
       hapticaAdvertencia();
       setConfirmarRetiro(false);
       volver();
@@ -69,6 +68,7 @@ export function useGestionIntegrante() {
     rolElegido,
     cambioPendiente: Boolean(integrante && rolElegido !== integrante.rol),
     setRol,
+    enviando,
     error,
     guardarRol,
     confirmarRetiro,

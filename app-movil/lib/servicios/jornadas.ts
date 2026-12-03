@@ -80,3 +80,18 @@ export function editarJornada(existente: Jornada, datos: DatosJornada): Promise<
 export function cancelarJornada(jornadaId: string): Promise<Jornada> {
   return actualizar(jornadaId, { cancelada: true });
 }
+
+/** Fija el punto de referencia de la jornada (HU11). */
+export function confirmarUbicacion(
+  jornadaId: string,
+  lectura: { latitud: number; longitud: number; precision_metros: number; lugar?: string | null },
+): Promise<Jornada> {
+  return actualizar(jornadaId, {
+    ref_latitud: lectura.latitud,
+    ref_longitud: lectura.longitud,
+    ref_ubicacion_en: new Date().toISOString(),
+    ref_precision_metros: Math.round(lectura.precision_metros),
+    ref_origen: 'gps',
+    ref_direccion: lectura.lugar ?? null,
+  });
+}

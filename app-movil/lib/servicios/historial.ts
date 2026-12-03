@@ -17,7 +17,7 @@ export async function obtenerDatosHistorial(): Promise<DatosHistorial> {
   const [membresias, asistencias] = await Promise.all([
     supabase
       .from('integrantes_grupo')
-      .select('id, grupo_id, usuario_id, rol, unido_en, retirado_en')
+      .select(`id, grupo_id, usuario_id, rol, unido_en, retirado_en, grupo:grupos(${COLUMNAS_GRUPO})`)
       .eq('usuario_id', usuarioId),
     supabase
       .from('asistencias')
@@ -28,6 +28,10 @@ export async function obtenerDatosHistorial(): Promise<DatosHistorial> {
   if (asistencias.error) throw aErrorDominio(asistencias.error);
 
   const grupos = new Map<string, Grupo>();
+  // Incluye mis grupos sin registros todavia (la RLS puede ocultar los que deje).
+  for (const { grupo } of membresias.data) {
+    if (grupo) grupos.set(grupo.id, aGrupo(grupo));
+  }
   const jornadas: Jornada[] = [];
   const registros = asistencias.data.map(({ jornada, ...fila }) => {
     const { grupo, ...filaJornada } = jornada;
@@ -37,7 +41,7 @@ export async function obtenerDatosHistorial(): Promise<DatosHistorial> {
   });
 
   return {
-    membresias: membresias.data.map((m) => ({ ...m, rol: aRol(m.rol) })),
+    membresias: membresias.data.map(({ grupo: _grupo, ...m }) => ({ ...m, rol: aRol(m.rol) })),
     grupos: [...grupos.values()],
     jornadas,
     asistencias: registros,

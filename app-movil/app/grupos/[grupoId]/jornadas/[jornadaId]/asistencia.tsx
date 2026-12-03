@@ -61,7 +61,7 @@ export default function AsistenciaScreen() {
             <Texto centrado cifras tono="suave" variante="leyenda">
               {conteo.presentes} presentes · {conteo.ausentes + conteo.justificadas} ausentes · {conteo.sinRegistro} sin registrar
             </Texto>
-            <Boton deshabilitado={jornada.cancelada} onPress={a.guardar} titulo="Guardar asistencia" />
+            <Boton cargando={a.enviando} deshabilitado={jornada.cancelada} onPress={a.guardar} titulo="Guardar asistencia" />
             {jornada.requiere_validacion ? (
               <Boton
                 deshabilitado={a.aprobables === 0 || jornada.cancelada || a.hayCambios}

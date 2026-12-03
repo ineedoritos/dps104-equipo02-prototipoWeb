@@ -2,14 +2,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
+import { asistenciaDe } from '@/features/grupos/modelo';
 import { usePermisoCamara } from '@/features/jornadas/hooks/usePermisoCamara';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerMiAsistenciaEnJornada } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito, hapticaToque } from '@/lib/haptica';
-import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
 import { registrarAsistenciaQR } from '@/lib/servicios/qr';
 import {
@@ -50,7 +49,10 @@ export function useEscanerQR() {
   const [entradaManual, setEntradaManual] = useState(false);
   const [codigoManual, setCodigoManualEstado] = useState('');
 
-  const miAsistencia = useDatosStore(() => (jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined));
+  const miAsistencia = asistenciaDe(contexto.datos, jornadaId, contexto.sesion?.id);
+  const envio = useAccion((e: { codigo: string; ubicacion?: LecturaUbicacion }) =>
+    registrarAsistenciaQR(e.codigo, e.ubicacion),
+  );
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
 
   const motivoBloqueo = !jornada
@@ -66,8 +68,7 @@ export function useEscanerQR() {
   const registrarMarca = async (codigo: string, ubicacion?: LecturaUbicacion) => {
     if (!jornada) return;
     setFase('procesando');
-    const resultado = await registrarAsistenciaQR(codigo, ubicacion);
-    await sincronizarGrupo(grupoId).catch(() => undefined);
+    const resultado = await envio.mutateAsync({ codigo, ubicacion });
     hapticaExito();
     router.replace(
       rutas.confirmacionQR(

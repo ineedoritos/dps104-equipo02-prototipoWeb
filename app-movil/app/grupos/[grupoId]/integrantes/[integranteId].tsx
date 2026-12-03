@@ -34,6 +34,7 @@ export default function GestionarIntegranteScreen() {
         <>
           <Boton
             deshabilitado={!datos.cambioPendiente}
+            cargando={datos.enviando}
             onPress={datos.guardarRol}
             titulo="Guardar rol"
           />
@@ -58,7 +59,7 @@ export default function GestionarIntegranteScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton onPress={datos.retirar} titulo="Retirar integrante" variante="peligro" />
+            <Boton cargando={datos.enviando} onPress={datos.retirar} titulo="Retirar integrante" variante="peligro" />
             <Boton onPress={datos.cancelarRetiro} titulo="Volver" variante="secundario" />
           </>
         }

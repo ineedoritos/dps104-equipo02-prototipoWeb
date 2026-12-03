@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
@@ -41,7 +42,8 @@ export default function DetalleJornadaScreen() {
   const permiteFotos = jornada.modo_fotos !== 'no_permitidas';
 
   return (
-    <Pantalla onVolver={d.volver} titulo={jornada.titulo}>
+    <Pantalla onRefrescar={d.consulta.refetch} onVolver={d.volver} refrescable titulo={jornada.titulo}>
+      <AvisoConsulta consulta={d.consulta} />
       <CabeceraJornada estado={estado} grupo={grupo} jornada={jornada} />
       {d.error ? <Aviso texto={d.error} tipo="error" /> : null}
 
@@ -131,7 +133,7 @@ export default function DetalleJornadaScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton onPress={d.cancelar} titulo="Confirmar cancelación" variante="peligro" />
+            <Boton cargando={d.cancelando} onPress={d.cancelar} titulo="Confirmar cancelación" variante="peligro" />
             <Boton onPress={d.cerrarCancelacion} titulo="Volver" variante="secundario" />
           </>
         }

@@ -14,6 +14,16 @@ import type { Database } from '@/types/supabase';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const llavePublica = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
+/** Con mala señal una peticion puede colgarse: a los 15 s se corta y se ofrece reintentar. */
+const LIMITE_MS = 15_000;
+
+function fetchConLimite(entrada: RequestInfo | URL, opciones: RequestInit = {}): Promise<Response> {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), LIMITE_MS);
+  opciones.signal?.addEventListener('abort', () => control.abort());
+  return fetch(entrada, { ...opciones, signal: control.signal }).finally(() => clearTimeout(temporizador));
+}
+
 /** `false` si falta el `.env`: la app sigue con el mock y los servicios avisan. */
 export const supabaseConfigurado = Boolean(url && llavePublica);
 
@@ -21,6 +31,7 @@ export const supabase = createClient<Database>(
   url ?? 'http://localhost:54321',
   llavePublica ?? 'sin-configurar',
   {
+    global: { fetch: fetchConLimite },
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,

@@ -1,11 +1,10 @@
 import { useState } from 'react';
 
-import { useConsulta } from '@/hooks/useConsulta';
+import { useReporteQuery } from '@/features/grupos/consultas';
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { rangoDePeriodo, type PeriodoReporte } from '@/features/grupos/periodo';
 import { useContextoGrupo } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { fechaEnZona } from '@/lib/fecha';
-import { obtenerIntegrantesActivos, rangoDePeriodo, type PeriodoReporte } from '@/lib/gruposStore';
-import { obtenerReporteGrupo } from '@/lib/servicios/reportes';
 
 /** Tasa = presentes / (presentes + ausencias) x 100 (HU15 CA02); null si no hay datos. */
 export function calcularTasa(presentes: number, ausencias: number): number | null {
@@ -22,17 +21,10 @@ export function useReportesGrupo() {
   const [hasta, setHasta] = useState(() => fechaEnZona());
   const [busqueda, setBusqueda] = useState('');
 
-  const integrantes = useDatosStore(() => (grupoId ? obtenerIntegrantesActivos(grupoId) : []));
-  const usuarios = new Map(integrantes.map((i) => [i.usuario_id, i.usuario]));
-  const { fechaDesde, fechaHasta } = rangoDePeriodo({ periodo, desde, hasta });
-  const consulta = useConsulta(
-    async () =>
-      grupoId && esResponsable
-        ? obtenerReporteGrupo(grupoId, { fechaDesde, fechaHasta }, usuarios)
-        : null,
-    [grupoId, esResponsable, fechaDesde, fechaHasta, integrantes.length],
-  );
-  const reporte = consulta.datos ?? null;
+  const usuarios = new Map(integrantesActivos(contexto.datos).map((i) => [i.usuario_id, i.usuario]));
+  const rango = rangoDePeriodo({ periodo, desde, hasta });
+  const consulta = useReporteQuery(grupoId, rango, usuarios, esResponsable);
+  const reporte = consulta.data ?? null;
 
   const ausencias = reporte ? reporte.totalJustificadas + reporte.totalAusentesSinMotivo : 0;
 

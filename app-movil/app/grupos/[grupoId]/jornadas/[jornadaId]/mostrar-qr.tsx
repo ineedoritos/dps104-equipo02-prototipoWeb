@@ -24,7 +24,7 @@ export default function MostrarQRScreen() {
       onVolver={qr.volver}
       pie={
         <>
-          <Boton deshabilitado={!qr.disponible} onPress={qr.regenerar} titulo="Regenerar QR" />
+          <Boton cargando={qr.generando} deshabilitado={!qr.disponible} onPress={qr.regenerar} titulo="Regenerar QR" />
           <Boton onPress={qr.volver} titulo="Volver a la jornada" variante="secundario" />
         </>
       }

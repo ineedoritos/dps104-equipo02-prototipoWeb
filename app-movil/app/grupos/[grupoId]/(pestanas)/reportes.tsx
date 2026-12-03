@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { BarraApilada } from '@/components/ui/BarraApilada';
 import { CampoTexto } from '@/components/ui/CampoTexto';
@@ -8,7 +9,6 @@ import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { FilaLista } from '@/components/ui/FilaLista';
 import { Icono } from '@/components/ui/Icono';
 import { Metrica } from '@/components/ui/Metrica';
-import { Aviso } from '@/components/ui/Aviso';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Seccion } from '@/components/ui/Seccion';
 import { Tarjeta } from '@/components/ui/Tarjeta';
@@ -25,7 +25,7 @@ export default function ReportesGrupoScreen() {
   const datos = useReportesGrupo();
   const { reporte, grupo } = datos;
 
-  if (!datos.esResponsable || !reporte || !grupo) {
+  if (!datos.esResponsable || !grupo) {
     return (
       <Pantalla>
         <AvisoSinAcceso texto="Solo un responsable puede consultar los reportes del grupo." />
@@ -34,8 +34,7 @@ export default function ReportesGrupoScreen() {
   }
 
   return (
-    <Pantalla onRefrescar={datos.consulta.recargar} refrescable>
-      {datos.consulta.error ? <Aviso texto={datos.consulta.error.message} tipo="error" /> : null}
+    <Pantalla onRefrescar={datos.consulta.refetch} refrescable>
       <FiltroPeriodo
         desde={datos.desde}
         hasta={datos.hasta}
@@ -45,7 +44,9 @@ export default function ReportesGrupoScreen() {
         periodo={datos.periodo}
       />
 
-      {datos.sinDatos ? (
+      {!reporte ? (
+        <EstadoConsulta consulta={datos.consulta}>{() => null}</EstadoConsulta>
+      ) : datos.sinDatos ? (
         <EstadoVacio
           descripcion="Cambia el período o registra asistencias para ver la participación del grupo."
           icono="reportes"

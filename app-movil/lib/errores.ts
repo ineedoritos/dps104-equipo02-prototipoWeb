@@ -92,7 +92,7 @@ export function aErrorDominio(error: unknown): ErrorDominio {
     return new ErrorDominio('ERR_NO_AUTORIZADO', MENSAJES.ERR_NO_AUTORIZADO!);
   }
 
-  if (/network request failed|failed to fetch|fetch failed|timeout/i.test(mensaje)) {
+  if (/network request failed|failed to fetch|fetch failed|timeout|abort/i.test(mensaje)) {
     return new ErrorDominio('ERR_SIN_CONEXION', MENSAJES.ERR_SIN_CONEXION!);
   }
 

@@ -1,15 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { useConsulta } from '@/hooks/useConsulta';
-import { useDatosStore } from '@/hooks/useDatosStore';
+import { useHistorialQuery } from '@/features/historial/consultas';
+import { gruposDeHistorial, resumirHistorial } from '@/features/historial/modelo';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { formatearDia } from '@/lib/fecha';
 import { capitalizar } from '@/lib/formato';
-import { obtenerMiHistorial, obtenerMisGruposParaHistorial } from '@/lib/gruposStore';
-import { reflejarHistorial } from '@/lib/puenteMock';
-import { obtenerDatosHistorial } from '@/lib/servicios/historial';
+import type { DatosHistorial } from '@/lib/servicios/historial';
 import type { RegistroHistorial } from '@/types/dominio';
+
+const SIN_DATOS: DatosHistorial = { membresias: [], grupos: [], jornadas: [], asistencias: [] };
 
 export type FilaHistorial =
   | { tipo: 'mes'; clave: string; titulo: string }
@@ -36,12 +36,8 @@ function agruparPorMes(registros: RegistroHistorial[]): FilaHistorial[] {
  * filtro por grupo. Acepta `grupoId` al llegar desde un grupo.
  */
 export function useMiHistorial() {
-  const sesion = useSesionRequerida();
-  const consulta = useConsulta(async () => {
-    const datos = await obtenerDatosHistorial();
-    reflejarHistorial(datos);
-    return datos;
-  }, [sesion?.id]);
+  useSesionRequerida();
+  const consulta = useHistorialQuery();
   const { grupoId } = useLocalSearchParams<{ grupoId?: string }>();
   const grupoParam = typeof grupoId === 'string' && grupoId ? grupoId : undefined;
 
@@ -53,10 +49,9 @@ export function useMiHistorial() {
     setFiltroGrupo(grupoParam);
   }
 
-  const { grupos, resumen } = useDatosStore(() => ({
-    grupos: obtenerMisGruposParaHistorial(),
-    resumen: obtenerMiHistorial(filtroGrupo),
-  }));
+  const datos = consulta.data ?? SIN_DATOS;
+  const grupos = gruposDeHistorial(datos);
+  const resumen = resumirHistorial(datos, filtroGrupo);
 
   return {
     consulta,

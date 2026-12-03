@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -26,7 +27,7 @@ export interface PantallaProps {
   /** Muestra el gesto de deslizar para actualizar. */
   refrescable?: boolean;
   /** Recarga real de datos remotos (`recargar` de `useConsulta`). */
-  onRefrescar?: () => Promise<void>;
+  onRefrescar?: () => Promise<unknown>;
   children: ReactNode;
 }
 
@@ -49,7 +50,8 @@ export function Pantalla({
   const refrescar = () => {
     hapticaToque();
     setRefrescando(true);
-    if (onRefrescar) {
+    // Sin red la consulta queda en pausa: no dejar el indicador girando.
+    if (onRefrescar && onlineManager.isOnline()) {
       void onRefrescar().finally(() => setRefrescando(false));
       return;
     }

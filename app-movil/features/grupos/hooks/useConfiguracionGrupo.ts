@@ -1,13 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerIntegrantesActivos } from '@/lib/gruposStore';
 import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
-import { reflejarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
 import { salirDelGrupo } from '@/lib/servicios/integrantes';
 import { actualizarConfiguracionGrupo, type ConfiguracionGrupo } from '@/lib/servicios/grupos';
@@ -23,13 +23,13 @@ export function useConfiguracionGrupo() {
   const volver = useVolver(rutas.grupo(grupoId));
 
   const [fallo, setFallo] = useState<{ mensaje: string; cambio: Partial<ConfiguracionGrupo> } | null>(null);
-  const [guardando, setGuardando] = useState(false);
+  const cliente = useQueryClient();
+  const ajuste = useAccion((cambio: Partial<ConfiguracionGrupo>) => actualizarConfiguracionGrupo(grupoId, cambio));
+  const [saliendo, setSaliendo] = useState(false);
   const [sucesorId, setSucesorId] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
 
-  const otros = useDatosStore(() =>
-    grupoId ? obtenerIntegrantesActivos(grupoId).filter((i) => i.usuario_id !== sesion?.id) : [],
-  );
+  const otros = integrantesActivos(contexto.datos).filter((i) => i.usuario_id !== sesion?.id);
 
   const valores: ConfiguracionGrupo | null = grupo
     ? {
@@ -44,16 +44,13 @@ export function useConfiguracionGrupo() {
 
   /** Cada ajuste se guarda al tocarlo; si falla, se ofrece reintentar ese mismo cambio. */
   const aplicar = async (cambio: Partial<ConfiguracionGrupo>) => {
-    if (!valores || guardando) return;
-    setGuardando(true);
+    if (!valores || ajuste.isPending) return;
     try {
-      reflejarGrupo(await actualizarConfiguracionGrupo(grupoId, cambio));
+      await ajuste.mutateAsync(cambio);
       setFallo(null);
     } catch (err) {
       hapticaError();
       setFallo({ cambio, mensaje: mensajeDeError(err, 'No pudimos guardar el cambio. Intenta de nuevo.') });
-    } finally {
-      setGuardando(false);
     }
   };
 
@@ -69,15 +66,21 @@ export function useConfiguracionGrupo() {
   const sucesor = otros.find((i) => i.id === sucesorId);
 
   const salir = async () => {
+    if (saliendo) return;
+    setSaliendo(true);
     try {
       await salirDelGrupo(grupoId, sucesor?.usuario_id);
       hapticaAdvertencia();
       setConfirmarSalida(false);
       router.dismissTo(rutas.misGrupos);
+      // Despues de salir: refrescar antes dejaria esta pantalla sin grupo.
+      void cliente.invalidateQueries();
     } catch (err) {
       hapticaError();
       setConfirmarSalida(false);
       setFallo({ cambio: {}, mensaje: mensajeDeError(err, 'No pudimos sacarte del grupo. Intenta de nuevo.') });
+    } finally {
+      setSaliendo(false);
     }
   };
 
@@ -86,6 +89,8 @@ export function useConfiguracionGrupo() {
     volver,
     valores,
     cambiar,
+    guardando: ajuste.isPending,
+    saliendo,
     fallo,
     reintentar: () => fallo && aplicar(fallo.cambio),
     otros,

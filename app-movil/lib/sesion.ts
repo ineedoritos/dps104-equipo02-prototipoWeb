@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { consultaCliente } from '@/lib/consultaCliente';
 import { escucharSesion, obtenerPerfil } from '@/lib/servicios/cuenta';
 import { estadoGrupos, guardarEstadoGrupos } from '@/lib/store';
 import { supabaseConfigurado } from '@/lib/supabase';
@@ -13,6 +14,8 @@ import type { UsuarioCuenta } from '@/types/dominio';
 
 /** Guarda la sesion de inmediato (antes de navegar), sin esperar al evento de Auth. */
 export function establecerSesion(usuario: UsuarioCuenta | null): void {
+  // Otra cuenta (o ninguna) no debe ver datos guardados de la anterior.
+  if (estadoGrupos().sesionActual?.id !== usuario?.id) consultaCliente.clear();
   guardarEstadoGrupos({ sesionActual: usuario, sesionLista: true });
 }
 

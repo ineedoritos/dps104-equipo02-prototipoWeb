@@ -38,7 +38,7 @@ export default function FichaParticipanteScreen() {
   return (
     <Pantalla
       onVolver={f.volver}
-      pie={<Boton deshabilitado={jornada.cancelada} onPress={f.guardar} titulo="Guardar cambios" />}
+      pie={<Boton cargando={f.enviando} deshabilitado={jornada.cancelada} onPress={f.guardar} titulo="Guardar cambios" />}
       titulo="Ficha del participante"
     >
       <Texto tono="suave" variante="cuerpoSm">
