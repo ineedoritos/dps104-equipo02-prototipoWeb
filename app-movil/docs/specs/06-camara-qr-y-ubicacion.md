@@ -61,6 +61,8 @@ Fuentes: [expo-camera v58](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), 
 
 **Fuera de alcance:** validación real del token en Supabase, linterna y zoom.
 
+> **Al conectar Supabase (`[HU08a]`, `[HU08b]`, `ADR-007`):** se borra `lib/qrDemo.ts` y el log del código en consola; Mostrar QR codifica el `codigo_hash` real de `codigos_qr` y el escáner (cámara y código escrito) llama a `registrar_asistencia_qr`. `CA-A1` y `CA-A4` pasan a probarse con el código real.
+
 ---
 
 <a id="tarea-b"></a>
@@ -164,7 +166,7 @@ Sin limitar al país, "UDB" y "UCA" devuelven lugares de Europa y de Nicaragua: 
 
 **Decisión pendiente para una persona:** una foto elegida de la galería puede haber sido tomada en otro momento o lugar. Esta implementación guarda `origen` (`'camara' | 'galeria'`) en `fotos_jornada` y lo muestra al responsable en el detalle de la foto. Por confirmar con el equipo si se mantiene la galería habilitada para todas las jornadas con fotos o si más adelante se agrega una opción por grupo para exigir solo cámara.
 
-**Fuera de alcance:** subida a Supabase Storage, edición o recorte de la foto y selección múltiple de fotos.
+**Fuera de alcance:** edición o recorte de la foto y selección múltiple al elegir de la galería. La subida a Supabase Storage va en `[HU10-DB]` (`docs/database.md#storage`).
 
 ---
 

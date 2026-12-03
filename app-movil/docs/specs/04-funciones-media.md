@@ -1,6 +1,8 @@
 # Spec 04 · Funciones opcionales (Prioridad Media)
 
 Módulo de prioridad **Media** (`RF10`–`RF13`, `RF16`).
+> **Estado (2026-12-02):** la interfaz de las cinco historias ya está hecha con datos de prueba (issues #25, #26, #28, #30 y #31, cerradas). Falta conectarlas a Supabase en las issues `HU10-DB`, `HU11-DB`, `HU12-DB`, `HU13-DB` y `HU16-DB` (`ADR-007`, `docs/issues-backlog.md#migracion`).
+>
 > **Regla de implementación:** se construyen **después** de tener el `MVP · Alta` estable (corte 1-dic). Sus tablas y columnas ya están contempladas en `docs/database.md` desde el inicio para evitar migraciones destructivas. Orden sugerido tras la prueba del 2–4 dic: **1) `HU11` (GPS)**, **2) `HU16` (Notificaciones + Push Android)**, **3) `HU13` (Revisiones)**, **4) `HU10` (Fotos)**, **5) `HU12` (Validación)**.
 
 ---
@@ -64,3 +66,4 @@ Módulo de prioridad **Media** (`RF10`–`RF13`, `RF16`).
   - `CA02`: El responsable recibe notificación cuando se crea una solicitud de revisión (`HU13`).
   - `CA03`: La bandeja in-app muestra únicamente las notificaciones propias con fecha y estado `leida` / `no leida`.
   - `CA04`: Si el usuario concedió permiso en Android (Development Build + FCM v1), además recibe notificación push; si lo negó, la ve en la bandeja in-app. **Prohibido** enviar notificaciones por cada llegada QR, SMS o correo. Los reintentos **no duplican** notificaciones (`clave_unica` en BD).
+- **Implementación:** las notificaciones las crean triggers del servidor (`docs/database.md#triggers`); la app solo las lee y las marca como leídas. El push por FCM se agrega después sobre la misma tabla (`[SETUP-03]`).

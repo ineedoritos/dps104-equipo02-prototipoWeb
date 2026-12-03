@@ -17,7 +17,7 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - **Separación Alta vs Media:** no implementes lógica de prioridad **Media** (`HU10`–`HU13`, `HU16`) dentro de una issue de prioridad **Alta**, salvo mantener intactos los campos/hooks ya previstos en `docs/database.md`.
 - **Glosario de dominio:** en la BD y el código usamos **`jornadas`** (equivalente a *"actividades"* en el documento T1). Una jornada dura **un solo día** en zona horaria `America/El_Salvador` (UTC-6).
 - **Base de datos en español:** respeta exactamente los nombres de tablas, columnas y funciones SQL en `docs/database.md` (en español, `snake_case`, sin tildes ni `ñ`).
-- **Seguridad (RNF03):** jamás pongas `service_role` ni credenciales privadas en la app Expo. Toda autorización y validación sensible vive en **RLS** y en los **4 RPCs** de PostgreSQL.
+- **Seguridad (RNF03):** jamás pongas `service_role` ni credenciales privadas en la app Expo. Toda autorización y validación sensible vive en **RLS** y en los **RPCs** de PostgreSQL (`docs/database.md#rpc`).
 - **Estados obligatorios en toda pantalla (RNF04):** toda vista con datos remotos o permisos debe manejar estado `cargando`, `vacío`, `error visible con reintento seguro` y denegación de permisos sin crashear.
 - **Copy de interfaz user-friendly:** los textos visibles para el usuario **no deben incluir** claves internas de seguimiento (`HUxx`, `SETUP-xx`, `RNFxx`, `SCREEN-xx`), referencias a issues, specs o ADRs, nombres de tablas/campos ni notas de implementación (por ejemplo, *"pantalla base"*, *"mock"* o *"pendiente de HUxx"*). Usa español claro y orientado a la tarea de la persona.
 
@@ -27,6 +27,7 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - `features/<area>/components/`: **composicion** de la feature, con props de datos y eventos (`JornadaCard`, `AsistenciaItem`, `AvisoPermiso`...). Los nombres siguen las tablas 30 y 31 de la T Fase 2.
 - `components/ui/`: primitivas de Forma (`Pantalla`, `Texto`, `Tarjeta`, `FilaLista`, `Metrica`, `Dialogo`, `Segmentado`, `Boton`...). Sin logica de dominio.
 - `hooks/`: hooks compartidos. Toda lectura de un store pasa por `useDatosStore`; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
+- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` dejan de leer el mock y llaman servicios con `hooks/useConsulta.ts`; las pantallas de `app/**` no cambian. Cada issue borra las funciones del mock (`lib/*Store.ts`, `data/*.json`) que deja sin uso.
 - `lib/rutas.ts`: mapa de navegacion. Se navega solo con `rutas.*`; no escribas `pathname` a mano.
 - La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
 - Inventario y reglas de retorno: `docs/screens/README.md`.

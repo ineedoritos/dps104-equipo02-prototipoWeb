@@ -5,6 +5,8 @@ Catálogo de issues del portal web de reportería (`Next.js + Tailwind CSS + sha
 
 ---
 
+> **Estado (2026-12-02):** `WEB-SETUP-01` y `WEB-UI-01` están cerradas (portal con datos de prueba). Las historias `WEB-01` a `WEB-07` leen el mismo proyecto Supabase que la app móvil; su esquema se versiona en `supabase/` en la raíz del repositorio (`app-movil/docs/adrs/ADR-007-migracion-mock-a-supabase.md`). `WEB-01` puede empezar en cuanto se integre `SETUP-02` (#10), en paralelo con la app móvil.
+
 ## 1. Convenciones diferenciadas de `app-movil`
 
 - **Milestone dedicado:** `Web · Reportería`
