@@ -87,16 +87,20 @@ export async function obtenerGrupoConRol(grupoId: string): Promise<GrupoConRol |
 }
 
 /** Crear grupo (03). El trigger `agregar_creador_como_responsable` agrega la membresia. */
-export async function crearGrupo(datos: { nombre: string; descripcion?: string }): Promise<Grupo> {
+export async function crearGrupo(datos: { id: string; nombre: string; descripcion?: string }): Promise<Grupo> {
   const usuarioId = await usuarioActualId();
   const descripcion = datos.descripcion?.trim();
   const { data, error } = await supabase
     .from('grupos')
-    .insert({ nombre: datos.nombre.trim(), descripcion: descripcion || null, creado_por: usuarioId })
+    .insert({ id: datos.id, nombre: datos.nombre.trim(), descripcion: descripcion || null, creado_por: usuarioId })
     .select(COLUMNAS_GRUPO)
     .single();
-  if (error) throw aErrorDominio(error);
-  return aGrupo(data);
+  if (!error) return aGrupo(data);
+
+  // Pudo crearse y perderse la respuesta (mala señal o reintento).
+  const previo = await supabase.from('grupos').select(COLUMNAS_GRUPO).eq('id', datos.id).maybeSingle();
+  if (previo.data) return aGrupo(previo.data);
+  throw aErrorDominio(error);
 }
 
 export type ConfiguracionGrupo = Pick<

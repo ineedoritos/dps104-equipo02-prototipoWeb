@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
 import { EncabezadoGrupo } from '@/features/grupos/components/EncabezadoGrupo';
 import { useMarcoGrupo } from '@/features/grupos/hooks/useMarcoGrupo';
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { colores, espaciados } from '@/lib/tema';
 
 /**
@@ -14,12 +15,13 @@ import { colores, espaciados } from '@/lib/tema';
 export default function SeccionesGrupoLayout() {
   const marco = useMarcoGrupo();
   const { grupo, rol, consulta } = marco;
+  const bordeInferior = useBordeInferior();
 
   // El layout del grupo solo deja pasar con los datos cargados.
   if (!grupo || !rol) return null;
 
   return (
-    <SafeAreaView edges={['bottom']} style={estilos.pantalla}>
+    <SafeAreaView edges={bordeInferior} style={estilos.pantalla}>
       <EncabezadoGrupo
         grupo={grupo}
         onCambiarSeccion={marco.cambiarSeccion}

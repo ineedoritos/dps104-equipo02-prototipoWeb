@@ -5,6 +5,7 @@ import { asistenciasDeJornada, participantesActivos } from '@/features/grupos/mo
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
+import { avisarError } from '@/lib/avisos';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
@@ -84,12 +85,15 @@ export function useAsistencia() {
   const guardar = async () => {
     if (!jornada || envio.isPending) return;
     setError('');
+    // Las marcas ya estan en pantalla: se confirma al instante y se revierte si falla.
+    setGuardado(true);
+    hapticaExito();
     try {
       await registrar(jornada.id, participantes.map((p) => p.usuario_id));
       setBorradores({});
-      setGuardado(true);
-      hapticaExito();
     } catch (err) {
+      setGuardado(false);
+      avisarError(mensajeDeError(err, 'No pudimos guardar la asistencia. Revisa la lista e intenta de nuevo.'));
       hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la asistencia. Intenta de nuevo.'));
     }

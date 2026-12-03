@@ -53,6 +53,7 @@ Todas las skills viven en la **raiz** del repositorio; no crees carpetas de skil
   cp -r .agents/skills .claude/skills && cp -r .agents/skills .commandcode/skills
   ```
 - `skills-lock.json` (raiz) registra el origen de las skills externas.
+- `migracion-supabase` aplica a `app-movil/`: mock a Supabase, datos remotos y estados de red.
 - `web-reporting-patterns` aplica a `app-web/`; las `awwwards-*`, `motion-authoring` y `recreate` son externas y de diseno web.
 - Para cambios de interfaz en `app-movil/`, usa `impeccable` para revisar los flujos y la claridad de las acciones. En la prueba manual de Android, revisa los headers y la barra de estado, el orden de tabs y filtros, el teclado en formularios, y las etiquetas de los botones con icono.
 - Para implementar interfaz nativa, usa `expo-native-ui` para componentes y layout, `expo-router` para navegacion, tabs y headers, y `vercel-react-native-skills` para patrones de React Native. Aplica las guias segun el SDK y las convenciones del proyecto.

@@ -30,7 +30,14 @@ export default function AsistenciaScreen() {
   if (a.guardado) {
     return (
       <Pantalla onVolver={a.volver} pie={<Boton onPress={a.volver} titulo="Finalizar" />} titulo="Asistencia actualizada">
-        <Aviso texto="Cambios guardados. Cada participante ya ve su registro actualizado." tipo="exito" />
+        <Aviso
+          texto={
+            a.enviando
+              ? 'Guardando los cambios…'
+              : 'Cambios guardados. Cada participante ya ve su registro actualizado.'
+          }
+          tipo={a.enviando ? 'info' : 'exito'}
+        />
         <View style={estilos.lista}>
           {a.participantes.map((p) => {
             const estado = a.estadoDe(p.usuario_id);
@@ -61,7 +68,7 @@ export default function AsistenciaScreen() {
             <Texto centrado cifras tono="suave" variante="leyenda">
               {conteo.presentes} presentes · {conteo.ausentes + conteo.justificadas} ausentes · {conteo.sinRegistro} sin registrar
             </Texto>
-            <Boton cargando={a.enviando} deshabilitado={jornada.cancelada} onPress={a.guardar} titulo="Guardar asistencia" />
+            <Boton deshabilitado={jornada.cancelada} onPress={a.guardar} titulo="Guardar asistencia" />
             {jornada.requiere_validacion ? (
               <Boton
                 deshabilitado={a.aprobables === 0 || jornada.cancelada || a.hayCambios}

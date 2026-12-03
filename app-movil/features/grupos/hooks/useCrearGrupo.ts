@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAccion } from '@/hooks/useAccion';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
+import { nuevoId } from '@/lib/id';
 import { rutas } from '@/lib/rutas';
 import { crearGrupo } from '@/lib/servicios/grupos';
 
@@ -15,6 +16,7 @@ export function useCrearGrupo() {
   const [errorNombre, setErrorNombre] = useState('');
   const [errorGeneral, setErrorGeneral] = useState('');
   const accion = useAccion(crearGrupo);
+  const [id] = useState(nuevoId);
 
   const crear = async () => {
     if (accion.isPending) return;
@@ -25,7 +27,7 @@ export function useCrearGrupo() {
       return;
     }
     try {
-      const nuevo = await accion.mutateAsync({ nombre, descripcion });
+      const nuevo = await accion.mutateAsync({ id, nombre, descripcion });
       hapticaExito();
       // replace: volver desde el grupo nuevo lleva a Mis grupos, no al formulario.
       router.replace(rutas.grupo(nuevo.id));

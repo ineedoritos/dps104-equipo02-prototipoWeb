@@ -11,6 +11,7 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 5. Guía de verificación manual para el humano: `docs/e2e-manual-guide.md`
 6. Sistema de diseno (Forma): `../DESIGN.md`, aplicado en `lib/tema.ts`
 7. Interfaz de prioridad Media (HU10 a HU13, HU16): guia de cada tarea en `docs/guias-ui-media/`
+8. Pasar algo del mock a Supabase: `docs/guia-migracion-supabase.md` y la skill `migracion-supabase`
 
 ## 2. Reglas de oro del proyecto
 - **No inventar alcance:** respeta estrictamente los *No-Goals* en `docs/specs/00-general.md` y la sección *"Fuera de alcance"* de cada issue.

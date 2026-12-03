@@ -37,7 +37,7 @@ function columnas(datos: DatosJornada, usaUbicacion: boolean) {
 }
 
 /** Crea la jornada copiando la configuracion vigente del grupo (HU05 CA02). */
-export async function crearJornada(grupoId: string, datos: DatosJornada): Promise<Jornada> {
+export async function crearJornada(id: string, grupoId: string, datos: DatosJornada): Promise<Jornada> {
   const grupo = await supabase
     .from('grupos')
     .select(
@@ -49,11 +49,15 @@ export async function crearJornada(grupoId: string, datos: DatosJornada): Promis
 
   const { data, error } = await supabase
     .from('jornadas')
-    .insert({ grupo_id: grupoId, ...grupo.data, ...columnas(datos, grupo.data.gps_habilitado) })
+    .insert({ id, grupo_id: grupoId, ...grupo.data, ...columnas(datos, grupo.data.gps_habilitado) })
     .select(COLUMNAS_JORNADA)
     .single();
-  if (error) throw aErrorDominio(error);
-  return aJornada(data);
+  if (!error) return aJornada(data);
+
+  // Pudo crearse y perderse la respuesta (mala señal o reintento).
+  const previa = await supabase.from('jornadas').select(COLUMNAS_JORNADA).eq('id', id).maybeSingle();
+  if (previa.data) return aJornada(previa.data);
+  throw aErrorDominio(error);
 }
 
 async function actualizar(jornadaId: string, cambios: Partial<Jornada>): Promise<Jornada> {

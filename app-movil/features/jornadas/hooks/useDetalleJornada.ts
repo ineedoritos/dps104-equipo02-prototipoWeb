@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import { useGrupoQuery } from '@/features/grupos/consultas';
 import { asistenciaDe, asistenciasDeJornada, resumenAsistencia } from '@/features/grupos/modelo';
+import { conJornadaCancelada } from '@/features/grupos/optimismo';
 import { calcularMiParticipacion } from '@/features/jornadas/participacion';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
@@ -30,7 +31,10 @@ export function useDetalleJornada() {
   const volver = useVolver(rutas.grupo(contexto.grupoId));
   const consulta = useGrupoQuery(contexto.grupoId);
   useRecargarAlEnfocar(consulta.refetch);
-  const cancelacion = useAccion(cancelarJornada);
+  const cancelacion = useAccion(cancelarJornada, {
+    optimista: { grupoId: contexto.grupoId, aplicar: conJornadaCancelada },
+    avisarFallo: 'No pudimos cancelar la jornada. Intenta de nuevo.',
+  });
   const ubicacion = useAccion((e: { id: string; lectura: LecturaUbicacion }) =>
     confirmarUbicacion(e.id, e.lectura),
   );
@@ -54,17 +58,11 @@ export function useDetalleJornada() {
     ? asistenciasDeJornada(contexto.datos, jornadaId).filter((a) => a.estado_validacion === 'pendiente').length
     : 0;
 
-  const cancelar = async () => {
-    if (!jornada || cancelacion.isPending) return;
-    try {
-      await cancelacion.mutateAsync(jornada.id);
-      hapticaAdvertencia();
-      setConfirmarCancelacion(false);
-    } catch (err) {
-      hapticaError();
-      setConfirmarCancelacion(false);
-      setError(mensajeDeError(err, 'No pudimos cancelar la jornada. Intenta de nuevo.'));
-    }
+  const cancelar = () => {
+    if (!jornada) return;
+    cancelacion.mutate(jornada.id);
+    hapticaAdvertencia();
+    setConfirmarCancelacion(false);
   };
 
   const confirmarUbicacionConGPS = async () => {
@@ -117,7 +115,6 @@ export function useDetalleJornada() {
     solicitudes: media.solicitudes,
     pendientesRevision: media.pendientesRevision,
     totalFotos: media.fotos.length,
-    cancelando: cancelacion.isPending,
     misFotos: misFotos.length,
     miAsistencia,
     miParticipacion: jornada ? calcularMiParticipacion(jornada, miAsistencia) : 'sin_registrar',

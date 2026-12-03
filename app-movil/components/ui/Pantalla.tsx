@@ -1,8 +1,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Encabezado } from '@/components/ui/Encabezado';
 import { PieAccion } from '@/components/ui/PieAccion';
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { hapticaToque } from '@/lib/haptica';
 import { colores, espaciados } from '@/lib/tema';
 
@@ -46,6 +45,7 @@ export function Pantalla({
   children,
 }: PantallaProps) {
   const [refrescando, setRefrescando] = useState(false);
+  const bordeInferior = useBordeInferior();
 
   const refrescar = () => {
     hapticaToque();
@@ -60,13 +60,10 @@ export function Pantalla({
   };
 
   return (
-    <SafeAreaView edges={titulo ? ['bottom'] : []} style={estilos.pantalla}>
+    <SafeAreaView edges={titulo ? bordeInferior : []} style={estilos.pantalla}>
       {titulo ? <Encabezado derecha={derecha} onVolver={onVolver} titulo={titulo} /> : null}
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={estilos.flex}
-      >
+      <View style={estilos.flex}>
         {desplazable ? (
           <ScrollView
             contentContainerStyle={estilos.contenido}
@@ -90,7 +87,7 @@ export function Pantalla({
         )}
 
         {pie ? <PieAccion>{pie}</PieAccion> : null}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

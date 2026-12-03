@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { integrantesActivos } from '@/features/grupos/modelo';
+import { conAjustes } from '@/features/grupos/optimismo';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
@@ -24,7 +25,10 @@ export function useConfiguracionGrupo() {
 
   const [fallo, setFallo] = useState<{ mensaje: string; cambio: Partial<ConfiguracionGrupo> } | null>(null);
   const cliente = useQueryClient();
-  const ajuste = useAccion((cambio: Partial<ConfiguracionGrupo>) => actualizarConfiguracionGrupo(grupoId, cambio));
+  const ajuste = useAccion(
+    (cambio: Partial<ConfiguracionGrupo>) => actualizarConfiguracionGrupo(grupoId, cambio),
+    { optimista: { grupoId, aplicar: conAjustes } },
+  );
   const [saliendo, setSaliendo] = useState(false);
   const [sucesorId, setSucesorId] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
@@ -44,7 +48,7 @@ export function useConfiguracionGrupo() {
 
   /** Cada ajuste se guarda al tocarlo; si falla, se ofrece reintentar ese mismo cambio. */
   const aplicar = async (cambio: Partial<ConfiguracionGrupo>) => {
-    if (!valores || ajuste.isPending) return;
+    if (!valores) return;
     try {
       await ajuste.mutateAsync(cambio);
       setFallo(null);
@@ -89,7 +93,6 @@ export function useConfiguracionGrupo() {
     volver,
     valores,
     cambiar,
-    guardando: ajuste.isPending,
     saliendo,
     fallo,
     reintentar: () => fallo && aplicar(fallo.cambio),

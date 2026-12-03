@@ -1,7 +1,7 @@
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
-import * as Network from 'expo-network';
+import { focusManager, QueryClient } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
+import { vigilarRed } from '@/lib/red';
 import { ErrorDominio } from '@/types/dominio';
 
 /**
@@ -21,12 +21,6 @@ export const consultaCliente = new QueryClient({
   },
 });
 
-onlineManager.setEventListener((cambiar) => {
-  const aplicar = (estado: Network.NetworkState) => cambiar(estado.isConnected !== false);
-  // El listener solo avisa de cambios: se lee tambien el estado al abrir.
-  void Network.getNetworkStateAsync().then(aplicar).catch(() => undefined);
-  const suscripcion = Network.addNetworkStateListener(aplicar);
-  return () => suscripcion.remove();
-});
+vigilarRed();
 
 AppState.addEventListener('change', (estado) => focusManager.setFocused(estado === 'active'));

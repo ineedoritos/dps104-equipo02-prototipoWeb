@@ -133,7 +133,7 @@ export default function DetalleJornadaScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton cargando={d.cancelando} onPress={d.cancelar} titulo="Confirmar cancelación" variante="peligro" />
+            <Boton onPress={d.cancelar} titulo="Confirmar cancelación" variante="peligro" />
             <Boton onPress={d.cerrarCancelacion} titulo="Volver" variante="secundario" />
           </>
         }

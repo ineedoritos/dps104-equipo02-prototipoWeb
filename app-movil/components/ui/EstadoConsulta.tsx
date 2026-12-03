@@ -5,36 +5,38 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { mensajeDeError } from '@/lib/errores';
+import { comprobarRed } from '@/lib/red';
 import { colores, espaciados } from '@/lib/tema';
 
 const SIN_CONEXION = 'No hay conexión. Revisa tu internet e intenta de nuevo.';
-const DATOS_GUARDADOS = 'Sin conexión. Ves la última información cargada.';
 
-/** Aviso de red o de error de una consulta, con reintento (RNF04). `null` si todo va bien. */
+/**
+ * Error o falta de red de una lectura, con reintento (RNF04). Si ya hay datos y
+ * solo falta la red, basta el aviso flotante: no se empuja el contenido.
+ */
 export function AvisoConsulta({ consulta }: { consulta: UseQueryResult<unknown> }) {
   const sinRed = consulta.fetchStatus === 'paused';
-  if (!sinRed && !consulta.isError) return null;
-
   const hayDatos = consulta.data !== undefined;
-  const texto = sinRed
-    ? hayDatos
-      ? DATOS_GUARDADOS
-      : SIN_CONEXION
-    : mensajeDeError(consulta.error, 'No pudimos cargar la información.');
+  if (sinRed ? hayDatos : !consulta.isError) return null;
+
+  const reintentar = async () => {
+    // Primero se vuelve a mirar la red: en pausa, recargar no haria nada.
+    if (await comprobarRed()) await consulta.refetch();
+  };
 
   return (
     <Aviso
       accion={
         <Boton
-          cargando={consulta.isFetching}
-          onPress={() => void consulta.refetch()}
+          cargando={consulta.fetchStatus === 'fetching'}
+          onPress={() => void reintentar()}
           tamano="sm"
           titulo="Reintentar"
           variante="secundario"
         />
       }
-      texto={texto}
-      tipo={sinRed && hayDatos ? 'info' : 'error'}
+      texto={sinRed ? SIN_CONEXION : mensajeDeError(consulta.error, 'No pudimos cargar la información.')}
+      tipo="error"
     />
   );
 }

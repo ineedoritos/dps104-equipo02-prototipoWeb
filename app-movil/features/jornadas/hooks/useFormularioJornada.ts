@@ -10,6 +10,7 @@ import { mensajeDeError } from '@/lib/errores';
 import { aISOConOffset, fechaEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
 import { hapticaError, hapticaExito, hapticaSeleccion } from '@/lib/haptica';
+import { nuevoId } from '@/lib/id';
 import { esErrorCancelacionHttp } from '@/lib/httpCliente';
 import {
   buscarLugares,
@@ -83,8 +84,9 @@ export function useFormularioJornada() {
   const controladorBusqueda = useRef<AbortController | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
-  const envio = useAccion((datos: Parameters<typeof crearJornada>[1]) =>
-    existente ? editarJornada(existente, datos) : crearJornada(grupoId, datos),
+  const [idNueva] = useState(nuevoId);
+  const envio = useAccion((datos: Parameters<typeof crearJornada>[2]) =>
+    existente ? editarJornada(existente, datos) : crearJornada(idNueva, grupoId, datos),
   );
 
   const usaUbicacion = Boolean(existente ? existente.gps_habilitado : grupo?.gps_habilitado);

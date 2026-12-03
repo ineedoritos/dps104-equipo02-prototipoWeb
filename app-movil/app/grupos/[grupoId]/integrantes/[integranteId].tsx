@@ -1,4 +1,3 @@
-import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { Dialogo } from '@/components/ui/Dialogo';
@@ -34,7 +33,6 @@ export default function GestionarIntegranteScreen() {
         <>
           <Boton
             deshabilitado={!datos.cambioPendiente}
-            cargando={datos.enviando}
             onPress={datos.guardarRol}
             titulo="Guardar rol"
           />
@@ -44,8 +42,6 @@ export default function GestionarIntegranteScreen() {
       titulo="Gestionar integrante"
     >
       <FilaLista icono="correo" subtitulo={integrante.usuario.correo} titulo={integrante.usuario.nombre} />
-
-      {datos.error ? <Aviso texto={datos.error} tipo="error" /> : null}
 
       <Seccion detalle="Un solo rol por grupo. Cambiarlo no modifica sus registros anteriores." titulo="Rol">
         <SelectorTarjeta
@@ -59,7 +55,7 @@ export default function GestionarIntegranteScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton cargando={datos.enviando} onPress={datos.retirar} titulo="Retirar integrante" variante="peligro" />
+            <Boton onPress={datos.retirar} titulo="Retirar integrante" variante="peligro" />
             <Boton onPress={datos.cancelarRetiro} titulo="Volver" variante="secundario" />
           </>
         }

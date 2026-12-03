@@ -10,11 +10,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
+import { KeyboardAvoidingView, KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
-import { BandaSinConexion } from '@/components/ui/BandaSinConexion';
+import { AvisoFlotante } from '@/components/ui/AvisoFlotante';
 import { consultaCliente } from '@/lib/consultaCliente';
 import { arrancarSesion } from '@/lib/sesion';
 import { store } from '@/lib/store';
@@ -58,7 +58,8 @@ export default function RootLayout() {
     <Provider store={store}>
       <QueryClientProvider client={consultaCliente}>
       <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+        <KeyboardProvider>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             {/* Guardia de rutas (HU01 CA03): sin sesion solo existe (auth). */}
@@ -72,8 +73,9 @@ export default function RootLayout() {
               <Stack.Screen name="grupos/[grupoId]" />
             </Stack.Protected>
           </Stack>
-          <BandaSinConexion />
         </KeyboardAvoidingView>
+        <AvisoFlotante />
+        </KeyboardProvider>
         <StatusBar style="dark" />
       </SafeAreaProvider>
       </QueryClientProvider>
