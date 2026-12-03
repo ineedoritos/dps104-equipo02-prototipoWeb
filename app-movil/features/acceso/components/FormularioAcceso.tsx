@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { CampoTexto } from '@/components/ui/CampoTexto';
@@ -31,11 +32,12 @@ export interface FormularioAccesoProps {
 
 /** Formulario compartido por Crear cuenta e Iniciar sesion. */
 export function FormularioAcceso({ modo, formulario }: FormularioAccesoProps) {
+  const bordeInferior = useBordeInferior();
   const textos = TEXTOS[modo];
   const { valores, errores, cambiar } = formulario;
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={estilos.pantalla}>
+    <SafeAreaView edges={['top', ...bordeInferior]} style={estilos.pantalla}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={estilos.pantalla}>
         <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
           <View style={estilos.marca}>

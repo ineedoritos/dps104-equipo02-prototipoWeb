@@ -27,7 +27,7 @@ app/**  ->  features/<area>/hooks  ->  features/<area>/consultas y modelo  ->  l
 Un cambio optimista nunca dice "guardado" antes de que el servidor responda, y al fallar avisa con `avisarFallo`.
 
 ## Conexión
-Siempre hay dos formas de reintentar. **Automática:** las lecturas en pausa se reanudan al volver la red y las que fallaron por la red se reintentan cada 5 segundos. **Manual:** botón **Reintentar** en el aviso flotante sin conexión y en las tarjetas de error. Ninguna reemplaza a la otra, y los cambios que fallaron al guardar no se reenvían solos.
+Siempre hay dos formas de reintentar. **Automática:** las lecturas en pausa se reanudan al volver la red y las que fallaron por la red se reintentan cada 5 segundos. **Manual:** botón **Reintentar** en la barra inferior sin conexión y en las tarjetas de error. Ninguna reemplaza a la otra, y los cambios que fallaron al guardar no se reenvían solos.
 
 ## Crear registros
 El teléfono elige el id (`lib/id.ts`) y el servicio, ante un error, comprueba si ya existe. Así un reintento con mala señal no duplica.
@@ -37,7 +37,7 @@ El teléfono elige el id (`lib/id.ts`) y el servicio, ante un error, comprueba s
 |---|---|---|
 | Copiar datos reales dentro del mock | Dos copias de lo mismo y arquitectura que nadie pidió | Cambiar el hook para leer el servicio; consultar antes de apartarse de un ADR |
 | Creer un solo aviso de red | Al cambiar de app quedaba "Sin conexión" y Reintentar no hacía nada | Confirmar contra el servidor y volver a comprobar al regresar |
-| Banda de aviso que ocupaba espacio | Duplicaba el mensaje y deformaba la pantalla | Aviso flotante que no tapa navegación ni botón principal |
+| Aviso de red flotante o con doble margen | Tapaba botones, o dejaba huecos | Barra rectangular al pie que ocupa su espacio; las pantallas quitan su margen inferior con `useBordeInferior` |
 | Margen inferior con teclado abierto | Hueco sobre el teclado | `useBordeInferior` y `KeyboardAvoidingView` de `react-native-keyboard-controller` |
 | Crear sin protegerse de respuestas perdidas | Mensaje de error y el grupo sí se creaba | Id elegido en el teléfono |
 | Guardar la sesión confiando en el primer evento de Auth | Sin internet pedía iniciar sesión otra vez | Leer la sesión guardada al arrancar |

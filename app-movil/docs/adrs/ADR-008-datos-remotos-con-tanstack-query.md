@@ -10,7 +10,7 @@ Las primeras historias migradas leian Supabase y copiaban el resultado dentro de
 - **Escrituras:** `useAccion` (`hooks/useAccion.ts`), que refresca los datos al terminar y no encola cambios sin red.
 - **Reglas derivadas:** funciones puras en `features/<area>/modelo.ts`.
 - **Estados (RNF04):** el layout del grupo resuelve carga, error y acceso. `EstadoConsulta` y `AvisoConsulta` ofrecen el reintento.
-- **Sin conexion:** `lib/consultaCliente.ts` pausa las lecturas y las reanuda al volver la red; `AvisoFlotante` lo avisa sin ocupar espacio. Cada peticion se corta a los 15 segundos.
+- **Sin conexion:** `lib/consultaCliente.ts` pausa las lecturas y las reanuda al volver la red; `BarraConexion` lo avisa en una barra al pie, sin tapar contenido. Cada peticion se corta a los 15 segundos.
 - **Cambios optimistas:** configuracion, rol, retiro, cancelar jornada y pasar lista se ven al instante; si el servidor rechaza, se restauran y un aviso flotante lo explica. Crear, agregar por correo, ajustar horas y escanear QR esperan la respuesta.
 - **Red:** `lib/red.ts` solo declara "sin conexion" si el telefono lo dice y el servidor no responde, y vuelve a comprobar al regresar a la app.
 - **Redux:** guarda solo la sesion. Al cambiar de cuenta se vacia el cache.

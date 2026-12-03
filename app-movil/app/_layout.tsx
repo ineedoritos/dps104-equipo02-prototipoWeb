@@ -10,11 +10,13 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
+import { View } from 'react-native';
 import { KeyboardAvoidingView, KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 
 import { AvisoFlotante } from '@/components/ui/AvisoFlotante';
+import { BarraConexion } from '@/components/ui/BarraConexion';
 import { consultaCliente } from '@/lib/consultaCliente';
 import { arrancarSesion } from '@/lib/sesion';
 import { store } from '@/lib/store';
@@ -60,19 +62,22 @@ export default function RootLayout() {
       <SafeAreaProvider style={{ flex: 1, backgroundColor: colores.papel }}>
         <KeyboardProvider>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
-            <Stack.Screen name="index" options={{ animation: 'none' }} />
-            {/* Guardia de rutas (HU01 CA03): sin sesion solo existe (auth). */}
-            <Stack.Protected guard={!haySesion}>
-              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-            </Stack.Protected>
-            <Stack.Protected guard={haySesion}>
-              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="notificaciones" />
-              <Stack.Screen name="grupos/crear" />
-              <Stack.Screen name="grupos/[grupoId]" />
-            </Stack.Protected>
-          </Stack>
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ contentStyle: { backgroundColor: colores.papel }, headerShown: false }}>
+              <Stack.Screen name="index" options={{ animation: 'none' }} />
+              {/* Guardia de rutas (HU01 CA03): sin sesion solo existe (auth). */}
+              <Stack.Protected guard={!haySesion}>
+                <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+              </Stack.Protected>
+              <Stack.Protected guard={haySesion}>
+                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="notificaciones" />
+                <Stack.Screen name="grupos/crear" />
+                <Stack.Screen name="grupos/[grupoId]" />
+              </Stack.Protected>
+            </Stack>
+          </View>
+          <BarraConexion />
         </KeyboardAvoidingView>
         <AvisoFlotante />
         </KeyboardProvider>
