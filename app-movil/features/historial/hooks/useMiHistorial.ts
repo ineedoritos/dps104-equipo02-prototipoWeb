@@ -1,11 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { useConsulta } from '@/hooks/useConsulta';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { formatearDia } from '@/lib/fecha';
 import { capitalizar } from '@/lib/formato';
 import { obtenerMiHistorial, obtenerMisGruposParaHistorial } from '@/lib/gruposStore';
+import { reflejarHistorial } from '@/lib/puenteMock';
+import { obtenerDatosHistorial } from '@/lib/servicios/historial';
 import type { RegistroHistorial } from '@/types/dominio';
 
 export type FilaHistorial =
@@ -33,7 +36,12 @@ function agruparPorMes(registros: RegistroHistorial[]): FilaHistorial[] {
  * filtro por grupo. Acepta `grupoId` al llegar desde un grupo.
  */
 export function useMiHistorial() {
-  useSesionRequerida();
+  const sesion = useSesionRequerida();
+  const consulta = useConsulta(async () => {
+    const datos = await obtenerDatosHistorial();
+    reflejarHistorial(datos);
+    return datos;
+  }, [sesion?.id]);
   const { grupoId } = useLocalSearchParams<{ grupoId?: string }>();
   const grupoParam = typeof grupoId === 'string' && grupoId ? grupoId : undefined;
 
@@ -51,6 +59,7 @@ export function useMiHistorial() {
   }));
 
   return {
+    consulta,
     grupos,
     resumen,
     filtroGrupo,

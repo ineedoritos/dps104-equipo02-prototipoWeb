@@ -1,17 +1,15 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { useDatosDeGrupo } from '@/features/grupos/hooks/useDatosDeGrupo';
+import { useConsulta } from '@/hooks/useConsulta';
 import { useContextoJornada } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import {
-  generarCodigoQR,
-  obtenerCodigoQRVigente,
-  obtenerResumenAsistenciaJornada,
-} from '@/lib/gruposStore';
+import { obtenerResumenAsistenciaJornada } from '@/lib/gruposStore';
 import { hapticaError, hapticaToque } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
+import { generarCodigo, obtenerCodigoVigente } from '@/lib/servicios/qr';
 
 /** El codigo vence a los 15 minutos o al terminar la jornada (HU08 CA01). */
 const VIGENCIA_MINUTOS = 15;
@@ -27,25 +25,20 @@ export function useCodigoQR() {
   const volver = useVolver(rutas.jornada({ grupoId: contexto.grupoId, jornadaId }));
   const [error, setError] = useState('');
 
-  const { codigo, resumen } = useDatosStore(() => ({
-    codigo: jornadaId ? obtenerCodigoQRVigente(jornadaId) : undefined,
-    resumen: jornadaId ? obtenerResumenAsistenciaJornada(jornadaId) : undefined,
-  }));
+  const resumen = useDatosStore(() =>
+    jornadaId ? obtenerResumenAsistenciaJornada(jornadaId) : undefined,
+  );
+  // Al enfocar se refrescan los escaneos que ya llegaron.
+  useDatosDeGrupo(contexto.grupoId);
 
   const disponible = Boolean(jornada && esResponsable && !jornada.cancelada && estado === 'en_curso');
 
   // Al abrir la pantalla, si no hay un codigo vigente se genera uno.
-  useFocusEffect(
-    useCallback(() => {
-      if (disponible && jornadaId && !obtenerCodigoQRVigente(jornadaId)) {
-        try {
-          generarCodigoQR(jornadaId, VIGENCIA_MINUTOS);
-        } catch (err) {
-          setError(mensajeDeError(err, 'No pudimos generar el código. Intenta de nuevo.'));
-        }
-      }
-    }, [disponible, jornadaId]),
-  );
+  const consulta = useConsulta(async () => {
+    if (!disponible || !jornada) return null;
+    return (await obtenerCodigoVigente(jornada.id)) ?? generarCodigo(jornada, VIGENCIA_MINUTOS);
+  }, [disponible, jornadaId]);
+  const codigo = consulta.datos ?? undefined;
 
   // Reloj de la cuenta regresiva: solo avanza mientras hay un codigo.
   const [ahora, setAhora] = useState(() => Date.now());
@@ -57,10 +50,12 @@ export function useCodigoQR() {
   }, [expiraEn]);
   const segundos = segundosHasta(expiraEn, ahora);
 
-  const regenerar = () => {
+  const regenerar = async () => {
+    if (!jornada) return;
     setError('');
     try {
-      generarCodigoQR(jornadaId, VIGENCIA_MINUTOS);
+      await generarCodigo(jornada, VIGENCIA_MINUTOS);
+      await consulta.recargar();
       setAhora(Date.now());
       hapticaToque();
     } catch (err) {
@@ -77,7 +72,7 @@ export function useCodigoQR() {
     disponible,
     segundos,
     vencido: !codigo || segundos <= 0,
-    error,
+    error: error || consulta.error?.message || '',
     regenerar,
   };
 }

@@ -8,6 +8,7 @@ import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { FilaLista } from '@/components/ui/FilaLista';
 import { Icono } from '@/components/ui/Icono';
 import { Metrica } from '@/components/ui/Metrica';
+import { Aviso } from '@/components/ui/Aviso';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { Seccion } from '@/components/ui/Seccion';
 import { Tarjeta } from '@/components/ui/Tarjeta';
@@ -33,7 +34,8 @@ export default function ReportesGrupoScreen() {
   }
 
   return (
-    <Pantalla>
+    <Pantalla onRefrescar={datos.consulta.recargar} refrescable>
+      {datos.consulta.error ? <Aviso texto={datos.consulta.error.message} tipo="error" /> : null}
       <FiltroPeriodo
         desde={datos.desde}
         hasta={datos.hasta}

@@ -1,3 +1,4 @@
+import { useConsulta } from '@/hooks/useConsulta';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
@@ -5,11 +6,11 @@ import { fechaEnZona } from '@/lib/fecha';
 import {
   obtenerAsistenciasDeJornada,
   obtenerJornadasDeGrupo,
-  obtenerReporteGrupo,
   rangoDePeriodo,
   type PeriodoReporte,
 } from '@/lib/gruposStore';
 import { rutas } from '@/lib/rutas';
+import { obtenerReporteGrupo } from '@/lib/servicios/reportes';
 import type { Asistencia, Jornada } from '@/types/dominio';
 
 const PERIODOS: readonly PeriodoReporte[] = ['7d', 'mes', 'todo', 'personalizado'];
@@ -27,13 +28,18 @@ export function useReporteIntegrante() {
     ? (periodoParam as PeriodoReporte)
     : 'mes';
 
-  const datos = useDatosStore(() => {
-    if (!contexto.grupoId || !contexto.esResponsable) return null;
-    const filtro = { periodo, desde, hasta };
-    const fila = obtenerReporteGrupo(contexto.grupoId, filtro).filas.find(
-      (item) => item.participante.id === participanteId,
-    );
-    const { fechaDesde, fechaHasta } = rangoDePeriodo(filtro);
+  const { fechaDesde, fechaHasta } = rangoDePeriodo({ periodo, desde, hasta });
+  const reporte = useConsulta(
+    async () =>
+      contexto.grupoId && contexto.esResponsable
+        ? obtenerReporteGrupo(contexto.grupoId, { fechaDesde, fechaHasta }, new Map())
+        : null,
+    [contexto.grupoId, contexto.esResponsable, fechaDesde, fechaHasta],
+  );
+  const fila = reporte.datos?.filas.find((item) => item.participante.id === participanteId);
+
+  const registrosDelPeriodo = useDatosStore(() => {
+    if (!contexto.grupoId || !contexto.esResponsable) return [];
     const registros: Array<{ jornada: Jornada; asistencia: Asistencia }> = [];
     for (const jornada of obtenerJornadasDeGrupo(contexto.grupoId)) {
       const fecha = fechaEnZona(jornada.inicio_en);
@@ -45,8 +51,8 @@ export function useReporteIntegrante() {
       );
       if (asistencia) registros.push({ jornada, asistencia });
     }
-    return { fila, registros: registros.reverse() };
+    return registros.reverse();
   });
 
-  return { ...contexto, fila: datos?.fila, registros: datos?.registros ?? [], volver };
+  return { ...contexto, consulta: reporte, fila, registros: registrosDelPeriodo, volver };
 }

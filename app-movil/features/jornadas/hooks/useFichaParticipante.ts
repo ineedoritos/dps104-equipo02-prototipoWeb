@@ -7,16 +7,11 @@ import { mensajeDeError } from '@/lib/errores';
 import { fechaEnZona, fechaHoraEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
 import { obtenerFotosDeJornada, retirarFoto } from '@/lib/fotosStore';
-import {
-  ajustarHorasAsistencia,
-  aprobarAsistencia,
-  guardarAsistenciasManual,
-  obtenerAsistenciasDeJornada,
-  obtenerParticipantesActivos,
-  tieneHorasIncompletas,
-} from '@/lib/gruposStore';
+import { obtenerAsistenciasDeJornada, obtenerParticipantesActivos } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
+import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { registrarAsistenciaManual } from '@/lib/servicios/asistencias';
 import type { EstadoAsistencia } from '@/types/dominio';
 
 /**
@@ -26,7 +21,7 @@ import type { EstadoAsistencia } from '@/types/dominio';
  */
 export function useFichaParticipante() {
   const contexto = useContextoJornada(['grupos', 'fotos']);
-  const { grupoId, jornadaId, jornada, sesion } = contexto;
+  const { grupoId, jornadaId, jornada } = contexto;
   const participanteId = useParametro('participanteId');
   const volver = useVolver(rutas.asistencia({ grupoId, jornadaId }));
 
@@ -70,9 +65,10 @@ export function useFichaParticipante() {
     duracion !== null && reconocidosNumero !== null && !Number.isNaN(reconocidosNumero) && reconocidosNumero < duracion;
 
   const conHoras = Boolean(jornada?.control_horas && estado === 'presente');
-  const puedeAprobar = Boolean(jornada?.requiere_validacion && participanteId !== sesion?.id);
+  // La aprobacion (HU12) aun no tiene servidor: no se ofrece.
+  const puedeAprobar = false;
 
-  const guardar = () => {
+  const guardar = async () => {
     if (!jornada) return;
     setError('');
     if (conHoras && duracion === null) {
@@ -86,29 +82,22 @@ export function useFichaParticipante() {
       return;
     }
     try {
-      if (estado !== registro?.estado || motivoAusencia !== (registro?.motivo_ausencia ?? '')) {
-        guardarAsistenciasManual(jornada.id, [{ participanteId, estado, motivoAusencia }]);
-      }
-      const horasCambiaron =
-        !registro?.hora_entrada ||
-        entrada !== horaCorta(registro.hora_entrada) ||
-        salida !== horaCorta(registro.hora_salida) ||
-        reconocidosNumero !== (registro.minutos_reconocidos ?? duracion) ||
-        motivoAjuste !== (registro.motivo_ajuste ?? '');
-      if (conHoras && horasCambiaron && reconocidosNumero !== null) {
-        ajustarHorasAsistencia(jornada.id, participanteId, {
-          horaEntrada: entrada,
-          horaSalida: salida,
-          minutosReconocidos: reconocidosNumero,
-          motivoAjuste,
-        });
-      }
-      if (aprobar && puedeAprobar) {
-        const actual = obtenerAsistenciasDeJornada(jornada.id).find((a) => a.participante_id === participanteId);
-        if (actual && actual.estado_validacion === 'pendiente' && !tieneHorasIncompletas(jornada, actual)) {
-          aprobarAsistencia(actual.id);
-        }
-      }
+      const fecha = fechaEnZona(jornada.inicio_en);
+      await registrarAsistenciaManual({
+        jornadaId: jornada.id,
+        participanteId,
+        estado,
+        motivoAusencia: motivoAusencia || undefined,
+        ...(conHoras
+          ? {
+              horaEntrada: fechaHoraEnZona(fecha, entrada).toISOString(),
+              horaSalida: fechaHoraEnZona(fecha, salida).toISOString(),
+              minutosReconocidos: reconocidosNumero ?? undefined,
+              motivoAjuste: motivoAjuste || undefined,
+            }
+          : null),
+      });
+      await sincronizarGrupo(grupoId);
       hapticaExito();
       volver();
     } catch (err) {

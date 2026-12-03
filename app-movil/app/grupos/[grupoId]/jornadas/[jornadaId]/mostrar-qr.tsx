@@ -5,7 +5,6 @@ import { Pantalla } from '@/components/ui/Pantalla';
 import { Texto } from '@/components/ui/Texto';
 import { CodigoQR } from '@/features/jornadas/components/CodigoQR';
 import { useCodigoQR } from '@/features/jornadas/hooks/useCodigoQR';
-import { CODIGO_QR_DEMO } from '@/lib/qrDemo';
 
 /** 11 · Mostrar QR. */
 export default function MostrarQRScreen() {
@@ -44,7 +43,7 @@ export default function MostrarQRScreen() {
       {qr.error ? <Aviso texto={qr.error} tipo="error" /> : null}
 
       <CodigoQR
-        codigo={qr.codigo ? CODIGO_QR_DEMO : undefined}
+        codigo={qr.codigo?.codigo_hash}
         segundos={qr.segundos}
         vencido={qr.vencido || !qr.disponible}
       />

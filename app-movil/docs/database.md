@@ -204,6 +204,9 @@ Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se re
 - Valida que no haya solapamiento de horas con otra jornada del participante.
 - Compara siempre contra `(ref_latitud, ref_longitud)`, sin importar `ref_origen`. No hay excepciones por participante: el fallback es el registro manual del responsable (`HU07 CA05`). El código de demo `asistencia-demo` nunca se acepta aquí (spec 06).
 
+- Mientras no exista la comprobación de cercanía (`HU11-DB`), el RPC **rechaza** las jornadas con `gps_habilitado = true` (`ERR_NO_ELEGIBLE`).
+- El `codigo_hash` lo genera la base: 10 caracteres hexadecimales aleatorios, para poder escribirlo a mano.
+
 <a id="rpc-obtener-reporte-grupo"></a>
 
 ### 4.4 `obtener_reporte_grupo(p_grupo_id, p_desde, p_hasta)`

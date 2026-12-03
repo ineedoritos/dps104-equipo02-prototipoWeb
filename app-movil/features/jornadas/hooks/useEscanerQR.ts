@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking } from 'react-native';
 
 import { usePermisoCamara } from '@/features/jornadas/hooks/usePermisoCamara';
@@ -7,10 +7,11 @@ import { useContextoJornada } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerMiAsistenciaEnJornada, registrarAsistenciaQR } from '@/lib/gruposStore';
+import { obtenerMiAsistenciaEnJornada } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito, hapticaToque } from '@/lib/haptica';
-import { CODIGO_QR_DEMO, esCodigoQRDemoValido, MENSAJE_QR_INVALIDO_DEMO } from '@/lib/qrDemo';
+import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { registrarAsistenciaQR } from '@/lib/servicios/qr';
 import {
   type CasoUbicacionSimulada,
   distanciaMetros,
@@ -25,10 +26,8 @@ export type MarcaQR = 'presencia' | 'entrada' | 'salida';
 
 export type FaseEscaner = 'visor' | 'comprobando_gps' | 'confirmar_ubicacion' | 'procesando' | 'error';
 
-export type CodigoSimulado = 'VALIDO' | 'EXPIRADO' | 'REVOCADO' | 'INVALIDO';
-
 export interface UbicacionPendienteQR {
-  codigo: CodigoSimulado;
+  codigo: string;
   ubicacion: LecturaUbicacion;
   distanciaMetros: number | null;
 }
@@ -51,12 +50,6 @@ export function useEscanerQR() {
   const [entradaManual, setEntradaManual] = useState(false);
   const [codigoManual, setCodigoManualEstado] = useState('');
 
-  useEffect(() => {
-    if (__DEV__ && jornadaId) {
-      console.log(`[QR] Código para registrar asistencia (${jornadaId}): ${CODIGO_QR_DEMO}`);
-    }
-  }, [jornadaId]);
-
   const miAsistencia = useDatosStore(() => (jornadaId ? obtenerMiAsistenciaEnJornada(jornadaId) : undefined));
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
 
@@ -70,14 +63,15 @@ export function useEscanerQR() {
           ? 'Solo puedes escanear mientras la jornada está en curso.'
           : null;
 
-  const registrarMarca = (codigo: CodigoSimulado, ubicacion?: LecturaUbicacion) => {
+  const registrarMarca = async (codigo: string, ubicacion?: LecturaUbicacion) => {
     if (!jornada) return;
     setFase('procesando');
-    const resultado = registrarAsistenciaQR(jornada.id, codigo, ubicacion);
+    const resultado = await registrarAsistenciaQR(codigo, ubicacion);
+    await sincronizarGrupo(grupoId).catch(() => undefined);
     hapticaExito();
     router.replace(
       rutas.confirmacionQR(
-        { grupoId, jornadaId },
+        { grupoId, jornadaId: resultado.asistencia.jornada_id },
         {
           tipo: resultado.tipo,
           horaTexto: resultado.horaTexto,
@@ -87,17 +81,10 @@ export function useEscanerQR() {
     );
   };
 
-  const manejarErrorRegistro = (err: unknown, codigo?: CodigoSimulado) => {
+  const manejarErrorRegistro = (err: unknown) => {
     hapticaError();
     setFase('error');
     setUbicacionPendiente(null);
-    if (codigo === 'INVALIDO') {
-      setError({
-        titulo: 'Código no válido.',
-        texto: MENSAJE_QR_INVALIDO_DEMO,
-      });
-      return;
-    }
     if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_FUERA_DE_RADIO') {
       setError({
         titulo: 'Estás lejos del lugar de la jornada.',
@@ -116,12 +103,12 @@ export function useEscanerQR() {
     }
   };
 
-  const escanear = async (codigo: CodigoSimulado = 'VALIDO', casoGps?: CasoUbicacionSimulada) => {
+  const escanear = async (codigo: string, casoGps?: CasoUbicacionSimulada) => {
     if (!jornada || fase === 'procesando' || fase === 'comprobando_gps') return;
     setError(null);
     setUbicacionPendiente(null);
     try {
-      if (jornada.gps_habilitado && codigo === 'VALIDO') {
+      if (jornada.gps_habilitado) {
         setFase('comprobando_gps');
         const referencia =
           jornada.ref_latitud != null && jornada.ref_longitud != null
@@ -172,17 +159,16 @@ export function useEscanerQR() {
         setFase('confirmar_ubicacion');
         return;
       }
-      registrarMarca(codigo);
+      await registrarMarca(codigo);
     } catch (err) {
-      manejarErrorRegistro(err, codigo);
+      manejarErrorRegistro(err);
     }
   };
 
   /** Valida el texto leido por camara o escrito en el fallback con la misma regla de demo. */
   const procesarCodigo = (texto: string) => {
     hapticaToque();
-    const codigo: CodigoSimulado = esCodigoQRDemoValido(texto) ? 'VALIDO' : 'INVALIDO';
-    void escanear(codigo);
+    void escanear(texto);
   };
 
   const setCodigoManual = (texto: string) => {
@@ -198,12 +184,12 @@ export function useEscanerQR() {
     procesarCodigo(codigoManual);
   };
 
-  const confirmarConUbicacion = () => {
+  const confirmarConUbicacion = async () => {
     if (!ubicacionPendiente || fase === 'procesando') return;
     try {
-      registrarMarca(ubicacionPendiente.codigo, ubicacionPendiente.ubicacion);
+      await registrarMarca(ubicacionPendiente.codigo, ubicacionPendiente.ubicacion);
     } catch (err) {
-      manejarErrorRegistro(err, ubicacionPendiente.codigo);
+      manejarErrorRegistro(err);
     }
   };
 
@@ -224,7 +210,6 @@ export function useEscanerQR() {
     codigoManual,
     setCodigoManual,
     ocupado: fase === 'procesando' || fase === 'comprobando_gps',
-    escanear,
     procesarCodigo,
     registrarCodigoManual,
     marcarCamaraFallida: () => setCamaraFallida(true),

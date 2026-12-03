@@ -6,14 +6,13 @@ import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import {
-  aprobarCompletos,
-  guardarAsistenciasManual,
   obtenerAsistenciasDeJornada,
   obtenerParticipantesActivos,
-  tieneHorasIncompletas,
 } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
+import { sincronizarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { registrarAsistenciaManual } from '@/lib/servicios/asistencias';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
 interface Borrador {
@@ -29,7 +28,7 @@ interface Borrador {
 export function useAsistencia() {
   const router = useRouter();
   const contexto = useContextoJornada();
-  const { grupoId, jornadaId, jornada, sesion } = contexto;
+  const { grupoId, jornadaId, jornada } = contexto;
   const ids = { grupoId, jornadaId };
   const volver = useVolver(rutas.jornada(ids));
 
@@ -37,6 +36,7 @@ export function useAsistencia() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
   const { participantes, registros } = useDatosStore(() => ({
     participantes: grupoId ? obtenerParticipantesActivos(grupoId) : [],
@@ -69,71 +69,68 @@ export function useAsistencia() {
     setBorradores((previo) => ({ ...previo, [usuarioId]: { estado: 'justificada', motivo } }));
   };
 
-  const cambiosDe = (usuarios: string[]) =>
-    usuarios.map((participanteId) => ({
-      participanteId,
-      estado: estadoDe(participanteId),
-      motivoAusencia: motivoDe(participanteId),
-    }));
-
-  const guardar = () => {
-    if (!jornada) return;
-    setError('');
+  /**
+   * Envia solo lo que cambio: reenviar un registro igual borraria sus horas.
+   * Quien queda sin marca no se envia (el registro no se elimina).
+   */
+  const registrar = async (jornadaActual: string, usuarios: string[]) => {
     try {
-      guardarAsistenciasManual(jornada.id, cambiosDe(participantes.map((p) => p.usuario_id)));
+      for (const participanteId of usuarios) {
+        const estado = estadoDe(participanteId);
+        const previo = registros.get(participanteId);
+        const motivo = motivoDe(participanteId);
+        if (!estado || (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo)) continue;
+        await registrarAsistenciaManual({
+          jornadaId: jornadaActual,
+          participanteId,
+          estado,
+          motivoAusencia: motivo || undefined,
+        });
+      }
+    } finally {
+      await sincronizarGrupo(grupoId).catch(() => undefined);
+    }
+  };
+
+  const guardar = async () => {
+    if (!jornada || enviando) return;
+    setError('');
+    setEnviando(true);
+    try {
+      await registrar(jornada.id, participantes.map((p) => p.usuario_id));
       setBorradores({});
       setGuardado(true);
       hapticaExito();
     } catch (err) {
       hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la asistencia. Intenta de nuevo.'));
+    } finally {
+      setEnviando(false);
     }
   };
 
   /** Guarda lo marcado (para no perderlo) y abre la ficha de la persona. */
-  const abrirFicha = (usuarioId: string) => {
-    if (!jornada) return;
+  const abrirFicha = async (usuarioId: string) => {
+    if (!jornada || enviando) return;
     setError('');
     const pendientes = Object.keys(borradores);
+    setEnviando(true);
     try {
       if (pendientes.length > 0 || !registros.has(usuarioId)) {
-        guardarAsistenciasManual(jornada.id, cambiosDe([...new Set([...pendientes, usuarioId])]));
+        await registrar(jornada.id, [...new Set([...pendientes, usuarioId])]);
         setBorradores({});
       }
       router.push(rutas.fichaParticipante(ids, usuarioId));
     } catch (err) {
       setError(mensajeDeError(err, 'Completa los motivos pendientes antes de abrir la ficha.'));
+    } finally {
+      setEnviando(false);
     }
   };
 
-  const aprobables = jornada?.requiere_validacion
-    ? participantes.filter((p) => {
-        const registro = registros.get(p.usuario_id);
-        return (
-          registro &&
-          registro.estado_validacion === 'pendiente' &&
-          p.usuario_id !== sesion?.id &&
-          !tieneHorasIncompletas(jornada, registro)
-        );
-      }).length
-    : 0;
-
-  const aprobarRegistros = () => {
-    if (!jornada) return;
-    setError('');
-    try {
-      const { aprobados, omitidos } = aprobarCompletos(jornada.id);
-      hapticaExito();
-      setAviso(
-        omitidos > 0
-          ? `Se aprobaron ${aprobados}. Quedan ${omitidos} con horas incompletas o propios.`
-          : `Se aprobaron ${aprobados} registros completos.`,
-      );
-    } catch (err) {
-      hapticaError();
-      setError(mensajeDeError(err, 'No pudimos aprobar los registros. Intenta de nuevo.'));
-    }
-  };
+  // La aprobacion (HU12) aun no tiene servidor: no se ofrece para no simular que se guarda.
+  const aprobables = 0;
+  const aprobarRegistros = () => setAviso('La aprobación de registros aún no está disponible.');
 
   const conteo = { presentes: 0, ausentes: 0, justificadas: 0, sinRegistro: 0 };
   for (const p of participantes) {

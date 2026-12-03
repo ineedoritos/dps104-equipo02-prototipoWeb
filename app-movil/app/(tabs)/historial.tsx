@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import { Aviso } from '@/components/ui/Aviso';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
 import { Texto } from '@/components/ui/Texto';
@@ -14,7 +15,7 @@ import { espaciados } from '@/lib/tema';
 /** 16 · Mi historial. */
 export default function MiHistorialScreen() {
   const router = useRouter();
-  const { grupos, resumen, filtroGrupo, setFiltroGrupo, filas } = useMiHistorial();
+  const { consulta, grupos, resumen, filtroGrupo, setFiltroGrupo, filas } = useMiHistorial();
 
   return (
     <Pantalla desplazable={false}>
@@ -31,6 +32,7 @@ export default function MiHistorialScreen() {
         }
         ListHeaderComponent={
           <View style={estilos.cabecera}>
+            {consulta.error ? <Aviso texto={consulta.error.message} tipo="error" /> : null}
             <FiltroGrupo grupos={grupos} onChange={setFiltroGrupo} valor={filtroGrupo} />
             {resumen.registros.length > 0 ? <ResumenParticipacion resumen={resumen} /> : null}
           </View>

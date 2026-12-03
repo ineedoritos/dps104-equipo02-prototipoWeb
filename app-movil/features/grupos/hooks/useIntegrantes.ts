@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useContextoGrupo } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { mensajeDeError, REGEX_CORREO } from '@/lib/errores';
-import { agregarIntegrantePorCorreo, obtenerIntegrantesActivos } from '@/lib/gruposStore';
+import { obtenerIntegrantesActivos } from '@/lib/gruposStore';
+import { sincronizarGrupo } from '@/lib/puenteMock';
+import { agregarIntegrante } from '@/lib/servicios/integrantes';
 
 /** Integrantes (06): lista del grupo y alta por correo de una cuenta existente (HU03 CA01). */
 export function useIntegrantes() {
@@ -30,7 +32,8 @@ export function useIntegrantes() {
       )
     : ordenados;
 
-  const agregar = () => {
+  const agregar = async () => {
+    if (enviando) return;
     setAgregado('');
     const limpio = correo.trim();
     if (!REGEX_CORREO.test(limpio)) {
@@ -39,9 +42,10 @@ export function useIntegrantes() {
     }
     setEnviando(true);
     try {
-      const nuevo = agregarIntegrantePorCorreo(grupoId, limpio, 'participante');
+      await agregarIntegrante(grupoId, limpio, 'participante');
       setCorreo('');
-      setAgregado(`${nuevo.usuario.nombre} se agregó como participante.`);
+      setAgregado(`Se agregó ${limpio} como participante.`);
+      await sincronizarGrupo(grupoId);
     } catch (error) {
       setErrorCorreo(mensajeDeError(error, 'No pudimos agregar a la persona. Intenta de nuevo.'));
     } finally {

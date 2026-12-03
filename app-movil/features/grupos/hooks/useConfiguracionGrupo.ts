@@ -5,10 +5,11 @@ import { useContextoGrupo } from '@/hooks/useContexto';
 import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerIntegrantesActivos, salirDelGrupo } from '@/lib/gruposStore';
+import { obtenerIntegrantesActivos } from '@/lib/gruposStore';
 import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
 import { reflejarGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { salirDelGrupo } from '@/lib/servicios/integrantes';
 import { actualizarConfiguracionGrupo, type ConfiguracionGrupo } from '@/lib/servicios/grupos';
 
 /**
@@ -67,9 +68,9 @@ export function useConfiguracionGrupo() {
   const hayOtroResponsable = otros.some((i) => i.rol === 'responsable');
   const sucesor = otros.find((i) => i.id === sucesorId);
 
-  const salir = () => {
+  const salir = async () => {
     try {
-      salirDelGrupo(grupoId, sucesor?.id);
+      await salirDelGrupo(grupoId, sucesor?.usuario_id);
       hapticaAdvertencia();
       setConfirmarSalida(false);
       router.dismissTo(rutas.misGrupos);

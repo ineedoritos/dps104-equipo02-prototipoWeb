@@ -70,7 +70,7 @@ export function AvisoPermiso({
             etiqueta="Escribe el código que muestra el responsable"
             onChangeText={onCambiarCodigoManual}
             onSubmitEditing={onRegistrarCodigoManual}
-            placeholder="Ej. asistencia-demo"
+            placeholder="Ej. 3f9a1c07b2"
             returnKeyType="done"
             value={codigoManual}
           />

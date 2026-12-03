@@ -1,4 +1,5 @@
-import type { DatosGrupo } from '@/lib/servicios/datosGrupo';
+import { obtenerDatosDeGrupo, type DatosGrupo } from '@/lib/servicios/datosGrupo';
+import type { DatosHistorial } from '@/lib/servicios/historial';
 import { estadoGrupos, guardarEstadoGrupos } from '@/lib/store';
 import type { Grupo, Jornada } from '@/types/dominio';
 
@@ -40,4 +41,25 @@ export function reflejarGrupo(grupo: Grupo): void {
 export function reflejarJornada(jornada: Jornada): void {
   const { jornadas } = estadoGrupos();
   guardarEstadoGrupos({ jornadas: [...jornadas.filter((j) => j.id !== jornada.id), jornada] });
+}
+
+/** Vuelve a leer el grupo despues de una escritura. */
+export async function sincronizarGrupo(grupoId: string): Promise<void> {
+  reflejarDatosDeGrupo(grupoId, await obtenerDatosDeGrupo(grupoId));
+}
+
+/** Copia mi historial real (HU14), incluidos los grupos de los que ya sali. */
+export function reflejarHistorial(datos: DatosHistorial): void {
+  const estado = estadoGrupos();
+  const yo = estado.sesionActual?.id;
+  if (!yo) return;
+  const unir = <T extends { id: string }>(previos: T[], nuevos: T[]) => [
+    ...new Map([...previos, ...nuevos].map((item) => [item.id, item])).values(),
+  ];
+  guardarEstadoGrupos({
+    grupos: unir(estado.grupos, datos.grupos),
+    jornadas: unir(estado.jornadas, datos.jornadas),
+    integrantes: [...estado.integrantes.filter((i) => i.usuario_id !== yo), ...datos.membresias],
+    asistencias: [...estado.asistencias.filter((a) => a.participante_id !== yo), ...datos.asistencias],
+  });
 }
