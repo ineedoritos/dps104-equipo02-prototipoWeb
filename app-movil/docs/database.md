@@ -1,6 +1,7 @@
 # Contrato de base de datos · Supabase (PostgreSQL en español)
 
 Diagrama visual interactivo aprobado: `docs/artifacts/ER de Registro de actividades.html`.
+Las migraciones SQL viven en `supabase/migrations/` en la **raíz del repositorio** (compartidas con `app-web/`). Cómo se pasa del mock a estas tablas: `docs/adrs/ADR-007-migracion-mock-a-supabase.md`.
 Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador`** (UTC-6). Ver `docs/adrs/ADR-006-zona-horaria.md`.
 
 ---
@@ -117,6 +118,7 @@ Zona horaria de referencia para jornadas de un solo día: **`America/El_Salvador
 ### 2.2 `public.solicitudes_revision` (`RF13` / `HU13`)
 - `id (uuid PK)`, `jornada_id (uuid FK)`, `participante_id (uuid FK)`, `motivo_solicitud (text NOT NULL)`, `estado (text CHECK IN ('pendiente','resuelta','rechazada') DEFAULT 'pendiente')`, `motivo_resolucion (text NULL)`, `resuelta_por (uuid NULL FK)`, `creado_en (timestamptz DEFAULT now())`, `resuelta_en (timestamptz NULL)`.
 - **Índice único parcial:** `UNIQUE (jornada_id, participante_id) WHERE estado = 'pendiente'`.
+- `CHECK (estado = 'pendiente' OR length(trim(coalesce(motivo_resolucion,''))) > 0)`: resolver o rechazar exige motivo (`HU13 CA03`).
 
 ### 2.3 `public.notificaciones` (`RF16` / `HU16`)
 - `id (uuid PK)`, `usuario_id (uuid FK)`, `jornada_id (uuid NULL FK)`, `tipo_evento (text CHECK IN ('asistencia_modificada','horas_actualizadas','solicitud_revision'))`, `clave_unica (text NOT NULL UNIQUE)`, `titulo (text NOT NULL)`, `mensaje (text NOT NULL)`, `leida (boolean NOT NULL DEFAULT false)`, `creado_en (timestamptz DEFAULT now())`.
@@ -143,29 +145,35 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | `jornadas` | `es_integrante(grupo_id)` **o** tienes asistencia en esa jornada. | `INSERT` / `UPDATE` solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable` del grupo de la jornada. | Solo `es_responsable` del grupo de la jornada. |
 | `asistencias` | `participante_id = auth.uid()` **o** `es_responsable` del grupo. | Sin escritura directa: solo los RPCs `registrar_asistencia_manual` / `registrar_asistencia_qr`. |
-| *Tablas Media* | Se agregan con la issue de cada función, siguiendo el mismo patrón (dueño o integrante/responsable del grupo). | |
+| `fotos_jornada` *(Media)* | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | `INSERT` integrante activo con `autor_id = auth.uid()`, jornada en curso, no cancelada y `modo_fotos <> 'no_permitidas'`. `UPDATE` (solo `retirada_en` / `retirada_por`): `es_responsable` del grupo **o** el propio autor, en jornadas no canceladas. Sin `DELETE`. |
+| `solicitudes_revision` *(Media)* | `participante_id = auth.uid()` **o** `es_responsable(jornada.grupo_id)`. | `INSERT` participante activo (`participante_id = auth.uid()`) en jornada no cancelada. `UPDATE` (resolución) solo `es_responsable`. |
+| `notificaciones` *(Media)* | Solo `usuario_id = auth.uid()`. | `UPDATE` solo de `leida` por su dueño. **Sin `INSERT` desde la app**: las crean los triggers de la sección 6. |
+| `tokens_push` *(Media)* | Solo `usuario_id = auth.uid()`. | `INSERT` / `UPDATE` / `DELETE` por su dueño. |
 
----|---|---|
-| `usuarios` | Propio usuario; responsables pueden buscar por correo exacto vía RPC. | Solo propio `nombre` (creación vía trigger de Auth). |
-| `grupos` | Solo si `es_integrante(id)` o tuvo asistencias previas (para mostrar nombre del grupo en historial `HU14`). | INSERT cualquier autenticado; UPDATE solo `es_responsable(id)`. |
-| `integrantes_grupo` | Si `es_integrante(grupo_id)` o `usuario_id = auth.uid()`. | Solo mediante RPC `gestionar_integrante` (y trigger al crear grupo). |
-| `jornadas` | Si `es_integrante(grupo_id)` o el usuario tiene fila en `asistencias` para esa jornada (`HU14`). | INSERT/UPDATE solo `es_responsable(grupo_id)`. |
-| `codigos_qr` | Solo `es_responsable(jornada.grupo_id)`. | INSERT/UPDATE solo `es_responsable(jornada.grupo_id)`. |
-| `asistencias` | `participante_id = auth.uid()` **o** `es_responsable(jornada.grupo_id)`. | Escrituras controladas por RPCs `registrar_asistencia_manual` y `registrar_asistencia_qr`. |
-| `fotos_jornada` | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | INSERT integrantes activos si `modo_fotos <> 'no_permitidas'`; UPDATE (`retirada_en`) responsables activos o el propio autor en jornadas no canceladas. |
-| `solicitudes_revision` | `participante_id = auth.uid()` o `es_responsable(jornada.grupo_id)`. | INSERT participante elegible; UPDATE (resolución) solo responsable activo. |
-| `notificaciones` / `tokens_push` | Solo `usuario_id = auth.uid()`. | `notificaciones`: UPDATE `leida` por dueño (INSERT por servidor). `tokens_push`: CRUD por dueño. |
+- Las tablas Media se crean en `[SETUP-02]` junto con las de Alta (con RLS habilitado), aunque su lógica llegue después.
+- Buscar a una persona por correo para agregarla (`HU03`) no abre `usuarios` a todos: lo resuelve `gestionar_integrante` dentro del servidor.
+
+<a id="storage"></a>
+
+### 3.1 Storage (`HU10`)
+- Bucket **privado** `evidencias`. Ruta de cada archivo: `<grupo_id>/<jornada_id>/<uuid>.jpg` (se guarda en `fotos_jornada.ruta_storage`).
+- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si `es_integrante` del grupo del primer segmento de la ruta; **subir** si además la fila de `fotos_jornada` cumple su política de `INSERT`. Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- La app muestra las fotos con URL firmadas de corta duración (`createSignedUrl`), nunca con URL pública.
 
 ---
 
-## 4. Contrato de los 4 RPCs del servidor
+<a id="rpc"></a>
+
+## 4. Contrato de los RPCs del servidor
+Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se resuelve con RLS, `CHECK` y triggers.
 
 <a id="rpc-gestionar-integrante"></a>
 
-### 4.1 `gestionar_integrante(p_grupo_id, p_accion, p_correo, p_usuario_id, p_rol)`
+### 4.1 `gestionar_integrante(p_grupo_id, p_accion, p_correo, p_usuario_id, p_rol, p_sucesor_id)`
 - `p_accion`: `'agregar' | 'cambiar_rol' | 'retirar' | 'salir'`.
 - Valida `es_responsable(p_grupo_id)` (salvo `'salir'`, que valida que `auth.uid()` es integrante activo).
 - Bloquea dejar el grupo sin responsables activos (`ERR_ULTIMO_RESPONSABLE`).
+- **Salir con sucesor** (decisión de la interfaz, `SCREEN-06`): si quien sale es el último responsable, debe enviar `p_sucesor_id` (`usuario_id` de un integrante activo). En la misma transacción el sucesor pasa a `'responsable'` y quien sale queda con `retirado_en`. Sin sucesor válido → `ERR_ULTIMO_RESPONSABLE`.
 - Al agregar por correo, busca en `usuarios` sin filtrar si no existe (devuelve `ERR_USUARIO_NO_ENCONTRADO` o `ERR_YA_ES_INTEGRANTE`).
 
 <a id="rpc-registrar-asistencia-manual"></a>
@@ -176,7 +184,8 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 - Valida que `p_participante_id` sea integrante activo (`retirado_en IS NULL`) con rol actual `'participante'`.
 - Si `p_estado IN ('ausente','justificada')`, limpia horas y exige `p_motivo_ausencia` si es `'justificada'`.
 - Si `p_estado = 'presente'` y `jornada.control_horas = true`: valida no futuras, dentro de `[inicio_en, fin_en]`, `hora_salida > hora_entrada`, sin solapamiento con otra jornada del mismo participante, calcula `duracion_minutos` y exige `p_motivo_ajuste` si `p_minutos_reconocidos < duracion_minutos`.
-- Hace `UPSERT` sobre `(jornada_id, participante_id)` con `origen = 'manual'`. Si `requiere_validacion = true`, deja `estado_validacion = 'pendiente'`.
+- Hace `UPSERT` sobre `(jornada_id, participante_id)` con `origen = 'manual'`. Si `requiere_validacion = true`, deja `estado_validacion = 'pendiente'` (también cuando el registro ya estaba aprobado y cambia: `HU12 CA03`).
+- Es el mismo RPC para **pasar lista** (`SCREEN-09`, una llamada por participante que cambió) y para **ajustar horas** (`SCREEN-10`). Si una corrección cambia un registro creado por QR, conserva `origen = 'qr'`.
 
 <a id="rpc-registrar-asistencia-qr"></a>
 
@@ -196,10 +205,39 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 - Verifica `es_responsable(p_grupo_id)`.
 - Considera solo jornadas del grupo con `cancelada = false` dentro del rango `[p_desde, p_hasta]` (o todas si son `NULL`).
 - Devuelve por integrante (incluyendo históricos con registros en el período):
-  `usuario_id`, `nombre`, `presentes`, `ausentes_sin_motivo`, `justificadas`, `ausencias_total`, `tasa_asistencia` (`NULL` si `presentes + ausencias_total = 0`), `minutos_registrados`, `minutos_reconocidos`, `motivos_justificadas` (arreglo/JSON con fecha y motivo).
+  `usuario_id`, `nombre`, `presentes`, `ausentes_sin_motivo`, `justificadas`, `ausencias_total`, `tasa_asistencia` (`NULL` si `presentes + ausencias_total = 0`), `minutos_registrados`, `minutos_reconocidos`, `minutos_pendientes` (reconocidos aún sin aprobar cuando la jornada exige validación; `0` si no), `motivos_justificadas` (arreglo/JSON con fecha y motivo).
+
+<a id="rpc-aprobar-asistencias"></a>
+
+### 4.5 `aprobar_asistencias(p_jornada_id, p_asistencia_ids)` *(Media · `HU12`)*
+- Valida que `auth.uid()` sea responsable activo del grupo y que la jornada no esté cancelada.
+- `p_asistencia_ids` es opcional: si es `NULL`, intenta aprobar todos los registros `pendiente` de la jornada (*"Aprobar completos"* de la interfaz).
+- **Omite** (sin error) los registros del propio responsable y los que tienen horas incompletas (entrada sin salida con `control_horas = true`).
+- Llena `estado_validacion = 'aprobado'`, `validado_por = auth.uid()`, `actualizado_por` y `actualizado_en`.
+- Devuelve `{ aprobados, omitidos }`.
 
 <a id="errores"></a>
 
 ## 5. Códigos de error estándar (para UI clara · RNF04)
 Todos los RPCs lanzan errores con código legible en el mensaje para que la app muestre textos claros en español:
 `ERR_NO_AUTORIZADO`, `ERR_ULTIMO_RESPONSABLE`, `ERR_USUARIO_NO_ENCONTRADO`, `ERR_YA_ES_INTEGRANTE`, `ERR_JORNADA_CANCELADA`, `ERR_JORNADA_NO_INICIADA`, `ERR_HORARIO_BLOQUEADO`, `ERR_NO_ELEGIBLE`, `ERR_QR_INVALIDO_O_VENCIDO`, `ERR_GPS_SIN_PRECISION`, `ERR_GPS_FUERA_DE_RADIO`, `ERR_HORA_INVALIDA`, `ERR_SOLAPAMIENTO_HORAS`, `ERR_MOTIVO_OBLIGATORIO`, `ERR_SOLICITUD_PENDIENTE`.
+
+- Los errores de Supabase Auth no tienen código `ERR_*`: `lib/errores.ts` los traduce a `ERR_CREDENCIALES` (correo o contraseña incorrectos) y `ERR_CORREO_DUPLICADO` (correo ya registrado), que ya usa la interfaz.
+- La interfaz usa `ERR_QR_INVALIDO` para `ERR_QR_INVALIDO_O_VENCIDO` y `ERR_VALIDACION` para validaciones locales de formulario.
+
+---
+
+<a id="triggers"></a>
+
+## 6. Triggers del servidor
+| Trigger | Tabla | Qué hace | Issue |
+|---|---|---|---|
+| `crear_usuario_desde_auth` | `auth.users` (`AFTER INSERT`) | Crea la fila de `public.usuarios` con `nombre` (de `raw_user_meta_data`) y `correo` en minúsculas. | `SETUP-02` |
+| `agregar_creador_como_responsable` | `grupos` (`AFTER INSERT`) | Inserta al creador en `integrantes_grupo` con rol `responsable`. | `SETUP-02` |
+| `bloquear_horario_con_registros` | `jornadas` (`BEFORE UPDATE`) | Rechaza cambios de `inicio_en` / `fin_en` si hay filas en `asistencias` o `fotos_jornada` (`ERR_HORARIO_BLOQUEADO`). | `SETUP-02` |
+| `notificar_cambio_asistencia` | `asistencias` (`AFTER INSERT OR UPDATE`) | Si `jornadas.notificaciones_habilitadas = true` y el cambio lo hizo otra persona (`actualizado_por <> participante_id`): `asistencia_modificada` cuando cambia `estado`, `horas_actualizadas` cuando cambian horas o `minutos_reconocidos`, o al aprobar. Nunca por una marca QR del propio participante. | `HU16-DB` |
+| `notificar_solicitud_revision` | `solicitudes_revision` (`AFTER INSERT`) | Una notificación `solicitud_revision` para cada responsable activo del grupo. | `HU16-DB` |
+
+- Las notificaciones usan `clave_unica` (por ejemplo `asistencia_modificada:<asistencia_id>:<actualizado_en>`) con `ON CONFLICT DO NOTHING`, para que un reintento no duplique avisos (`HU16 CA04`).
+- Los triggers de notificación son `SECURITY DEFINER`: la app nunca inserta en `notificaciones` (`ADR-007`).
+

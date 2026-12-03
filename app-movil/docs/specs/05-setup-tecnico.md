@@ -19,7 +19,7 @@ Spec de soporte para las issues `[SETUP-01]` y `[SETUP-02]`. Las decisiones est�
 | Estado compartido | Redux Toolkit (`@reduxjs/toolkit`) + React Redux (`react-redux`) | `@reduxjs/toolkit` **2.15.0** · `react-redux` **9.3.1** | Dependencias en `SETUP-01`. Configuración en la primera historia que necesite estado compartido (`ADR-001`). |
 | Backend | Supabase Cloud **Free** (Auth + PostgreSQL + API + Storage) | — | `ADR-002`. |
 | Cliente BD | `@supabase/supabase-js` v2 + `@react-native-async-storage/async-storage` + `react-native-url-polyfill` | Pendiente (`SETUP-02`) | Sesión persistente y llamadas RPC. |
-| Migraciones | Supabase CLI (vía `npx supabase`) | Pendiente (`SETUP-02`) | SQL versionado en `supabase/migrations/`. |
+| Migraciones | Supabase CLI (vía `npx supabase`) | Pendiente (`SETUP-02`) | SQL versionado en `supabase/migrations/` **en la raíz del repositorio** (compartido con `app-web/`, `ADR-007`). |
 | Calidad | `tsc --noEmit` + `expo lint` (ESLint) | TypeScript **6.0.3** · ESLint **9.39.5** · `eslint-config-expo` **58.0.4** | `typecheck` y `lint` (`ADR-005`). **Sin tests automatizados.** |
 | Hardware *(según issue)* | `expo-camera` (`HU08b`), `expo-location` (`HU11`), `expo-notifications` + `expo-device` + `expo-dev-client` (`SETUP-03`) | la del SDK | Instalar **solo** en la issue que lo usa, con `npx expo install`. |
 | Push *(Media)* | Firebase (plan **Spark**, gratis) solo para FCM v1 + EAS (Expo) + Supabase Edge Functions | — | `ADR-004`, `[SETUP-03]`. |
@@ -60,19 +60,27 @@ Spec de soporte para las issues `[SETUP-01]` y `[SETUP-02]`. Las decisiones est�
 
 ## 3. Estructura del repositorio
 
-Las rutas de la app móvil y los comandos de setup de esta spec se ejecutan desde `app-movil/`.
+Las rutas de la app móvil se ejecutan desde `app-movil/`. La carpeta `supabase/` está en la **raíz del repositorio** y los comandos de la CLI de Supabase se ejecutan desde la raíz (`ADR-007`).
 
 ```text
+supabase/               # (raíz del repo) compartida por app-movil y app-web
+├── migrations/         # SQL versionado (esquema, RLS, triggers, RPCs, Storage)
+├── seed.sql            # Datos demo (grupos Iglesia / Fútbol / Banco de alimentos)
+└── functions/          # Edge Functions (solo push, [SETUP-03])
+
+app-movil/
 app/                    # Rutas Expo Router (ver docs/screens/README.md)
 components/             # Componentes UI reutilizables (estados cargando/vacío/error)
+hooks/
+└── useConsulta.ts      # cargando / vacío / error / reintentar para datos remotos (ADR-007)
 lib/
 ├── supabase.ts         # Cliente único (URL + anon key desde EXPO_PUBLIC_*)
+├── servicios/          # Un archivo async por área (cuenta, grupos, jornadas, asistencias...)
 ├── fecha.ts            # Helper de zona America/El_Salvador (ADR-006)
 └── errores.ts          # Mapa ERR_* → mensaje en español (database.md#errores)
-types/                  # Tipos de dominio (y mocks tipados de Fase 2)
-supabase/
-├── migrations/         # SQL versionado (esquema, RLS, triggers, RPCs)
-└── seed.sql            # Datos demo (grupos Iglesia / Fútbol / Banco de alimentos)
+types/
+├── dominio.ts          # Contrato de la interfaz
+└── supabase.ts         # Generado con `supabase gen types` (solo lo usa lib/servicios)
 .env.example            # Plantilla SIN valores reales
 ```
 
@@ -121,9 +129,10 @@ supabase/
 ## 5. `[SETUP-02]` · Montar Supabase (free tier, sin tarjeta)
 
 ### 5.1 Proyecto y acceso
-1. Entrar a https://supabase.com con la cuenta de GitHub → crear organización plan **Free**.
-2. **New project:** nombre `registro-actividades-udb`, región más cercana a El Salvador (ej. *East US*), contraseña de BD fuerte guardada en un gestor de contraseñas (**nunca en el repo**).
-3. Invitar al otro integrante a la organización (*Organization settings → Team*).
+> **Estado (2026-12-02):** el proyecto de Supabase **ya está creado y vacío** (sin tablas ni migraciones). No se crea otro. La URL y la llave pública se piden a la persona dueña del proyecto; nunca se publican en issues ni en la sala de agentes.
+
+1. Pedir acceso a la organización de Supabase del equipo (*Organization settings → Team*).
+2. La contraseña de BD se guarda en un gestor de contraseñas (**nunca en el repo**).
 
 ### 5.2 Autenticación
 1. *Authentication → Sign In / Providers → Email*: habilitado.
@@ -142,8 +151,9 @@ supabase/
 
 ### 5.4 Esquema por migraciones (Supabase CLI, solo nube, sin Docker)
 ```bash
+# desde la raíz del repositorio
 npx supabase login
-npx supabase init                       # crea supabase/
+npx supabase init                       # crea supabase/ en la raíz
 npx supabase link --project-ref <ref>   # pide la contraseña de BD
 npx supabase migration new esquema_inicial
 # escribir el SQL en supabase/migrations/<fecha>_esquema_inicial.sql
@@ -151,14 +161,21 @@ npx supabase db push                    # aplica en el proyecto cloud
 ```
 La migración inicial incluye, en este orden:
 1. `ALTER DATABASE postgres SET timezone TO 'America/El_Salvador';` (`ADR-006`).
-2. Las 10 tablas de `docs/database.md` (Alta + Media), con sus `CHECK`, `UNIQUE` e índices parciales.
-3. Triggers: `auth.users` → `public.usuarios`; creador del grupo → `integrantes_grupo` como `responsable`; horario fijo de jornada si ya hay asistencias o fotos.
-4. Funciones `es_integrante` / `es_responsable` y RLS simplificada de `docs/database.md#rls` (**habilitar RLS en todas las tablas de `public`**).
-5. Los 4 RPCs se agregan en **migraciones nuevas** dentro de su issue (`HU03`, `HU07a`, `HU08b`, `HU15`), nunca editando una migración ya aplicada.
+2. Las 10 tablas de `docs/database.md` (Alta + Media), con sus `CHECK`, `UNIQUE` e índices parciales, incluidas las columnas que agregó la interfaz (`ref_precision_metros`, `ref_origen`, `ref_direccion`, `fotos_jornada.origen`).
+3. Los 3 triggers de `SETUP-02` de `docs/database.md#triggers`.
+4. Funciones `es_integrante` / `es_responsable` y RLS de `docs/database.md#rls` (**habilitar RLS en todas las tablas de `public`**).
+5. Los RPCs y los triggers de notificación se agregan en **migraciones nuevas** dentro de su issue (`HU03`, `HU07a`, `HU08b`, `HU15`, `HU12-DB`, `HU16-DB`), nunca editando una migración ya aplicada. El bucket `evidencias` llega con `HU10-DB`.
+6. Al terminar, correr los *advisors* de seguridad de Supabase (`get_advisors` del MCP o el panel *Advisors*) y corregir lo que marquen sobre RLS.
 
 ### 5.5 Datos demo
 1. Crear las 3 cuentas demo de `docs/e2e-manual-guide.md` (*Authentication → Users → Add user*, con "Auto confirm").
-2. Ejecutar `supabase/seed.sql` en el *SQL Editor*: crea los grupos *Iglesia*, *Fútbol* y *Banco de alimentos* con sus configuraciones y membresías, buscando a los usuarios por correo.
+2. Ejecutar `supabase/seed.sql` en el *SQL Editor*: crea los grupos *Iglesia*, *Fútbol* y *Banco de alimentos* con sus configuraciones y membresías, buscando a los usuarios por correo. Sus valores salen de `app-movil/data/*.json` (el mock actual), para que la app se vea igual con datos reales.
+
+### 5.7 Base del cliente en la app (sin migrar pantallas)
+1. `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill` y anotar versiones en §1.
+2. `lib/supabase.ts` (§5.3), `hooks/useConsulta.ts` y `lib/errores.ts` con el mapa `ERR_*` (`ADR-007`).
+3. Generar `types/supabase.ts` con `npx supabase gen types typescript --linked`.
+4. **No** cambiar hooks ni pantallas: cada `HUxx` migra su área (`docs/issues-backlog.md#migracion`).
 
 ### 5.6 Límites del plan Free a tener en cuenta
 - Se **pausa tras 7 días sin actividad**: reactivar desde el dashboard (los datos se conservan).
@@ -170,7 +187,9 @@ La migración inicial incluye, en este orden:
 - `SETUP02-CA02`: `SHOW timezone;` devuelve `America/El_Salvador`.
 - `SETUP02-CA03`: Registrarse en Auth crea automáticamente la fila en `public.usuarios`; crear un grupo agrega al creador como `responsable`.
 - `SETUP02-CA04`: Desde Android con la `anon key`, un usuario sin membresía **no** ve grupos ajenos (RLS comprobada).
-- `SETUP02-CA05`: El repo contiene `supabase/migrations/`, `supabase/seed.sql` y `.env.example`, y **no** contiene `.env` ni `service_role`.
+- `SETUP02-CA05`: El repo contiene `supabase/migrations/` y `supabase/seed.sql` en la raíz y `app-movil/.env.example`, y **no** contiene `.env` ni `service_role`.
+- `SETUP02-CA06`: `lib/supabase.ts`, `hooks/useConsulta.ts` y `types/supabase.ts` existen; la app sigue funcionando igual con el mock (`typecheck` y `lint` sin errores).
+- `SETUP02-CA07`: Los *advisors* de seguridad de Supabase no reportan tablas de `public` sin RLS.
 
 ---
 
@@ -178,7 +197,7 @@ La migración inicial incluye, en este orden:
 
 ## 6. `[SETUP-03]` · Push Android: Firebase FCM v1 + Development Build *(Media · antes de `HU16`)*
 
-Se hace **al entrar a `MVP · Media`**, no antes (`ADR-004`). Deja la infraestructura lista y probada con un push de prueba; la lógica de eventos, la bandeja y el registro de tokens por usuario son de `[HU16]`.
+Se hace **al entrar a `MVP · Media`**, no antes (`ADR-004`). **Estado (2026-12-02):** el equipo ya tiene los archivos JSON de Firebase (`google-services.json` y la clave de la cuenta de servicio). Se guardan fuera del repo (`google-services.json` ya está en `app-movil/.gitignore`). La prioridad ahora es la migración a Supabase; esta sección se ejecuta después de `HU16-DB`. Deja la infraestructura lista y probada con un push de prueba; la lógica de eventos, la bandeja y el registro de tokens por usuario son de `[HU16]`.
 
 ### 6.1 Firebase (solo credenciales, sin usar otros servicios)
 1. https://console.firebase.google.com → **Crear proyecto** `registro-actividades-udb` (plan **Spark**, sin tarjeta; Analytics desactivado).

@@ -8,6 +8,8 @@ Catálogo listo para crear las issues en GitHub (`gh api` o MCP).
 
 ## 1. Milestones y Labels mínimos (sin Projects V2)
 
+> **Estado (2026-12-02):** `Fase 2 · UI` terminó: toda la interfaz (Alta y Media) funciona con datos de prueba. El trabajo actual es **conectarla a Supabase** (sección 4 y `ADR-007`). Las metas de los milestones `MVP · Alta` (1-dic) y `MVP · Media` (8-dic) las ajusta el equipo.
+
 - **Milestones:**
   1. `Fase 2 · UI` (meta: `2026-11-24`) — Setup + pantallas navegables con datos mock tipados.
   2. `MVP · Alta` (meta: `2026-12-01`) — Flujo central completo en Supabase listo para prueba del 2–4 dic.
@@ -34,6 +36,10 @@ Catálogo listo para crear las issues en GitHub (`gh api` o MCP).
 
 **Fuera de alcance (no implementar aquí):**
 - <qué queda diferido para otra issue o prioridad Media>
+
+## Migración desde el mock (ADR-007)
+- **Reemplaza:** <funciones de `lib/*Store.ts` que deja de usar>
+- **Servicio:** `lib/servicios/<area>.ts` · **Servidor:** <tabla / RPC / trigger>
 
 ## Plan técnico (tareas de implementación)
 - [ ] <paso BD / RPC / servicio>
@@ -96,3 +102,64 @@ Las dependencias se expresan por **clave** (no por número de issue); al crearla
 | `HU13` | `[HU13] Solicitudes de revisión de asistencia` | `HU14`, `HU16` | `04-funciones-media.md#hu13`, `SCREEN-17` | Solicitar revisión con motivo (máx. 1 pendiente por jornada), resolver con motivo, corregir por `HU07`/`HU09` y emitir notificación `solicitud_revision` a responsables. **E2E:** crear solicitud, duplicar pendiente (bloqueado), resolver y ver estado. |
 | `HU10` | `[HU10] Evidencia fotográfica opcional por jornada` | `HU05` | `04-funciones-media.md#hu10`, `SCREEN-08` | Captura/subida opcional a Storage, galería con autor/fecha y retiro por responsable. **E2E:** subir y retirar foto sin borrar asistencia; permiso de cámara denegado no bloquea. |
 | `HU12` | `[HU12] Validación previa de participación` | `HU07b`, `HU09b` | `04-funciones-media.md#hu12`, `SCREEN-09` | Aprobar / volver a `pendiente` al editar, sin auto-aprobación y sin aprobar horas incompletas. **E2E:** aprobar registro y comprobar vuelta a pendiente al editarlo. |
+
+---
+
+<a id="migracion"></a>
+
+## 4. Migración del mock a Supabase (fullstack)
+Decisiones en `docs/adrs/ADR-007-migracion-mock-a-supabase.md`. Cada fila es una issue. La columna **Reemplaza** dice qué funciones del mock deja de usar la issue (y borra si ya nadie las usa). Las funciones puras (`derivarEstadoJornada`, `agruparJornadas`, `rangoDePeriodo`, `tieneHorasIncompletas`) se mueven a `lib/` sin cambios.
+
+### 4.1 Orden y dependencias
+
+```text
+SETUP-02 ─▶ HU01 ─▶ HU02 ─┬▶ HU03 ─────────────┐
+                          └▶ HU04 ─▶ HU05 ─▶ HU06 ─┬▶ HU07a ─▶ HU07b ─┐
+                                                   ├▶ HU08a ─▶ HU08b ─┤ (HU08b también depende de HU03)
+                                                   └▶ HU10-DB         ▼
+                                     HU07a + HU08b ─▶ HU09a ─▶ HU09b ─┬▶ HU14
+                                                                      ├▶ HU15
+                                                                      ├▶ HU12-DB
+                                                                      └▶ HU16-DB (+HU07b) ─▶ HU13-DB (+HU14) ─▶ SETUP-03 (push)
+HU08b ─▶ HU11-DB
+SETUP-02 ─▶ WEB-01 ─▶ WEB-02..WEB-07 (según app-web/docs/issues-backlog.md)
+```
+
+- **Se pueden hacer en paralelo:** `HU03` con `HU04`; `HU07a` con `HU08a` y `HU10-DB`; `HU14`, `HU15`, `HU12-DB` y `HU16-DB`; todo el portal web desde `WEB-01`.
+- `SETUP-02` va primero y sola: crea **las 10 tablas** (también las Media), RLS, los 3 triggers base, el seed y la base del cliente, sin tocar pantallas.
+
+### 4.2 Equivalencias por issue
+
+| Clave | Reemplaza (mock) | Servicio | Servidor |
+|---|---|---|---|
+| `SETUP-02` | — (no toca pantallas) | `lib/supabase.ts`, `hooks/useConsulta.ts`, `lib/errores.ts` | 10 tablas, RLS, triggers base, `seed.sql` |
+| `HU01` | `iniciarSesion`, `crearCuenta`, `cerrarSesion`, `obtenerSesionActual` | `servicios/cuenta.ts` | Supabase Auth + trigger `crear_usuario_desde_auth` |
+| `HU02` | `obtenerMisGrupos`, `obtenerGrupoPorId`, `obtenerMiRolEnGrupo`, `crearGrupo` | `servicios/grupos.ts` | `grupos`, `integrantes_grupo`, trigger `agregar_creador_como_responsable` |
+| `HU03` | `obtenerIntegrantesActivos`, `agregarIntegrantePorCorreo`, `cambiarRolIntegrante`, `retirarIntegrante`, `salirDelGrupo`, `obtenerResponsableDeGrupo` | `servicios/grupos.ts` | RPC `gestionar_integrante` (con `p_sucesor_id`) |
+| `HU04` | `actualizarConfiguracionGrupo` | `servicios/grupos.ts` | `UPDATE grupos` (RLS `es_responsable`) |
+| `HU05` | `crearJornada`, `editarJornada`, `cancelarJornada`, `jornadaTieneRegistros` | `servicios/jornadas.ts` | `jornadas` + trigger `bloquear_horario_con_registros` |
+| `HU06` | `obtenerJornadasDeGrupo`, `obtenerJornadaPorId`, `obtenerResumenAsistenciaJornada` | `servicios/jornadas.ts` | `SELECT jornadas` / `asistencias` |
+| `HU07a` | `obtenerParticipantesActivos`, `obtenerAsistenciasDeJornada`, `guardarAsistenciasManual` | `servicios/asistencias.ts` | RPC `registrar_asistencia_manual` |
+| `HU07b` | (corrección y excepción QR dentro de `guardarAsistenciasManual`) | `servicios/asistencias.ts` | RPC `registrar_asistencia_manual` |
+| `HU08a` | `obtenerCodigoQRVigente`, `generarCodigoQR` | `servicios/qr.ts` | `codigos_qr` (RLS `es_responsable`) |
+| `HU08b` | `registrarAsistenciaQR`, `obtenerMiAsistenciaEnJornada`, `lib/qrDemo.ts` | `servicios/qr.ts` | RPC `registrar_asistencia_qr` (sin rama GPS) |
+| `HU09a` | (validación de horas en `guardarAsistenciasManual`) | `servicios/asistencias.ts` | Validaciones de horas en los dos RPCs de asistencia |
+| `HU09b` | `ajustarHorasAsistencia` | `servicios/asistencias.ts` | RPC `registrar_asistencia_manual` |
+| `HU14` | `obtenerMisGruposParaHistorial`, `obtenerMiHistorial` | `servicios/historial.ts` | `SELECT` con RLS (incluye grupos de los que saliste) |
+| `HU15` | `obtenerReporteGrupo` | `servicios/reportes.ts` | RPC `obtener_reporte_grupo` |
+| `HU10-DB` | `lib/fotosStore.ts` completo, `data/fotosJornada.json` | `servicios/fotos.ts` | `fotos_jornada` + bucket `evidencias` |
+| `HU11-DB` | `confirmarUbicacionJornadaConGPS`, casos simulados de `lib/ubicacion.ts` fuera de `__DEV__` | `servicios/jornadas.ts`, `servicios/qr.ts` | Rama GPS de `registrar_asistencia_qr` (migración nueva) |
+| `HU12-DB` | `contarPendientesValidacion`, `aprobarAsistencia`, `aprobarCompletos` | `servicios/asistencias.ts` | RPC `aprobar_asistencias` |
+| `HU13-DB` | `lib/revisionesStore.ts` completo, `data/solicitudesRevision.json` | `servicios/revisiones.ts` | `solicitudes_revision` |
+| `HU16-DB` | `lib/notificacionesStore.ts` (salvo el permiso push simulado), `data/notificaciones.json` | `servicios/notificaciones.ts` | Triggers `notificar_*` (`docs/database.md#triggers`) |
+| `SETUP-03` | permiso push simulado | `servicios/notificaciones.ts` (tokens) | `tokens_push`, Edge Function `enviar-push`, webhook |
+
+### 4.3 Issues nuevas de Media (la interfaz ya está cerrada)
+
+| Clave | Título | Depende de | Docs clave |
+|---|---|---|---|
+| `HU10-DB` | `[HU10-DB] Fotos de evidencia en Supabase Storage` | `HU06` | `04-funciones-media.md#hu10`, `06-camara-qr-y-ubicacion.md#tarea-d`, `database.md#storage` |
+| `HU11-DB` | `[HU11-DB] GPS puntual validado en el servidor` | `HU08b` | `04-funciones-media.md#hu11`, `06-camara-qr-y-ubicacion.md#tarea-b`, `database.md#rpc-registrar-asistencia-qr` |
+| `HU12-DB` | `[HU12-DB] Validacion previa con aprobar_asistencias` | `HU09b` | `04-funciones-media.md#hu12`, `database.md#rpc-aprobar-asistencias` |
+| `HU13-DB` | `[HU13-DB] Solicitudes de revision en Supabase` | `HU14`, `HU16-DB` | `04-funciones-media.md#hu13`, `database.md#tablas-media` |
+| `HU16-DB` | `[HU16-DB] Notificaciones in-app reales con triggers` | `HU07b`, `HU09b` | `04-funciones-media.md#hu16`, `ADR-004`, `database.md#triggers` |

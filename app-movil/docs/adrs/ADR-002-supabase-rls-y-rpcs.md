@@ -13,7 +13,7 @@ Se requiere autenticación (`RF01`), API en la nube (`RNF02`), autorización y v
    - La app solo usa `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` (llave pública).
    - **Prohibido** incluir `service_role` en la app o en el repositorio.
    - Todas las tablas de `public` tienen **RLS habilitado** validando `auth.uid()` contra `integrantes_grupo`.
-4. **4 funciones de servidor (RPCs SQL):** las operaciones críticas con invariantes de negocio corren atómicamente en PostgreSQL (`gestionar_integrante`, `registrar_asistencia_manual`, `registrar_asistencia_qr`, `obtener_reporte_grupo`).
+4. **4 funciones de servidor (RPCs SQL):** las operaciones críticas con invariantes de negocio corren atómicamente en PostgreSQL (`gestionar_integrante`, `registrar_asistencia_manual`, `registrar_asistencia_qr`, `obtener_reporte_grupo`). La prioridad Media agrega `aprobar_asistencias` y triggers de notificación (`ADR-007`, `docs/database.md#rpc`).
 
 ## Consecuencias
 - **Positivas:** SQL nativo para tasas/reportes, cero servidor Node adicional que desplegar, alta trazabilidad académica.
