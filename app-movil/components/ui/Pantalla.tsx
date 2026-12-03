@@ -1,7 +1,6 @@
+import { onlineManager } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Encabezado } from '@/components/ui/Encabezado';
 import { PieAccion } from '@/components/ui/PieAccion';
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { hapticaToque } from '@/lib/haptica';
 import { colores, espaciados } from '@/lib/tema';
 
@@ -25,6 +25,8 @@ export interface PantallaProps {
   desplazable?: boolean;
   /** Muestra el gesto de deslizar para actualizar. */
   refrescable?: boolean;
+  /** Recarga real de datos remotos (`recargar` de `useConsulta`). */
+  onRefrescar?: () => Promise<unknown>;
   children: ReactNode;
 }
 
@@ -39,25 +41,29 @@ export function Pantalla({
   pie,
   desplazable = true,
   refrescable = false,
+  onRefrescar,
   children,
 }: PantallaProps) {
   const [refrescando, setRefrescando] = useState(false);
+  const bordeInferior = useBordeInferior();
 
   const refrescar = () => {
-    // Los datos ya se actualizan solos; el gesto confirma que la vista esta al dia.
     hapticaToque();
     setRefrescando(true);
+    // Sin red la consulta queda en pausa: no dejar el indicador girando.
+    if (onRefrescar && onlineManager.isOnline()) {
+      void onRefrescar().finally(() => setRefrescando(false));
+      return;
+    }
+    // Datos del mock: ya se actualizan solos; el gesto confirma que la vista esta al dia.
     setTimeout(() => setRefrescando(false), 300);
   };
 
   return (
-    <SafeAreaView edges={titulo ? ['bottom'] : []} style={estilos.pantalla}>
+    <SafeAreaView edges={titulo ? bordeInferior : []} style={estilos.pantalla}>
       {titulo ? <Encabezado derecha={derecha} onVolver={onVolver} titulo={titulo} /> : null}
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={estilos.flex}
-      >
+      <View style={estilos.flex}>
         {desplazable ? (
           <ScrollView
             contentContainerStyle={estilos.contenido}
@@ -81,7 +87,7 @@ export function Pantalla({
         )}
 
         {pie ? <PieAccion>{pie}</PieAccion> : null}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

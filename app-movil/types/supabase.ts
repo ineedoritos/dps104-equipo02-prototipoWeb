@@ -116,7 +116,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          codigo_hash: string
+          codigo_hash?: string
           creado_en?: string
           expira_en: string
           generado_por?: string
@@ -562,7 +562,59 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      aprobar_asistencias: {
+        Args: { p_asistencia_ids?: string[]; p_jornada_id: string }
+        Returns: Json
+      }
+      gestionar_integrante: {
+        Args: {
+          p_accion: string
+          p_correo?: string
+          p_grupo_id: string
+          p_rol?: string
+          p_sucesor_id?: string
+          p_usuario_id?: string
+        }
+        Returns: undefined
+      }
+      obtener_reporte_grupo: {
+        Args: { p_desde?: string; p_grupo_id: string; p_hasta?: string }
+        Returns: {
+          ausencias_total: number
+          ausentes_sin_motivo: number
+          justificadas: number
+          minutos_pendientes: number
+          minutos_reconocidos: number
+          minutos_registrados: number
+          motivos_justificadas: Json
+          nombre: string
+          presentes: number
+          tasa_asistencia: number
+          usuario_id: string
+        }[]
+      }
+      registrar_asistencia_manual: {
+        Args: {
+          p_estado: string
+          p_hora_entrada?: string
+          p_hora_salida?: string
+          p_jornada_id: string
+          p_minutos_reconocidos?: number
+          p_motivo_ajuste?: string
+          p_motivo_ausencia?: string
+          p_participante_id: string
+        }
+        Returns: Json
+      }
+      registrar_asistencia_qr: {
+        Args: {
+          p_codigo: string
+          p_latitud?: number
+          p_longitud?: number
+          p_precision_metros?: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

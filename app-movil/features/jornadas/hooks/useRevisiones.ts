@@ -22,7 +22,7 @@ const FUENTES = ['grupos', 'revisiones'] as const;
  * motivo y, si procede, despues de corregir asistencia u horas (HU13 CA03).
  */
 export function useRevisiones() {
-  const contexto = useContextoJornada(FUENTES);
+  const contexto = useContextoJornada();
   const { grupoId, jornadaId } = contexto;
   const volver = useVolver(rutas.jornada({ grupoId, jornadaId }));
 

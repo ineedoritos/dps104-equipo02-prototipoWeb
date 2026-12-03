@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { conRol, sinIntegrante } from '@/features/grupos/optimismo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
-import { mensajeDeError } from '@/lib/errores';
-import { cambiarRolIntegrante, obtenerIntegrantesActivos, retirarIntegrante } from '@/lib/gruposStore';
-import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
+import { hapticaAdvertencia, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
+import { cambiarRolIntegrante, retirarIntegrante } from '@/lib/servicios/integrantes';
 import type { RolGrupo } from '@/types/dominio';
 
 /**
@@ -18,45 +19,40 @@ export function useGestionIntegrante() {
   const integranteId = useParametro('integranteId');
   const volver = useVolver(rutas.integrantes(contexto.grupoId));
 
-  const integrante = useDatosStore(() =>
-    contexto.grupoId
-      ? obtenerIntegrantesActivos(contexto.grupoId).find((item) => item.id === integranteId)
-      : undefined,
+  const { grupoId } = contexto;
+  const integrante = integrantesActivos(contexto.datos).find((item) => item.id === integranteId);
+  const cambioRol = useAccion(
+    (e: { usuarioId: string; rol: RolGrupo }) => cambiarRolIntegrante(grupoId, e.usuarioId, e.rol),
+    {
+      optimista: { grupoId, aplicar: (d, e) => conRol(d, e.usuarioId, e.rol) },
+      avisarFallo: 'No pudimos cambiar el rol. Intenta de nuevo.',
+    },
   );
+  const retiro = useAccion((usuarioId: string) => retirarIntegrante(grupoId, usuarioId), {
+    optimista: { grupoId, aplicar: sinIntegrante },
+    avisarFallo: 'No pudimos retirar al integrante. Intenta de nuevo.',
+  });
 
   const [rol, setRol] = useState<RolGrupo | null>(null);
-  const [error, setError] = useState('');
   const [confirmarRetiro, setConfirmarRetiro] = useState(false);
   const rolElegido = rol ?? integrante?.rol ?? 'participante';
 
+  // Se vuelve a la lista al instante; si el servidor rechaza, se restaura y se avisa.
   const guardarRol = () => {
     if (!integrante) return;
-    setError('');
-    try {
-      if (rolElegido !== integrante.rol) {
-        cambiarRolIntegrante(contexto.grupoId, integrante.id, rolElegido);
-        hapticaExito();
-      }
-      volver();
-    } catch (err) {
-      hapticaError();
-      setError(mensajeDeError(err, 'No pudimos cambiar el rol. Intenta de nuevo.'));
+    if (rolElegido !== integrante.rol) {
+      cambioRol.mutate({ usuarioId: integrante.usuario_id, rol: rolElegido });
+      hapticaExito();
     }
+    volver();
   };
 
   const retirar = () => {
     if (!integrante) return;
-    setError('');
-    try {
-      retirarIntegrante(contexto.grupoId, integrante.id);
-      hapticaAdvertencia();
-      setConfirmarRetiro(false);
-      volver();
-    } catch (err) {
-      hapticaError();
-      setConfirmarRetiro(false);
-      setError(mensajeDeError(err, 'No pudimos retirar al integrante. Intenta de nuevo.'));
-    }
+    retiro.mutate(integrante.usuario_id);
+    hapticaAdvertencia();
+    setConfirmarRetiro(false);
+    volver();
   };
 
   return {
@@ -65,7 +61,6 @@ export function useGestionIntegrante() {
     rolElegido,
     cambioPendiente: Boolean(integrante && rolElegido !== integrante.rol),
     setRol,
-    error,
     guardarRol,
     confirmarRetiro,
     pedirRetiro: () => setConfirmarRetiro(true),

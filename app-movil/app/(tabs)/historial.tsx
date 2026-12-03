@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AvisoConsulta, EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
 import { Texto } from '@/components/ui/Texto';
@@ -9,12 +10,20 @@ import { RegistroItem } from '@/features/historial/components/RegistroItem';
 import { ResumenParticipacion } from '@/features/historial/components/ResumenParticipacion';
 import { useMiHistorial } from '@/features/historial/hooks/useMiHistorial';
 import { rutas } from '@/lib/rutas';
-import { espaciados } from '@/lib/tema';
+import { colores, espaciados } from '@/lib/tema';
 
 /** 16 · Mi historial. */
 export default function MiHistorialScreen() {
   const router = useRouter();
-  const { grupos, resumen, filtroGrupo, setFiltroGrupo, filas } = useMiHistorial();
+  const { consulta, grupos, resumen, filtroGrupo, setFiltroGrupo, filas } = useMiHistorial();
+
+  if (!consulta.data) {
+    return (
+      <Pantalla>
+        <EstadoConsulta consulta={consulta}>{() => null}</EstadoConsulta>
+      </Pantalla>
+    );
+  }
 
   return (
     <Pantalla desplazable={false}>
@@ -22,6 +31,13 @@ export default function MiHistorialScreen() {
         contentContainerStyle={contenidoLista}
         data={filas}
         keyExtractor={(fila) => fila.clave}
+        refreshControl={
+          <RefreshControl
+            onRefresh={() => void consulta.refetch()}
+            refreshing={consulta.isRefetching}
+            tintColor={colores.acento}
+          />
+        }
         ListEmptyComponent={
           <EstadoVacio
             descripcion="Cuando participes en una jornada, tu registro aparecerá aquí el mismo día."
@@ -31,6 +47,7 @@ export default function MiHistorialScreen() {
         }
         ListHeaderComponent={
           <View style={estilos.cabecera}>
+            <AvisoConsulta consulta={consulta} />
             <FiltroGrupo grupos={grupos} onChange={setFiltroGrupo} valor={filtroGrupo} />
             {resumen.registros.length > 0 ? <ResumenParticipacion resumen={resumen} /> : null}
           </View>

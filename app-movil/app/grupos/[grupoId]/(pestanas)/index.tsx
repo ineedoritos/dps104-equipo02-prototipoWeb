@@ -43,7 +43,7 @@ export default function JornadasGrupoScreen() {
 
   if (!datos.esResponsable) {
     return (
-      <Pantalla refrescable>
+      <Pantalla onRefrescar={datos.consulta.refetch} refrescable>
         {datos.total === 0 ? (
           <EstadoVacio
             descripcion="Cuando el responsable programe una jornada, aparecerá aquí."
@@ -65,7 +65,7 @@ export default function JornadasGrupoScreen() {
   }
 
   return (
-    <Pantalla refrescable>
+    <Pantalla onRefrescar={datos.consulta.refetch} refrescable>
       <Boton icono="nueva" onPress={() => router.push(rutas.crearJornada(grupoId))} titulo="Nueva jornada" />
       <Boton
         icono="ajustes"

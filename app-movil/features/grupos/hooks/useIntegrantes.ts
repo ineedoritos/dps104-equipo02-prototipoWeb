@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { mensajeDeError, REGEX_CORREO } from '@/lib/errores';
-import { agregarIntegrantePorCorreo, obtenerIntegrantesActivos } from '@/lib/gruposStore';
+import { agregarIntegrante } from '@/lib/servicios/integrantes';
 
 /** Integrantes (06): lista del grupo y alta por correo de una cuenta existente (HU03 CA01). */
 export function useIntegrantes() {
@@ -12,10 +13,10 @@ export function useIntegrantes() {
   const [correo, setCorreo] = useState('');
   const [errorCorreo, setErrorCorreo] = useState('');
   const [agregado, setAgregado] = useState('');
-  const [enviando, setEnviando] = useState(false);
+  const accion = useAccion((nuevo: string) => agregarIntegrante(grupoId, nuevo, 'participante'));
   const [busqueda, setBusqueda] = useState('');
 
-  const integrantes = useDatosStore(() => (grupoId ? obtenerIntegrantesActivos(grupoId) : []));
+  const integrantes = integrantesActivos(contexto.datos);
   // La sesion va primero: asi la persona se ubica en la lista.
   const ordenados = [...integrantes].sort((a, b) =>
     a.usuario_id === sesion?.id ? -1 : b.usuario_id === sesion?.id ? 1 : 0,
@@ -30,22 +31,20 @@ export function useIntegrantes() {
       )
     : ordenados;
 
-  const agregar = () => {
+  const agregar = async () => {
+    if (accion.isPending) return;
     setAgregado('');
     const limpio = correo.trim();
     if (!REGEX_CORREO.test(limpio)) {
       setErrorCorreo('Escribe un correo válido, por ejemplo nombre@correo.com.');
       return;
     }
-    setEnviando(true);
     try {
-      const nuevo = agregarIntegrantePorCorreo(grupoId, limpio, 'participante');
+      await accion.mutateAsync(limpio);
       setCorreo('');
-      setAgregado(`${nuevo.usuario.nombre} se agregó como participante.`);
+      setAgregado(`Se agregó ${limpio} como participante.`);
     } catch (error) {
       setErrorCorreo(mensajeDeError(error, 'No pudimos agregar a la persona. Intenta de nuevo.'));
-    } finally {
-      setEnviando(false);
     }
   };
 
@@ -58,7 +57,7 @@ export function useIntegrantes() {
     correo,
     errorCorreo,
     agregado,
-    enviando,
+    enviando: accion.isPending,
     cambiarCorreo: (valor: string) => {
       setCorreo(valor);
       setErrorCorreo('');

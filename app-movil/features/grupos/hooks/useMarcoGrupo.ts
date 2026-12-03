@@ -1,15 +1,17 @@
 import { usePathname, useRouter } from 'expo-router';
 
+import { useGrupoQuery } from '@/features/grupos/consultas';
 import type { SeccionGrupo } from '@/features/grupos/components/EncabezadoGrupo';
-import { useContextoGrupo } from '@/hooks/useContexto';
+import { useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
 import { rutas } from '@/lib/rutas';
 
-/** Marco del GrupoStack: contexto, seccion activa y cambio de seccion sin apilar. */
+/** Marco del GrupoStack: seccion activa y cambio de seccion sin apilar. */
 export function useMarcoGrupo() {
   const router = useRouter();
   const pathname = usePathname();
-  const contexto = useContextoGrupo();
+  const grupoId = useParametro('grupoId');
+  const consulta = useGrupoQuery(grupoId);
   const volver = useVolver(rutas.misGrupos);
 
   const seccion: SeccionGrupo = pathname.endsWith('/integrantes')
@@ -20,7 +22,6 @@ export function useMarcoGrupo() {
 
   const cambiarSeccion = (destino: SeccionGrupo) => {
     if (destino === seccion) return;
-    const { grupoId } = contexto;
     // replace: las secciones son pestañas; "atras" sale del grupo, no recorre secciones.
     router.replace(
       destino === 'integrantes'
@@ -31,5 +32,13 @@ export function useMarcoGrupo() {
     );
   };
 
-  return { ...contexto, seccion, cambiarSeccion, volver };
+  return {
+    grupoId,
+    consulta,
+    grupo: consulta.data?.grupo,
+    rol: consulta.data?.rol ?? null,
+    seccion,
+    cambiarSeccion,
+    volver,
+  };
 }

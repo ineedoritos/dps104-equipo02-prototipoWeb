@@ -11,7 +11,7 @@ import { espaciados } from '@/lib/tema';
 
 /** 19 · Cuenta. */
 export default function CuentaScreen() {
-  const { usuario, salir } = useCuenta();
+  const { usuario, salir, saliendo } = useCuenta();
   if (!usuario) return null;
 
   return (
@@ -24,7 +24,7 @@ export default function CuentaScreen() {
             Hay un solo tipo de cuenta. Tu rol se define dentro de cada grupo: puedes ser responsable en uno y
             participante en otro.
           </Texto>
-          <Boton icono="salir" onPress={salir} titulo="Cerrar sesión" variante="secundario" />
+          <Boton cargando={saliendo} icono="salir" onPress={salir} titulo="Cerrar sesión" variante="secundario" />
         </Tarjeta>
       </Seccion>
     </Pantalla>

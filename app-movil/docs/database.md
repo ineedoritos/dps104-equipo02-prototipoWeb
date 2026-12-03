@@ -145,7 +145,7 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | Tabla | Leer (SELECT) | Escribir (INSERT / UPDATE) |
 |---|---|---|
 | `usuarios` | Fila propia **o** usuarios que comparten un grupo activo contigo (para ver nombres en integrantes, lista y reportes). | `UPDATE` solo del propio `nombre`. La fila se crea por trigger de Auth. |
-| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` solo `es_responsable(id)`. |
+| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` y `DELETE` solo `es_responsable(id)` (borrar el grupo elimina en cascada todo lo suyo). |
 | `integrantes_grupo` | `es_integrante(grupo_id)` **o** `usuario_id = auth.uid()`. | Solo vía RPC `gestionar_integrante` (y trigger al crear grupo). |
 | `jornadas` | `es_integrante(grupo_id)` **o** tienes asistencia en esa jornada. | `INSERT` / `UPDATE` solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable` del grupo de la jornada. | Solo `es_responsable` del grupo de la jornada. |
@@ -203,6 +203,8 @@ Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se re
 - **Con `control_horas`:** si no tiene `hora_entrada`, registra `entrada = now()`; si ya tiene `hora_entrada` y no `hora_salida` (y `now() > hora_entrada`), registra `salida = now()`, calcula `duracion_minutos` y asigna `minutos_reconocidos = duracion_minutos`; si ya tiene ambas, devuelve `{ tipo_marca: 'completa', duplicado: true }`.
 - Valida que no haya solapamiento de horas con otra jornada del participante.
 - Compara siempre contra `(ref_latitud, ref_longitud)`, sin importar `ref_origen`. No hay excepciones por participante: el fallback es el registro manual del responsable (`HU07 CA05`). El código de demo `asistencia-demo` nunca se acepta aquí (spec 06).
+
+- El `codigo_hash` lo genera la base: 16 caracteres hexadecimales aleatorios, para poder escribirlo a mano.
 
 <a id="rpc-obtener-reporte-grupo"></a>
 

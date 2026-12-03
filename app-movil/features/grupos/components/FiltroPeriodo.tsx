@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { Segmentado } from '@/components/ui/Segmentado';
-import type { PeriodoReporte } from '@/lib/gruposStore';
+import type { PeriodoReporte } from '@/features/grupos/periodo';
 import { espaciados } from '@/lib/tema';
 
 const OPCIONES = [

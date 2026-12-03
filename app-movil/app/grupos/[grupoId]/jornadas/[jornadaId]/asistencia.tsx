@@ -30,7 +30,14 @@ export default function AsistenciaScreen() {
   if (a.guardado) {
     return (
       <Pantalla onVolver={a.volver} pie={<Boton onPress={a.volver} titulo="Finalizar" />} titulo="Asistencia actualizada">
-        <Aviso texto="Cambios guardados. Cada participante ya ve su registro actualizado." tipo="exito" />
+        <Aviso
+          texto={
+            a.enviando
+              ? 'Guardando los cambios…'
+              : 'Cambios guardados. Cada participante ya ve su registro actualizado.'
+          }
+          tipo={a.enviando ? 'info' : 'exito'}
+        />
         <View style={estilos.lista}>
           {a.participantes.map((p) => {
             const estado = a.estadoDe(p.usuario_id);
@@ -65,11 +72,16 @@ export default function AsistenciaScreen() {
             {jornada.requiere_validacion ? (
               <Boton
                 deshabilitado={a.aprobables === 0 || jornada.cancelada || a.hayCambios}
+                cargando={a.aprobando}
                 onPress={a.aprobarRegistros}
                 titulo={`Aprobar registros (${a.aprobables})`}
                 variante="secundario"
               />
-            ) : null}
+            ) : (
+              <Texto centrado tono="suave" variante="leyenda">
+                Esta jornada no pide validación: los registros cuentan al guardarse.
+              </Texto>
+            )}
           </>
         ) : undefined
       }

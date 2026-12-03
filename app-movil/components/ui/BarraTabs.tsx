@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icono, TRAZO_ICONO } from '@/components/ui/Icono';
 import type { NombreIcono } from '@/components/ui/Icono';
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, interlineado, radios, tamanos, tipografia } from '@/lib/tema';
 
@@ -23,9 +24,10 @@ const INSET = 6;
  * el resto en `muted`. La etiqueta siempre se ve.
  */
 export function BarraTabs({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const bordeInferior = useBordeInferior();
   return (
     <View
-      style={[styles.zona, { paddingBottom: Math.max(insets.bottom, espaciados.lg) }]}
+      style={[styles.zona, { paddingBottom: Math.max(bordeInferior.length ? insets.bottom : 0, espaciados.sm) }]}
     >
       <View accessibilityRole="tablist" style={styles.barra}>
         {state.routes.map((ruta, indice) => {
@@ -92,7 +94,6 @@ const styles = StyleSheet.create({
     borderRadius: radios.pill,
     flexDirection: 'row',
     gap: INSET,
-    marginBottom: espaciados.sm,
     marginHorizontal: espaciados.lg,
     padding: INSET,
   },

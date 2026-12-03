@@ -2,10 +2,16 @@ import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { Pantalla } from '@/components/ui/Pantalla';
+import { Segmentado } from '@/components/ui/Segmentado';
 import { Texto } from '@/components/ui/Texto';
 import { CodigoQR } from '@/features/jornadas/components/CodigoQR';
 import { useCodigoQR } from '@/features/jornadas/hooks/useCodigoQR';
-import { CODIGO_QR_DEMO } from '@/lib/qrDemo';
+import { VIGENCIAS_MINUTOS, type VigenciaMinutos } from '@/lib/servicios/qr';
+
+const OPCIONES_VIGENCIA = VIGENCIAS_MINUTOS.map((minutos) => ({
+  valor: String(minutos),
+  etiqueta: `${minutos} min`,
+}));
 
 /** 11 · Mostrar QR. */
 export default function MostrarQRScreen() {
@@ -25,7 +31,7 @@ export default function MostrarQRScreen() {
       onVolver={qr.volver}
       pie={
         <>
-          <Boton deshabilitado={!qr.disponible} onPress={qr.regenerar} titulo="Regenerar QR" />
+          <Boton cargando={qr.generando} deshabilitado={!qr.disponible} onPress={qr.regenerar} titulo="Regenerar QR" />
           <Boton onPress={qr.volver} titulo="Volver a la jornada" variante="secundario" />
         </>
       }
@@ -43,8 +49,17 @@ export default function MostrarQRScreen() {
       ) : null}
       {qr.error ? <Aviso texto={qr.error} tipo="error" /> : null}
 
+      {qr.disponible ? (
+        <Segmentado
+          accessibilityLabel="Duración del código"
+          onChange={(valor) => qr.elegirVigencia(Number(valor) as VigenciaMinutos)}
+          opciones={OPCIONES_VIGENCIA}
+          valor={String(qr.minutos)}
+        />
+      ) : null}
+
       <CodigoQR
-        codigo={qr.codigo ? CODIGO_QR_DEMO : undefined}
+        codigo={qr.codigo?.codigo_hash}
         segundos={qr.segundos}
         vencido={qr.vencido || !qr.disponible}
       />
@@ -55,7 +70,7 @@ export default function MostrarQRScreen() {
         </Texto>
       ) : null}
       <Texto centrado tono="suave" variante="leyenda">
-        Vence a los 15 minutos o al terminar la jornada. Regenerarlo invalida el anterior.
+        El código vence solo o al terminar la jornada. Cambiar la duración o regenerarlo invalida el anterior.
       </Texto>
     </Pantalla>
   );

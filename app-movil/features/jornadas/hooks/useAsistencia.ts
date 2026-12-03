@@ -1,19 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { asistenciasDeJornada, participantesActivos, registrosAprobables } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
+import { avisarError } from '@/lib/avisos';
 import { mensajeDeError } from '@/lib/errores';
-import {
-  aprobarCompletos,
-  guardarAsistenciasManual,
-  obtenerAsistenciasDeJornada,
-  obtenerParticipantesActivos,
-  tieneHorasIncompletas,
-} from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
+import { aprobarAsistencias, registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
 interface Borrador {
@@ -29,7 +25,7 @@ interface Borrador {
 export function useAsistencia() {
   const router = useRouter();
   const contexto = useContextoJornada();
-  const { grupoId, jornadaId, jornada, sesion } = contexto;
+  const { grupoId, jornadaId, jornada } = contexto;
   const ids = { grupoId, jornadaId };
   const volver = useVolver(rutas.jornada(ids));
 
@@ -37,13 +33,15 @@ export function useAsistencia() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState(false);
+  // En serie: si una falla, las anteriores quedan guardadas y se puede reintentar.
+  const envio = useAccion(async (lote: RegistroManual[]) => {
+    for (const registro of lote) await registrarAsistenciaManual(registro);
+  });
 
-  const { participantes, registros } = useDatosStore(() => ({
-    participantes: grupoId ? obtenerParticipantesActivos(grupoId) : [],
-    registros: new Map<string, Asistencia>(
-      (jornadaId ? obtenerAsistenciasDeJornada(jornadaId) : []).map((r) => [r.participante_id, r]),
-    ),
-  }));
+  const participantes = participantesActivos(contexto.datos);
+  const registros = new Map<string, Asistencia>(
+    asistenciasDeJornada(contexto.datos, jornadaId).map((r) => [r.participante_id, r]),
+  );
 
   // En manual se parte de "presente" y se marcan las excepciones; en QR, sin marca = sin registro.
   const estadoInicial: EstadoAsistencia | null = jornada?.modalidad_asistencia === 'manual' ? 'presente' : null;
@@ -69,35 +67,46 @@ export function useAsistencia() {
     setBorradores((previo) => ({ ...previo, [usuarioId]: { estado: 'justificada', motivo } }));
   };
 
-  const cambiosDe = (usuarios: string[]) =>
-    usuarios.map((participanteId) => ({
-      participanteId,
-      estado: estadoDe(participanteId),
-      motivoAusencia: motivoDe(participanteId),
-    }));
+  /**
+   * Envia solo lo que cambio: reenviar un registro igual borraria sus horas.
+   * Quien queda sin marca no se envia (el registro no se elimina).
+   */
+  const registrar = (jornadaActual: string, usuarios: string[]) => {
+    const lote = usuarios.flatMap((participanteId): RegistroManual[] => {
+      const estado = estadoDe(participanteId);
+      const previo = registros.get(participanteId);
+      const motivo = motivoDe(participanteId);
+      if (!estado || (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo)) return [];
+      return [{ jornadaId: jornadaActual, participanteId, estado, motivoAusencia: motivo || undefined }];
+    });
+    return envio.mutateAsync(lote);
+  };
 
-  const guardar = () => {
-    if (!jornada) return;
+  const guardar = async () => {
+    if (!jornada || envio.isPending) return;
     setError('');
+    // Las marcas ya estan en pantalla: se confirma al instante y se revierte si falla.
+    setGuardado(true);
+    hapticaExito();
     try {
-      guardarAsistenciasManual(jornada.id, cambiosDe(participantes.map((p) => p.usuario_id)));
+      await registrar(jornada.id, participantes.map((p) => p.usuario_id));
       setBorradores({});
-      setGuardado(true);
-      hapticaExito();
     } catch (err) {
+      setGuardado(false);
+      avisarError(mensajeDeError(err, 'No pudimos guardar la asistencia. Revisa la lista e intenta de nuevo.'));
       hapticaError();
       setError(mensajeDeError(err, 'No pudimos guardar la asistencia. Intenta de nuevo.'));
     }
   };
 
   /** Guarda lo marcado (para no perderlo) y abre la ficha de la persona. */
-  const abrirFicha = (usuarioId: string) => {
-    if (!jornada) return;
+  const abrirFicha = async (usuarioId: string) => {
+    if (!jornada || envio.isPending) return;
     setError('');
     const pendientes = Object.keys(borradores);
     try {
       if (pendientes.length > 0 || !registros.has(usuarioId)) {
-        guardarAsistenciasManual(jornada.id, cambiosDe([...new Set([...pendientes, usuarioId])]));
+        await registrar(jornada.id, [...new Set([...pendientes, usuarioId])]);
         setBorradores({});
       }
       router.push(rutas.fichaParticipante(ids, usuarioId));
@@ -106,28 +115,20 @@ export function useAsistencia() {
     }
   };
 
-  const aprobables = jornada?.requiere_validacion
-    ? participantes.filter((p) => {
-        const registro = registros.get(p.usuario_id);
-        return (
-          registro &&
-          registro.estado_validacion === 'pendiente' &&
-          p.usuario_id !== sesion?.id &&
-          !tieneHorasIncompletas(jornada, registro)
-        );
-      }).length
-    : 0;
+  const aprobables = registrosAprobables(contexto.datos, jornada, contexto.sesion?.id).length;
+  const aprobacion = useAccion((jornadaActual: string) => aprobarAsistencias(jornadaActual));
 
-  const aprobarRegistros = () => {
-    if (!jornada) return;
+  const aprobarRegistros = async () => {
+    if (!jornada || aprobacion.isPending) return;
     setError('');
+    setAviso('');
     try {
-      const { aprobados, omitidos } = aprobarCompletos(jornada.id);
+      const { aprobados, omitidos } = await aprobacion.mutateAsync(jornada.id);
       hapticaExito();
       setAviso(
         omitidos > 0
-          ? `Se aprobaron ${aprobados}. Quedan ${omitidos} con horas incompletas o propios.`
-          : `Se aprobaron ${aprobados} registros completos.`,
+          ? `Registros aprobados: ${aprobados}. Sin aprobar: ${omitidos} (horas incompletas o propios).`
+          : `Registros aprobados: ${aprobados}.`,
       );
     } catch (err) {
       hapticaError();
@@ -154,9 +155,11 @@ export function useAsistencia() {
     seleccionarEstado,
     cambiarMotivo,
     guardar,
+    enviando: envio.isPending,
     guardado,
     abrirFicha,
     aprobables,
+    aprobando: aprobacion.isPending,
     aprobarRegistros,
     conteo,
     hayCambios: Object.keys(borradores).length > 0,

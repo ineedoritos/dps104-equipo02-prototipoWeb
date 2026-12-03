@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import { useReporteQuery } from '@/features/grupos/consultas';
+import { integrantesActivos } from '@/features/grupos/modelo';
+import { rangoDePeriodo, type PeriodoReporte } from '@/features/grupos/periodo';
 import { useContextoGrupo } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { fechaEnZona } from '@/lib/fecha';
-import { obtenerReporteGrupo, type PeriodoReporte } from '@/lib/gruposStore';
 
 /** Tasa = presentes / (presentes + ausencias) x 100 (HU15 CA02); null si no hay datos. */
 export function calcularTasa(presentes: number, ausencias: number): number | null {
@@ -20,9 +21,10 @@ export function useReportesGrupo() {
   const [hasta, setHasta] = useState(() => fechaEnZona());
   const [busqueda, setBusqueda] = useState('');
 
-  const reporte = useDatosStore(() =>
-    grupoId && esResponsable ? obtenerReporteGrupo(grupoId, { periodo, desde, hasta }) : null,
-  );
+  const usuarios = new Map(integrantesActivos(contexto.datos).map((i) => [i.usuario_id, i.usuario]));
+  const rango = rangoDePeriodo({ periodo, desde, hasta });
+  const consulta = useReporteQuery(grupoId, rango, usuarios, esResponsable);
+  const reporte = consulta.data ?? null;
 
   const ausencias = reporte ? reporte.totalJustificadas + reporte.totalAusentesSinMotivo : 0;
 
@@ -34,6 +36,7 @@ export function useReportesGrupo() {
 
   return {
     ...contexto,
+    consulta,
     periodo,
     setPeriodo,
     desde,

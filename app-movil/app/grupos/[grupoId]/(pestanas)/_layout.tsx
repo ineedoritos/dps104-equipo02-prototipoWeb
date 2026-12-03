@@ -2,10 +2,10 @@ import { Slot } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
-import { Encabezado } from '@/components/ui/Encabezado';
+import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
 import { EncabezadoGrupo } from '@/features/grupos/components/EncabezadoGrupo';
 import { useMarcoGrupo } from '@/features/grupos/hooks/useMarcoGrupo';
+import { useBordeInferior } from '@/hooks/useBordeInferior';
 import { colores, espaciados } from '@/lib/tema';
 
 /**
@@ -14,34 +14,29 @@ import { colores, espaciados } from '@/lib/tema';
  */
 export default function SeccionesGrupoLayout() {
   const marco = useMarcoGrupo();
-  const { grupo, rol } = marco;
+  const { grupo, rol, consulta } = marco;
+  const bordeInferior = useBordeInferior();
+
+  // El layout del grupo solo deja pasar con los datos cargados.
+  if (!grupo || !rol) return null;
 
   return (
-    <SafeAreaView edges={['bottom']} style={estilos.pantalla}>
-      {grupo && rol ? (
-        <>
-          <EncabezadoGrupo
-            grupo={grupo}
-            onCambiarSeccion={marco.cambiarSeccion}
-            onVolver={marco.volver}
-            rol={rol}
-            seccion={marco.seccion}
-          />
-          <View style={estilos.contenido}>
-            <Slot />
-          </View>
-        </>
-      ) : (
-        <>
-          <Encabezado onVolver={marco.volver} titulo="Grupo" />
-          <View style={estilos.aviso}>
-            <AvisoSinAcceso
-              grupoIdHistorial={marco.grupoId || undefined}
-              texto="Ya no eres integrante activo de este grupo o no está disponible. Tus registros anteriores siguen en Mi historial."
-            />
-          </View>
-        </>
-      )}
+    <SafeAreaView edges={bordeInferior} style={estilos.pantalla}>
+      <EncabezadoGrupo
+        grupo={grupo}
+        onCambiarSeccion={marco.cambiarSeccion}
+        onVolver={marco.volver}
+        rol={rol}
+        seccion={marco.seccion}
+      />
+      {consulta.isError ? (
+        <View style={estilos.aviso}>
+          <AvisoConsulta consulta={consulta} />
+        </View>
+      ) : null}
+      <View style={estilos.contenido}>
+        <Slot />
+      </View>
     </SafeAreaView>
   );
 }

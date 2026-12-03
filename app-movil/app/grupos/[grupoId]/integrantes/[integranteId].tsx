@@ -1,4 +1,3 @@
-import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { Dialogo } from '@/components/ui/Dialogo';
@@ -43,8 +42,6 @@ export default function GestionarIntegranteScreen() {
       titulo="Gestionar integrante"
     >
       <FilaLista icono="correo" subtitulo={integrante.usuario.correo} titulo={integrante.usuario.nombre} />
-
-      {datos.error ? <Aviso texto={datos.error} tipo="error" /> : null}
 
       <Seccion detalle="Un solo rol por grupo. Cambiarlo no modifica sus registros anteriores." titulo="Rol">
         <SelectorTarjeta

@@ -1,14 +1,9 @@
+import { useReporteQuery } from '@/features/grupos/consultas';
+import { asistenciaDe, integrantesActivos } from '@/features/grupos/modelo';
+import { rangoDePeriodo, type PeriodoReporte } from '@/features/grupos/periodo';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { fechaEnZona } from '@/lib/fecha';
-import {
-  obtenerAsistenciasDeJornada,
-  obtenerJornadasDeGrupo,
-  obtenerReporteGrupo,
-  rangoDePeriodo,
-  type PeriodoReporte,
-} from '@/lib/gruposStore';
 import { rutas } from '@/lib/rutas';
 import type { Asistencia, Jornada } from '@/types/dominio';
 
@@ -27,26 +22,20 @@ export function useReporteIntegrante() {
     ? (periodoParam as PeriodoReporte)
     : 'mes';
 
-  const datos = useDatosStore(() => {
-    if (!contexto.grupoId || !contexto.esResponsable) return null;
-    const filtro = { periodo, desde, hasta };
-    const fila = obtenerReporteGrupo(contexto.grupoId, filtro).filas.find(
-      (item) => item.participante.id === participanteId,
-    );
-    const { fechaDesde, fechaHasta } = rangoDePeriodo(filtro);
-    const registros: Array<{ jornada: Jornada; asistencia: Asistencia }> = [];
-    for (const jornada of obtenerJornadasDeGrupo(contexto.grupoId)) {
-      const fecha = fechaEnZona(jornada.inicio_en);
-      if (jornada.cancelada || (fechaDesde && fecha < fechaDesde) || (fechaHasta && fecha > fechaHasta)) {
-        continue;
-      }
-      const asistencia = obtenerAsistenciasDeJornada(jornada.id).find(
-        (item) => item.participante_id === participanteId,
-      );
-      if (asistencia) registros.push({ jornada, asistencia });
-    }
-    return { fila, registros: registros.reverse() };
-  });
+  const rango = rangoDePeriodo({ periodo, desde, hasta });
+  const usuarios = new Map(integrantesActivos(contexto.datos).map((u) => [u.usuario_id, u.usuario]));
+  const consulta = useReporteQuery(contexto.grupoId, rango, usuarios, contexto.esResponsable);
+  const fila = consulta.data?.filas.find((item) => item.participante.id === participanteId);
 
-  return { ...contexto, fila: datos?.fila, registros: datos?.registros ?? [], volver };
+  const registros: { jornada: Jornada; asistencia: Asistencia }[] = [...(contexto.datos?.jornadas ?? [])]
+    .sort((a, b) => b.inicio_en.localeCompare(a.inicio_en))
+    .flatMap((jornada) => {
+      const fecha = fechaEnZona(jornada.inicio_en);
+      const fuera =
+        (rango.fechaDesde && fecha < rango.fechaDesde) || (rango.fechaHasta && fecha > rango.fechaHasta);
+      const asistencia = asistenciaDe(contexto.datos, jornada.id, participanteId);
+      return jornada.cancelada || fuera || !asistencia ? [] : [{ jornada, asistencia }];
+    });
+
+  return { ...contexto, consulta, fila, registros, volver };
 }

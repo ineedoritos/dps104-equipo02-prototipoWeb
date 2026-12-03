@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { Metrica } from '@/components/ui/Metrica';
@@ -14,6 +15,15 @@ import { espaciados } from '@/lib/tema';
 export default function ReporteIntegranteScreen() {
   const datos = useReporteIntegrante();
   const { fila, grupo } = datos;
+
+  // Primera carga o error del reporte: aun no se sabe si la persona esta en el.
+  if (datos.esResponsable && datos.consulta.data === undefined) {
+    return (
+      <Pantalla onVolver={datos.volver} titulo="Reporte de integrante">
+        <EstadoConsulta consulta={datos.consulta}>{() => null}</EstadoConsulta>
+      </Pantalla>
+    );
+  }
 
   if (!datos.esResponsable || !fila || !grupo) {
     return (

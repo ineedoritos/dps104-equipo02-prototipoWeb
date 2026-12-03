@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { mensajeDeError, REGEX_CORREO } from '@/lib/errores';
-import { crearCuenta, iniciarSesion } from '@/lib/gruposStore';
 import { rutas } from '@/lib/rutas';
+import { crearCuenta, iniciarSesion } from '@/lib/servicios/cuenta';
+import { establecerSesion } from '@/lib/sesion';
 
 export type ModoAcceso = 'login' | 'registro';
 
@@ -23,6 +24,7 @@ export function useFormularioAcceso(modo: ModoAcceso) {
   const [valores, setValores] = useState<Record<Campo, string>>(() => ({ ...borradorAcceso }));
   const [errores, setErrores] = useState<Partial<Record<Campo, string>>>({});
   const [errorGeneral, setErrorGeneral] = useState('');
+  const [avisoGeneral, setAvisoGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
@@ -50,26 +52,30 @@ export function useFormularioAcceso(modo: ModoAcceso) {
     return Object.keys(nuevos).length === 0;
   };
 
-  const enviar = () => {
+  const enviar = async () => {
     setErrorGeneral('');
-    if (!validar()) return;
+    setAvisoGeneral('');
+    if (enviando || !validar()) return;
 
     setEnviando(true);
-    setTimeout(() => {
-      try {
-        if (modo === 'registro') {
-          crearCuenta(valores.nombre.trim(), valores.correo.trim(), valores.contrasena);
-        } else {
-          iniciarSesion(valores.correo.trim(), valores.contrasena);
+    try {
+      if (modo === 'registro') {
+        const resultado = await crearCuenta(valores.nombre, valores.correo, valores.contrasena);
+        if (resultado.tipo === 'confirmar_correo') {
+          setAvisoGeneral('Te enviamos un correo para confirmar tu cuenta. Confírmala y luego inicia sesión.');
+          return;
         }
-        borradorAcceso = { ...BORRADOR_VACIO };
-        router.replace(rutas.misGrupos);
-      } catch (error) {
-        setErrorGeneral(mensajeDeError(error, 'No pudimos completar el acceso. Intenta de nuevo.'));
-      } finally {
-        setEnviando(false);
+        establecerSesion(resultado.usuario);
+      } else {
+        establecerSesion(await iniciarSesion(valores.correo, valores.contrasena));
       }
-    }, 200);
+      borradorAcceso = { ...BORRADOR_VACIO };
+      router.replace(rutas.misGrupos);
+    } catch (error) {
+      setErrorGeneral(mensajeDeError(error, 'No pudimos completar el acceso. Intenta de nuevo.'));
+    } finally {
+      setEnviando(false);
+    }
   };
 
   /** Cambia entre login y registro sin apilar pantallas. */
@@ -106,6 +112,7 @@ export function useFormularioAcceso(modo: ModoAcceso) {
     valores,
     errores,
     errorGeneral,
+    avisoGeneral,
     enviando,
     mostrarContrasena,
     alternarContrasena: () => setMostrarContrasena((visible) => !visible),

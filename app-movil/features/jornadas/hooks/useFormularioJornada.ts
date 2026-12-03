@@ -2,19 +2,15 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 
+import { asistenciasDeJornada } from '@/features/grupos/modelo';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
 import { aISOConOffset, fechaEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
-import {
-  crearJornada,
-  editarJornada,
-  jornadaTieneRegistros,
-  obtenerJornadaPorId,
-} from '@/lib/gruposStore';
 import { hapticaError, hapticaExito, hapticaSeleccion } from '@/lib/haptica';
+import { nuevoId } from '@/lib/id';
 import { esErrorCancelacionHttp } from '@/lib/httpCliente';
 import {
   buscarLugares,
@@ -24,6 +20,7 @@ import {
   type SugerenciaLugar,
 } from '@/lib/lugares';
 import { rutas } from '@/lib/rutas';
+import { crearJornada, editarJornada } from '@/lib/servicios/jornadas';
 import {
   type CasoUbicacionSimulada,
   obtenerUbicacionActual,
@@ -54,9 +51,9 @@ export function useFormularioJornada() {
   const jornadaId = useParametro('jornadaId');
   const volver = useVolver(rutas.grupo(grupoId));
 
-  const existente = useDatosStore(() => (jornadaId ? obtenerJornadaPorId(jornadaId) : undefined));
+  const existente = contexto.datos?.jornadas.find((j) => j.id === jornadaId);
   const esEdicion = Boolean(jornadaId && existente);
-  const horarioFijo = Boolean(existente && jornadaTieneRegistros(existente.id));
+  const horarioFijo = Boolean(existente && asistenciasDeJornada(contexto.datos, existente.id).length > 0);
 
   const [titulo, setTitulo] = useState(existente?.titulo ?? '');
   const [descripcion, setDescripcion] = useState(existente?.descripcion ?? '');
@@ -87,7 +84,10 @@ export function useFormularioJornada() {
   const controladorBusqueda = useRef<AbortController | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
-  const [enviando, setEnviando] = useState(false);
+  const [idNueva] = useState(nuevoId);
+  const envio = useAccion((datos: Parameters<typeof crearJornada>[2]) =>
+    existente ? editarJornada(existente, datos) : crearJornada(idNueva, grupoId, datos),
+  );
 
   const usaUbicacion = Boolean(existente ? existente.gps_habilitado : grupo?.gps_habilitado);
 
@@ -216,7 +216,8 @@ export function useFormularioJornada() {
     void Linking.openSettings().catch(() => undefined);
   };
 
-  const guardar = () => {
+  const guardar = async () => {
+    if (envio.isPending) return;
     setErrorGeneral('');
     if (Object.keys(errores).length > 0) {
       hapticaError();
@@ -224,7 +225,6 @@ export function useFormularioJornada() {
       return;
     }
     if (!grupo) return;
-    setEnviando(true);
     try {
       const datos = {
         titulo,
@@ -239,14 +239,12 @@ export function useFormularioJornada() {
         refOrigen: ubicacion?.origen ?? null,
         refDireccion: ubicacion?.lugar ?? null,
       };
-      const jornada = existente ? editarJornada(existente.id, datos) : crearJornada(grupo.id, datos);
+      const jornada = await envio.mutateAsync(datos);
       hapticaExito();
       router.replace(rutas.jornada({ grupoId: grupo.id, jornadaId: jornada.id }));
     } catch (err) {
       hapticaError();
       setErrorGeneral(mensajeDeError(err, 'No pudimos guardar la jornada. Intenta de nuevo.'));
-    } finally {
-      setEnviando(false);
     }
   };
 
@@ -283,7 +281,7 @@ export function useFormularioJornada() {
     errores: mostrarErrores ? errores : {},
     errorHorario: errores.horaFin,
     errorGeneral,
-    enviando,
+    enviando: envio.isPending,
     guardar,
   };
 }

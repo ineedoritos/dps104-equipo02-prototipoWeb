@@ -1,12 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { useDatosStore } from '@/hooks/useDatosStore';
+import { useHistorialQuery } from '@/features/historial/consultas';
+import { gruposDeHistorial, resumirHistorial } from '@/features/historial/modelo';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { formatearDia } from '@/lib/fecha';
 import { capitalizar } from '@/lib/formato';
-import { obtenerMiHistorial, obtenerMisGruposParaHistorial } from '@/lib/gruposStore';
+import type { DatosHistorial } from '@/lib/servicios/historial';
 import type { RegistroHistorial } from '@/types/dominio';
+
+const SIN_DATOS: DatosHistorial = { membresias: [], grupos: [], jornadas: [], asistencias: [] };
 
 export type FilaHistorial =
   | { tipo: 'mes'; clave: string; titulo: string }
@@ -34,6 +37,7 @@ function agruparPorMes(registros: RegistroHistorial[]): FilaHistorial[] {
  */
 export function useMiHistorial() {
   useSesionRequerida();
+  const consulta = useHistorialQuery();
   const { grupoId } = useLocalSearchParams<{ grupoId?: string }>();
   const grupoParam = typeof grupoId === 'string' && grupoId ? grupoId : undefined;
 
@@ -45,12 +49,12 @@ export function useMiHistorial() {
     setFiltroGrupo(grupoParam);
   }
 
-  const { grupos, resumen } = useDatosStore(() => ({
-    grupos: obtenerMisGruposParaHistorial(),
-    resumen: obtenerMiHistorial(filtroGrupo),
-  }));
+  const datos = consulta.data ?? SIN_DATOS;
+  const grupos = gruposDeHistorial(datos);
+  const resumen = resumirHistorial(datos, filtroGrupo);
 
   return {
+    consulta,
     grupos,
     resumen,
     filtroGrupo,

@@ -11,6 +11,7 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 5. Guía de verificación manual para el humano: `docs/e2e-manual-guide.md`
 6. Sistema de diseno (Forma): `../DESIGN.md`, aplicado en `lib/tema.ts`
 7. Interfaz de prioridad Media (HU10 a HU13, HU16): guia de cada tarea en `docs/guias-ui-media/`
+8. Pasar algo del mock a Supabase: `docs/guia-migracion-supabase.md` y la skill `migracion-supabase`
 
 ## 2. Reglas de oro del proyecto
 - **No inventar alcance:** respeta estrictamente los *No-Goals* en `docs/specs/00-general.md` y la sección *"Fuera de alcance"* de cada issue.
@@ -26,8 +27,8 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - `features/<area>/hooks/`: **logica** (lectura del store, estado del formulario, validacion, acciones y navegacion). Un hook por pantalla, por ejemplo `useAsistencia`, `useEscanerQR`.
 - `features/<area>/components/`: **composicion** de la feature, con props de datos y eventos (`JornadaCard`, `AsistenciaItem`, `AvisoPermiso`...). Los nombres siguen las tablas 30 y 31 de la T Fase 2.
 - `components/ui/`: primitivas de Forma (`Pantalla`, `Texto`, `Tarjeta`, `FilaLista`, `Metrica`, `Dialogo`, `Segmentado`, `Boton`...). Sin logica de dominio.
-- `hooks/`: hooks compartidos. Toda lectura de un store pasa por `useDatosStore`; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
-- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` dejan de leer el mock y llaman servicios con `hooks/useConsulta.ts`; las pantallas de `app/**` no cambian. Cada issue borra las funciones del mock (`lib/*Store.ts`, `data/*.json`) que deja sin uso.
+- `hooks/`: hooks compartidos. `useDatosStore` queda solo para fotos, revisiones y notificaciones; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
+- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` leen y escriben con TanStack Query (`docs/adrs/ADR-008-datos-remotos-con-tanstack-query.md`). Cada issue borra las funciones del mock (`lib/*Store.ts`, `data/*.json`) que deja sin uso.
 - `lib/rutas.ts`: mapa de navegacion. Se navega solo con `rutas.*`; no escribas `pathname` a mano.
 - La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
 - Inventario y reglas de retorno: `docs/screens/README.md`.

@@ -83,7 +83,7 @@ function construirErrorCaptura(
  * Comparte el permiso de camara con el escaner QR (`usePermisoCamara`).
  */
 export function useEvidencias() {
-  const contexto = useContextoJornada(['grupos', 'fotos']);
+  const contexto = useContextoJornada();
   const { grupoId, jornadaId, jornada, estado, esResponsable, sesion, rol } = contexto;
   const volver = useVolver(rutas.jornada({ grupoId, jornadaId }));
   const permiso = usePermisoCamara();
