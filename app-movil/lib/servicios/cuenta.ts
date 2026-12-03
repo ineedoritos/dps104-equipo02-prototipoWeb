@@ -1,7 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 
 import { aErrorDominio } from '@/lib/errores';
-import { supabase, supabaseConfigurado } from '@/lib/supabase';
+import { CLAVE_SESION, supabase, supabaseConfigurado } from '@/lib/supabase';
 import { ErrorDominio, type UsuarioCuenta } from '@/types/dominio';
 
 /**
@@ -94,8 +95,35 @@ export async function leerSesionGuardada(): Promise<Session | null> {
   return data.session;
 }
 
-/** Avisa cada vez que la sesion cambia (inicio, cierre, token renovado). */
+async function leerSesionGuardada(): Promise<Session | null> {
+  try {
+    const texto = await AsyncStorage.getItem(CLAVE_SESION);
+    const sesion = texto ? (JSON.parse(texto) as Session) : null;
+    return sesion?.user ? sesion : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Avisa cada vez que la sesion cambia (inicio, cierre, token renovado).
+ *
+ * La app abre con la sesion guardada sin esperar a la red. Si el token vencio y
+ * no hay internet, Supabase responde "sin sesion" aunque la conserva: no se
+ * trata como un cierre. Si el servidor la rechaza, la borra y avisa el cierre.
+ */
 export function escucharSesion(alCambiar: (sesion: Session | null) => void): () => void {
-  const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => alCambiar(sesion));
+  let respondio = false;
+  void leerSesionGuardada().then((guardada) => {
+    if (guardada && !respondio) alCambiar(guardada);
+  });
+  const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
+    respondio = true;
+    if (!sesion && evento === 'INITIAL_SESSION') {
+      void leerSesionGuardada().then(alCambiar);
+      return;
+    }
+    alCambiar(sesion);
+  });
   return () => data.subscription.unsubscribe();
 }

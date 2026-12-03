@@ -27,6 +27,9 @@ function fetchConLimite(entrada: RequestInfo | URL, opciones: RequestInit = {}):
 /** `false` si falta el `.env`: la app sigue con el mock y los servicios avisan. */
 export const supabaseConfigurado = Boolean(url && llavePublica);
 
+/** Clave de AsyncStorage donde queda la sesion entre aperturas de la app. */
+export const CLAVE_SESION = 'registro-actividades.sesion';
+
 export const supabase = createClient<Database>(
   url ?? 'http://localhost:54321',
   llavePublica ?? 'sin-configurar',
@@ -34,6 +37,7 @@ export const supabase = createClient<Database>(
     global: { fetch: fetchConLimite },
     auth: {
       storage: AsyncStorage,
+      storageKey: CLAVE_SESION,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
