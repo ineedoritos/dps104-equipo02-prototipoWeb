@@ -213,6 +213,8 @@ Con `modo_fotos = 'obligatorias'`: `registrar_asistencia_qr` rechaza la presenci
 
 <a id="rpc-obtener-reporte-grupo"></a>
 
+`registrar_token_push(p_token, p_plataforma)` *(Media · `HU16`)*: guarda el telefono para la persona con sesion. Si el token era de otra cuenta, pasa a la actual.
+
 ### 4.4 `obtener_reporte_grupo(p_grupo_id, p_desde, p_hasta)`
 - Verifica `es_responsable(p_grupo_id)`.
 - Considera solo jornadas del grupo con `cancelada = false` dentro del rango `[p_desde, p_hasta]` (o todas si son `NULL`).
@@ -251,5 +253,6 @@ Todos los RPCs lanzan errores con código legible en el mensaje para que la app 
 | `notificar_solicitud_revision` | `solicitudes_revision` (`AFTER INSERT`) | Una notificación `solicitud_revision` para cada responsable activo del grupo. | `HU16-DB` |
 
 - Las notificaciones usan `clave_unica` (por ejemplo `asistencia_modificada:<asistencia_id>:<actualizado_en>`) con `ON CONFLICT DO NOTHING`, para que un reintento no duplique avisos (`HU16 CA04`).
+- Push (`SETUP-03`): el trigger `enviar_push` (`AFTER INSERT` en `notificaciones`) llama con `pg_net` a la Edge Function `enviar-push`, con el secreto `push_secreto` de Vault. La funcion marca `push_enviado_en` antes de enviar, asi un aviso se envia una sola vez, y desactiva los tokens que Expo reporta como no registrados. Si el envio falla, el aviso se guarda igual.
 - Los triggers de notificación son `SECURITY DEFINER`: la app nunca inserta en `notificaciones` (`ADR-007`).
 

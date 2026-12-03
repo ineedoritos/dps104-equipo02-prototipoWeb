@@ -1,7 +1,7 @@
 // Envia al telefono un aviso recien creado (SETUP-03). La llama un trigger de `notificaciones`.
 //
-// No exige sesion porque no confia en quien llama: solo recibe el id, lee el aviso en la
-// base y lo marca antes de enviar. Un id desconocido o repetido no envia nada.
+// No hay sesion de usuario: la llama la base con un secreto guardado en Vault. Solo recibe el
+// id, lee el aviso y lo marca antes de enviar, asi que repetir la llamada no duplica.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const URL_EXPO = 'https://exp.host/--/api/v2/push/send';
@@ -17,6 +17,9 @@ Deno.serve(async (peticion) => {
 
   // La llave de servidor solo existe dentro de Supabase (RNF03).
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if (!(await db.rpc('es_secreto_push', { p_secreto: peticion.headers.get('x-push-secreto') ?? '' })).data) {
+    return new Response('No autorizado', { status: 401 });
+  }
   const marcar = (valor: string | null) => db.from('notificaciones').update({ push_enviado_en: valor }).eq('id', id);
 
   const { data: aviso, error } = await marcar(new Date().toISOString())
