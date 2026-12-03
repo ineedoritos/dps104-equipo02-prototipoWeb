@@ -33,6 +33,12 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
 - Inventario y reglas de retorno: `docs/screens/README.md`.
 
+## 2.2 Avisos del telefono (push)
+- No funcionan en Expo Go ni en web: se prueban con el Development Build (`npx eas-cli build --profile development --platform android`) y se abre con `npx expo start --dev-client`. En Expo Go la app sigue funcionando y la bandeja tambien.
+- `google-services.json` va en `app-movil/` sin subirse a git; en EAS es la variable de archivo `GOOGLE_SERVICES_JSON`. La clave de la cuenta de servicio se sube solo a Expo (credenciales FCM V1) y nunca entra al repo.
+- `../.easignore` limita lo que se sube a EAS Build: si el build necesita algo fuera de `app-movil/`, incluyelo ahi. El `.env` no se sube: sus variables publicas deben existir en el entorno de EAS si el build las necesita.
+- El proyecto de EAS esta en `app.json` (`owner`, `extra.eas.projectId`): para compilar hace falta ser miembro de ese equipo en expo.dev.
+
 ## 3. Calidad y verificación (sin tests automatizados)
 - **NO instales ni escribas tests automatizados** (sin Jest, Vitest ni Testing Library; ver `docs/adrs/ADR-005-gitflow-issues-y-calidad.md`).
 - Antes de proponer cierre de una issue, ejecuta y verifica:
