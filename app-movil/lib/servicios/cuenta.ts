@@ -88,13 +88,6 @@ export async function cerrarSesion(): Promise<void> {
   if (error) throw aErrorDominio(error);
 }
 
-export async function leerSesionGuardada(): Promise<Session | null> {
-  if (!supabaseConfigurado) return null;
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw aErrorDominio(error);
-  return data.session;
-}
-
 async function leerSesionGuardada(): Promise<Session | null> {
   try {
     const texto = await AsyncStorage.getItem(CLAVE_SESION);
