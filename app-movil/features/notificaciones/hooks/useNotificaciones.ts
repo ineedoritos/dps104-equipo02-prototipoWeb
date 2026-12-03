@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useMarcarLeidas, useNotificacionesQuery } from '@/features/notificaciones/consultas';
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
 import { useVolver } from '@/hooks/useVolver';
-import { hapticaSeleccion, hapticaToque } from '@/lib/haptica';
-import { establecerPermisoPush, usePermisoPush } from '@/lib/permisoPush';
+import { hapticaToque } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
 import type { NotificacionConGrupo } from '@/types/dominio';
 
@@ -20,7 +19,6 @@ export function useNotificaciones() {
   const volver = useVolver(rutas.misGrupos);
   const consulta = useNotificacionesQuery();
   const lectura = useMarcarLeidas();
-  const permisoPush = usePermisoPush();
   const [aviso, setAviso] = useState('');
   const [filtroGrupo, setFiltroGrupo] = useState<string | null>(null);
 
@@ -47,20 +45,11 @@ export function useNotificaciones() {
     filtroGrupo,
     setFiltroGrupo,
     noLeidas: todas.filter((a) => !a.leida).length,
-    permisoPush,
     aviso,
     abrir,
     marcarTodasLeidas: () => {
       hapticaToque();
       lectura.mutate(undefined);
-    },
-    activarPush: () => {
-      hapticaSeleccion();
-      establecerPermisoPush(true);
-    },
-    negarPush: () => {
-      hapticaSeleccion();
-      establecerPermisoPush(false);
     },
   };
 }

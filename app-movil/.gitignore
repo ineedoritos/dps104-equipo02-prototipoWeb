@@ -19,6 +19,8 @@ android/
 ios/
 *.keystore
 google-services.json
+# Clave de la cuenta de servicio de Firebase: es secreta.
+*firebase-adminsdk*.json
 
 # Metro
 .metro-health-check*

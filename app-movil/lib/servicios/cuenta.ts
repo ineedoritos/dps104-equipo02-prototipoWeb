@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 
 import { aErrorDominio } from '@/lib/errores';
+import { olvidarTokenPush } from '@/lib/servicios/tokensPush';
 import { CLAVE_SESION, supabase, supabaseConfigurado } from '@/lib/supabase';
 import { ErrorDominio, type UsuarioCuenta } from '@/types/dominio';
 
@@ -83,6 +84,8 @@ export async function crearCuenta(
 }
 
 export async function cerrarSesion(): Promise<void> {
+  // Mientras aun hay sesion. Sin red no se puede: la proxima cuenta de este telefono lo reasigna.
+  await olvidarTokenPush().catch(() => undefined);
   // `local`: cierra la sesion en este telefono aunque no haya red (HU01 CA03).
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw aErrorDominio(error);
