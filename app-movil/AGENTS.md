@@ -27,8 +27,8 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - `features/<area>/hooks/`: **logica** (lectura del store, estado del formulario, validacion, acciones y navegacion). Un hook por pantalla, por ejemplo `useAsistencia`, `useEscanerQR`.
 - `features/<area>/components/`: **composicion** de la feature, con props de datos y eventos (`JornadaCard`, `AsistenciaItem`, `AvisoPermiso`...). Los nombres siguen las tablas 30 y 31 de la T Fase 2.
 - `components/ui/`: primitivas de Forma (`Pantalla`, `Texto`, `Tarjeta`, `FilaLista`, `Metrica`, `Dialogo`, `Segmentado`, `Boton`...). Sin logica de dominio.
-- `hooks/`: hooks compartidos. `useDatosStore` queda solo para fotos, revisiones y notificaciones; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
-- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` leen y escriben con TanStack Query (`docs/adrs/ADR-008-datos-remotos-con-tanstack-query.md`). Cada issue borra las funciones del mock (`lib/*Store.ts`, `data/*.json`) que deja sin uso.
+- `hooks/`: hooks compartidos. el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
+- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` leen y escriben con TanStack Query (`docs/adrs/ADR-008-datos-remotos-con-tanstack-query.md`). Ya no hay datos de ejemplo: Redux guarda solo la sesion.
 - `lib/rutas.ts`: mapa de navegacion. Se navega solo con `rutas.*`; no escribas `pathname` a mano.
 - La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
 - Inventario y reglas de retorno: `docs/screens/README.md`.

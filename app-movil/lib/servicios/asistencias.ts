@@ -30,6 +30,15 @@ export async function registrarAsistenciaManual(registro: RegistroManual): Promi
   return (data as unknown as { id: string }).id;
 }
 
+/** Deja a la persona "sin registro" en la jornada (HU07). Repetirlo no falla. */
+export async function eliminarRegistroAsistencia(jornadaId: string, participanteId: string): Promise<void> {
+  const { error } = await supabase.rpc('eliminar_registro_asistencia', {
+    p_jornada_id: jornadaId,
+    p_participante_id: participanteId,
+  });
+  if (error) throw aErrorDominio(error);
+}
+
 /** Aprueba pendientes (HU12): los indicados o todos. El servidor omite los que no se pueden. */
 export async function aprobarAsistencias(
   jornadaId: string,

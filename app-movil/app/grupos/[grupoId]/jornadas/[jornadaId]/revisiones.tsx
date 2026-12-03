@@ -6,6 +6,7 @@ import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
 import { CampoTexto } from '@/components/ui/CampoTexto';
 import { Dialogo } from '@/components/ui/Dialogo';
+import { AvisoConsulta, EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
 import { Texto } from '@/components/ui/Texto';
@@ -39,23 +40,28 @@ export default function RevisionesScreen() {
         data={r.solicitudes}
         keyExtractor={(s) => s.id}
         ListEmptyComponent={
-          <EstadoVacio
-            descripcion="Cuando un participante pida revisar su registro, la solicitud aparecerá aquí."
-            icono="hecho"
-            titulo="Sin solicitudes"
-          />
+          <EstadoConsulta consulta={r.consulta}>
+            {() => (
+              <EstadoVacio
+                descripcion="Cuando un participante pida revisar su registro, la solicitud aparecerá aquí."
+                icono="hecho"
+                titulo="Sin solicitudes"
+              />
+            )}
+          </EstadoConsulta>
         }
         ListHeaderComponent={
           <View style={estilos.cabecera}>
             <Texto tono="suave" variante="cuerpoSm">
               {jornada.titulo} · {fechaCorta(jornada.inicio_en)}
             </Texto>
+            {r.solicitudes.length > 0 ? <AvisoConsulta consulta={r.consulta} /> : null}
             {!editable ? <Aviso texto="La jornada fue cancelada; las solicitudes son de solo lectura." tipo="info" /> : null}
           </View>
         }
         renderItem={({ item }) => (
           <RevisionCard
-            nombre={r.nombreDe(item.participante_id)}
+            nombre={item.nombre}
             onPress={editable && item.estado === 'pendiente' ? () => r.abrir(item) : undefined}
             solicitud={item}
           />
@@ -67,14 +73,19 @@ export default function RevisionesScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton deshabilitado={!r.puedeResolver} onPress={() => r.resolver('resuelta')} titulo="Resolver" />
-            <Boton onPress={() => r.resolver('rechazada')} titulo="Rechazar" variante="peligro" />
+            <Boton
+              cargando={r.resolviendo}
+              deshabilitado={!r.puedeResolver}
+              onPress={() => r.resolver('resuelta')}
+              titulo="Resolver"
+            />
+            <Boton deshabilitado={r.resolviendo} onPress={() => r.resolver('rechazada')} titulo="Rechazar" variante="peligro" />
             <Boton onPress={r.cerrar} titulo="Cancelar" variante="fantasma" />
           </>
         }
         descripcion={activa ? `Motivo: ${activa.motivo_solicitud}` : undefined}
         onCerrar={r.cerrar}
-        titulo={activa ? `Resolver · ${r.nombreDe(activa.participante_id)}` : 'Resolver revisión'}
+        titulo={activa ? `Resolver · ${activa.nombre}` : 'Resolver revisión'}
         visible={Boolean(activa)}
       >
         <Boton

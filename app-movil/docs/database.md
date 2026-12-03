@@ -162,7 +162,8 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 
 ### 3.1 Storage (`HU10`)
 - Bucket **privado** `evidencias`. Ruta de cada archivo: `<grupo_id>/<jornada_id>/<uuid>.jpg` (se guarda en `fotos_jornada.ruta_storage`).
-- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si `es_integrante` del grupo del primer segmento de la ruta; **subir** si además la fila de `fotos_jornada` cumple su política de `INSERT`. Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si la fila de `fotos_jornada` con esa ruta es visible, o si soy responsable del grupo; **subir** si soy integrante, la ruta corresponde a la jornada y esta admite fotos; **borrar** solo el responsable (se usa al eliminar el grupo). Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- El autor sigue viendo sus filas retiradas (Postgres lo exige para poder actualizarlas) y `ruta_storage` debe empezar por `<grupo_id>/<jornada_id>/`.
 - La app muestra las fotos con URL firmadas de corta duración (`createSignedUrl`), nunca con URL pública.
 
 ---
@@ -205,6 +206,8 @@ Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se re
 - Compara siempre contra `(ref_latitud, ref_longitud)`, sin importar `ref_origen`. No hay excepciones por participante: el fallback es el registro manual del responsable (`HU07 CA05`). El código de demo `asistencia-demo` nunca se acepta aquí (spec 06).
 
 - El `codigo_hash` lo genera la base: 16 caracteres hexadecimales aleatorios, para poder escribirlo a mano.
+
+`eliminar_registro_asistencia(p_jornada_id, p_participante_id)`: solo responsables y jornadas no canceladas. Deja a la persona sin registro y le avisa; repetirlo no falla.
 
 <a id="rpc-obtener-reporte-grupo"></a>
 

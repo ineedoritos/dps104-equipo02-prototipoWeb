@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { consultaCliente } from '@/lib/consultaCliente';
 import { escucharSesion, obtenerPerfil } from '@/lib/servicios/cuenta';
-import { estadoGrupos, guardarEstadoGrupos } from '@/lib/store';
+import { estadoCuenta, guardarCuenta } from '@/lib/store';
 import { supabaseConfigurado } from '@/lib/supabase';
 import type { UsuarioCuenta } from '@/types/dominio';
 
@@ -15,8 +15,8 @@ import type { UsuarioCuenta } from '@/types/dominio';
 /** Guarda la sesion de inmediato (antes de navegar), sin esperar al evento de Auth. */
 export function establecerSesion(usuario: UsuarioCuenta | null): void {
   // Otra cuenta (o ninguna) no debe ver datos guardados de la anterior.
-  if (estadoGrupos().sesionActual?.id !== usuario?.id) consultaCliente.clear();
-  guardarEstadoGrupos({ sesionActual: usuario, sesionLista: true });
+  if (estadoCuenta().sesionActual?.id !== usuario?.id) consultaCliente.clear();
+  guardarCuenta({ sesionActual: usuario, sesionLista: true });
 }
 
 /** Perfil minimo desde el token, para cuando no hay red al abrir la app. */
@@ -32,8 +32,8 @@ async function aplicarSesion(sesion: Session | null): Promise<void> {
     return;
   }
   // El token se renueva cada hora: si es la misma persona, no se vuelve a pedir el perfil.
-  if (estadoGrupos().sesionActual?.id === sesion.user.id) {
-    if (!estadoGrupos().sesionLista) guardarEstadoGrupos({ sesionLista: true });
+  if (estadoCuenta().sesionActual?.id === sesion.user.id) {
+    if (!estadoCuenta().sesionLista) guardarCuenta({ sesionLista: true });
     return;
   }
   // La app abre con los datos del token, sin esperar a la red.
@@ -41,7 +41,7 @@ async function aplicarSesion(sesion: Session | null): Promise<void> {
   try {
     const perfil = await obtenerPerfil(sesion.user.id);
     // Si mientras tanto se cerro o cambio la sesion, no se restaura la anterior.
-    if (estadoGrupos().sesionActual?.id === perfil.id) establecerSesion(perfil);
+    if (estadoCuenta().sesionActual?.id === perfil.id) establecerSesion(perfil);
   } catch {
     // Sin red: se mantiene el perfil del token.
   }

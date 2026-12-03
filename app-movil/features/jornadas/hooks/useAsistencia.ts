@@ -9,12 +9,26 @@ import { avisarError } from '@/lib/avisos';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
-import { aprobarAsistencias, registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
+import {
+  aprobarAsistencias,
+  eliminarRegistroAsistencia,
+  registrarAsistenciaManual,
+  type RegistroManual,
+} from '@/lib/servicios/asistencias';
 import type { Asistencia, EstadoAsistencia } from '@/types/dominio';
 
 interface Borrador {
   estado: EstadoAsistencia | null;
   motivo: string;
+}
+
+/** Lo que hay que mandar al servidor: guardar un registro o quitarlo. */
+type Cambio = RegistroManual | { jornadaId: string; participanteId: string; estado: null };
+
+function enviarCambio(cambio: Cambio): Promise<unknown> {
+  return cambio.estado === null
+    ? eliminarRegistroAsistencia(cambio.jornadaId, cambio.participanteId)
+    : registrarAsistenciaManual(cambio);
 }
 
 /**
@@ -34,8 +48,8 @@ export function useAsistencia() {
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState(false);
   // En serie: si una falla, las anteriores quedan guardadas y se puede reintentar.
-  const envio = useAccion(async (lote: RegistroManual[]) => {
-    for (const registro of lote) await registrarAsistenciaManual(registro);
+  const envio = useAccion(async (lote: Cambio[]) => {
+    for (const cambio of lote) await enviarCambio(cambio);
   });
 
   const participantes = participantesActivos(contexto.datos);
@@ -46,8 +60,11 @@ export function useAsistencia() {
   // En manual se parte de "presente" y se marcan las excepciones; en QR, sin marca = sin registro.
   const estadoInicial: EstadoAsistencia | null = jornada?.modalidad_asistencia === 'manual' ? 'presente' : null;
 
+  // Un borrador sin estado significa "quitar la marca": no se vuelve a mostrar lo guardado.
   const estadoDe = (usuarioId: string): EstadoAsistencia | null =>
-    borradores[usuarioId]?.estado ?? registros.get(usuarioId)?.estado ?? estadoInicial;
+    borradores[usuarioId]
+      ? borradores[usuarioId].estado
+      : (registros.get(usuarioId)?.estado ?? estadoInicial);
   const motivoDe = (usuarioId: string): string =>
     borradores[usuarioId]?.motivo ?? registros.get(usuarioId)?.motivo_ausencia ?? '';
 
@@ -69,14 +86,15 @@ export function useAsistencia() {
 
   /**
    * Envia solo lo que cambio: reenviar un registro igual borraria sus horas.
-   * Quien queda sin marca no se envia (el registro no se elimina).
+   * Quitar la marca de alguien ya registrado elimina su registro.
    */
   const registrar = (jornadaActual: string, usuarios: string[]) => {
-    const lote = usuarios.flatMap((participanteId): RegistroManual[] => {
+    const lote = usuarios.flatMap((participanteId): Cambio[] => {
       const estado = estadoDe(participanteId);
       const previo = registros.get(participanteId);
       const motivo = motivoDe(participanteId);
-      if (!estado || (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo)) return [];
+      if (!estado) return previo ? [{ jornadaId: jornadaActual, participanteId, estado: null }] : [];
+      if (previo?.estado === estado && (previo.motivo_ausencia ?? '') === motivo) return [];
       return [{ jornadaId: jornadaActual, participanteId, estado, motivoAusencia: motivo || undefined }];
     });
     return envio.mutateAsync(lote);

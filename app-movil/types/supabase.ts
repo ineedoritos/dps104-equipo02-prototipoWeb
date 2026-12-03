@@ -566,6 +566,10 @@ export type Database = {
         Args: { p_asistencia_ids?: string[]; p_jornada_id: string }
         Returns: Json
       }
+      eliminar_registro_asistencia: {
+        Args: { p_jornada_id: string; p_participante_id: string }
+        Returns: undefined
+      }
       gestionar_integrante: {
         Args: {
           p_accion: string

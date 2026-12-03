@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
+import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { GaleriaFotos } from '@/components/ui/GaleriaFotos';
 import { HojaAcciones } from '@/components/ui/HojaAcciones';
@@ -14,8 +15,7 @@ import { AvisoPermisoFoto } from '@/features/jornadas/components/AvisoPermisoFot
 import { VistaFoto } from '@/features/jornadas/components/VistaFoto';
 import { useEvidencias } from '@/features/jornadas/hooks/useEvidencias';
 import { formatearFecha } from '@/lib/fecha';
-import { horaCorta } from '@/lib/formato';
-import { etiquetaOrigenFoto } from '@/lib/fotosStore';
+import { etiquetaOrigenFoto, horaCorta } from '@/lib/formato';
 import { espaciados } from '@/lib/tema';
 
 /**
@@ -53,13 +53,13 @@ export default function EvidenciasScreen() {
         onVolver={e.cancelarCaptura}
         pie={
           <>
-            <Boton onPress={e.guardar} titulo="Guardar evidencia" />
-            <Boton onPress={e.cancelarCaptura} titulo="Cancelar" variante="secundario" />
+            <Boton cargando={e.guardando} onPress={e.guardar} titulo="Guardar evidencia" />
+            <Boton deshabilitado={e.guardando} onPress={e.cancelarCaptura} titulo="Cancelar" variante="secundario" />
           </>
         }
         titulo="Confirmar fotografía"
       >
-        <VistaFoto descripcion="Vista previa de la fotografía" ruta={e.vistaPrevia.uri} />
+        <VistaFoto descripcion="Vista previa de la fotografía" uri={e.vistaPrevia.uri} />
         <Texto tono="suave" variante="etiqueta">
           {etiquetaOrigenFoto(e.vistaPrevia.origen)}
         </Texto>
@@ -82,14 +82,16 @@ export default function EvidenciasScreen() {
           <Texto tono="exito" variante="etiqueta">
             Fotografía guardada
           </Texto>
-          <Texto variante="cuerpoSm">
-            {e.fotos.length === 1 ? '1 fotografía adjunta' : `${e.fotos.length} fotografías adjuntas`}
-          </Texto>
+          {e.fotos.length > 0 ? (
+            <Texto variante="cuerpoSm">
+              {e.fotos.length === 1 ? '1 fotografía adjunta' : `${e.fotos.length} fotografías adjuntas`}
+            </Texto>
+          ) : null}
         </Tarjeta>
-        <VistaFoto descripcion="Fotografía guardada" ruta={e.guardada.ruta_storage} />
+        <VistaFoto descripcion="Fotografía guardada" uri={e.guardada.uri} />
         <Texto cifras tono="suave" variante="leyenda">
-          {formatearFecha(e.guardada.creado_en, { day: 'numeric', month: 'short' })} ·{' '}
-          {horaCorta(e.guardada.creado_en)} · {etiquetaOrigenFoto(e.guardada.origen)}
+          {formatearFecha(e.guardada.creadoEn, { day: 'numeric', month: 'short' })} ·{' '}
+          {horaCorta(e.guardada.creadoEn)} · {etiquetaOrigenFoto(e.guardada.origen)}
         </Texto>
         <Boton onPress={e.verGaleria} titulo="Ver todas mis fotografías" variante="secundario" />
       </Pantalla>
@@ -162,7 +164,10 @@ export default function EvidenciasScreen() {
         />
       ) : null}
 
-      {e.fotos.length === 0 ? (
+      <AvisoConsulta consulta={e.consulta} />
+      {e.consulta.data === undefined ? (
+        e.consulta.isLoading ? <ActivityIndicator accessibilityLabel="Cargando" /> : null
+      ) : e.fotos.length === 0 ? (
         <EstadoVacio
           descripcion={
             e.esResponsable

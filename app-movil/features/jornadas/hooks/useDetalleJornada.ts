@@ -4,21 +4,17 @@ import { Linking } from 'react-native';
 import { useGrupoQuery } from '@/features/grupos/consultas';
 import { asistenciaDe, asistenciasDeJornada, resumenAsistencia } from '@/features/grupos/modelo';
 import { conJornadaCancelada } from '@/features/grupos/optimismo';
+import { useFotosQuery, useSolicitudesQuery } from '@/features/jornadas/consultas';
 import { calcularMiParticipacion } from '@/features/jornadas/participacion';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useRecargarAlEnfocar } from '@/hooks/useRecargarAlEnfocar';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerFotosDeJornada } from '@/lib/fotosStore';
 import { hapticaAdvertencia, hapticaError, hapticaExito } from '@/lib/haptica';
-import { contarPendientes, obtenerSolicitudesDeJornada } from '@/lib/revisionesStore';
 import { rutas } from '@/lib/rutas';
 import { cancelarJornada, confirmarUbicacion } from '@/lib/servicios/jornadas';
 import { type LecturaUbicacion, obtenerUbicacionActual } from '@/lib/ubicacion';
-
-const FUENTES = ['revisiones', 'fotos'] as const;
 
 /**
  * Detalle de jornada segun el rol: el responsable gestiona (08, 08q, 08c, 08x)
@@ -45,14 +41,8 @@ export function useDetalleJornada() {
   const [sinPermisoUbicacion, setSinPermisoUbicacion] = useState(false);
   const [avisoUbicacion, setAvisoUbicacion] = useState('');
 
-  const media = useDatosStore(
-    () => ({
-      solicitudes: obtenerSolicitudesDeJornada(jornadaId).length,
-      pendientesRevision: contarPendientes(jornadaId),
-      fotos: obtenerFotosDeJornada(jornadaId),
-    }),
-    FUENTES,
-  );
+  const solicitudes = useSolicitudesQuery(contexto.grupoId, jornadaId).data ?? [];
+  const fotos = useFotosQuery(contexto.grupoId, jornadaId).data ?? [];
   const miAsistencia = asistenciaDe(contexto.datos, jornadaId, sesion?.id);
   const pendientesValidacion = jornada?.requiere_validacion
     ? asistenciasDeJornada(contexto.datos, jornadaId).filter((a) => a.estado_validacion === 'pendiente').length
@@ -103,7 +93,7 @@ export function useDetalleJornada() {
     void Linking.openSettings().catch(() => undefined);
   };
 
-  const misFotos = media.fotos.filter((foto) => foto.autor_id === sesion?.id);
+  const misFotos = fotos.filter((foto) => foto.autor_id === sesion?.id);
 
   return {
     ...contexto,
@@ -112,9 +102,9 @@ export function useDetalleJornada() {
     consulta,
     resumen: jornada ? resumenAsistencia(contexto.datos, jornadaId) : undefined,
     pendientesValidacion,
-    solicitudes: media.solicitudes,
-    pendientesRevision: media.pendientesRevision,
-    totalFotos: media.fotos.length,
+    solicitudes: solicitudes.length,
+    pendientesRevision: solicitudes.filter((s) => s.estado === 'pendiente').length,
+    totalFotos: fotos.length,
     misFotos: misFotos.length,
     miAsistencia,
     miParticipacion: jornada ? calcularMiParticipacion(jornada, miAsistencia) : 'sin_registrar',

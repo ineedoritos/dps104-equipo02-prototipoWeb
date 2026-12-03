@@ -1,5 +1,5 @@
 import { formatearDia, formatearDuracion, horaEnZona } from '@/lib/fecha';
-import type { Jornada } from '@/types/dominio';
+import type { Jornada, OrigenFoto } from '@/types/dominio';
 
 /** "08:00" en la zona de El Salvador; "—" si no hay marca. */
 export function horaCorta(iso: string | null | undefined): string {
@@ -9,6 +9,10 @@ export function horaCorta(iso: string | null | undefined): string {
 /** "08:00 – 12:00" */
 export function rangoHorario(jornada: Pick<Jornada, 'inicio_en' | 'fin_en'>): string {
   return `${horaCorta(jornada.inicio_en)} – ${horaCorta(jornada.fin_en)}`;
+}
+
+export function etiquetaOrigenFoto(origen: OrigenFoto): string {
+  return origen === 'camara' ? 'Tomada con cámara' : 'Elegida de galería';
 }
 
 /** "sáb 27 nov" */

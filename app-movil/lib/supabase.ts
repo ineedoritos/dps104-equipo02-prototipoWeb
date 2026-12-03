@@ -16,10 +16,13 @@ const llavePublica = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 /** Con mala señal una peticion puede colgarse: a los 15 s se corta y se ofrece reintentar. */
 const LIMITE_MS = 15_000;
+/** Una foto puede tardar bastante mas en subir. */
+const LIMITE_SUBIDA_MS = 90_000;
 
 function fetchConLimite(entrada: RequestInfo | URL, opciones: RequestInit = {}): Promise<Response> {
   const control = new AbortController();
-  const temporizador = setTimeout(() => control.abort(), LIMITE_MS);
+  const subiendo = opciones.method === 'POST' && String(entrada).includes('/storage/v1/object/evidencias/');
+  const temporizador = setTimeout(() => control.abort(), subiendo ? LIMITE_SUBIDA_MS : LIMITE_MS);
   opciones.signal?.addEventListener('abort', () => control.abort());
   return fetch(entrada, { ...opciones, signal: control.signal }).finally(() => clearTimeout(temporizador));
 }

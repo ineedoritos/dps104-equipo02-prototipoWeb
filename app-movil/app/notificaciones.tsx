@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
+import { AvisoConsulta, EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { EstadoVacio } from '@/components/ui/EstadoVacio';
 import { HojaAcciones } from '@/components/ui/HojaAcciones';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
@@ -24,19 +25,23 @@ export default function NotificacionesScreen() {
         data={n.notificaciones}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          n.totalNotificaciones > 0 ? (
-            <EstadoVacio
-              descripcion="Prueba con otro grupo o toca Todos."
-              icono="notificaciones"
-              titulo="Sin avisos de este grupo"
-            />
-          ) : (
-            <EstadoVacio
-              descripcion="Te avisaremos cuando cambie tu asistencia, se aprueben tus horas o llegue una solicitud de revisión."
-              icono="notificaciones"
-              titulo="Sin notificaciones"
-            />
-          )
+          <EstadoConsulta consulta={n.consulta}>
+            {() =>
+              n.totalNotificaciones > 0 ? (
+                <EstadoVacio
+                  descripcion="Prueba con otro grupo o toca Todos."
+                  icono="notificaciones"
+                  titulo="Sin avisos de este grupo"
+                />
+              ) : (
+                <EstadoVacio
+                  descripcion="Te avisaremos cuando cambie tu asistencia, se aprueben tus horas o llegue una solicitud de revisión."
+                  icono="notificaciones"
+                  titulo="Sin notificaciones"
+                />
+              )
+            }
+          </EstadoConsulta>
         }
         ListHeaderComponent={
           <View style={estilos.cabecera}>
@@ -55,6 +60,7 @@ export default function NotificacionesScreen() {
                 tipo="info"
               />
             ) : null}
+            {n.notificaciones.length > 0 ? <AvisoConsulta consulta={n.consulta} /> : null}
             {n.aviso ? <Aviso texto={n.aviso} tipo="info" /> : null}
             {n.gruposConAvisos.length > 1 ? (
               <FiltroGrupoNotificaciones
@@ -80,7 +86,7 @@ export default function NotificacionesScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <NotificacionItem grupoNombre={n.grupoNombreDe(item)} item={item} onPress={() => n.abrir(item)} />
+          <NotificacionItem grupoNombre={item.grupo?.nombre} item={item} onPress={() => n.abrir(item)} />
         )}
         showsVerticalScrollIndicator={false}
       />
