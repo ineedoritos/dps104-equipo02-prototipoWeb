@@ -162,7 +162,8 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 
 ### 3.1 Storage (`HU10`)
 - Bucket **privado** `evidencias`. Ruta de cada archivo: `<grupo_id>/<jornada_id>/<uuid>.jpg` (se guarda en `fotos_jornada.ruta_storage`).
-- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si `es_integrante` del grupo del primer segmento de la ruta; **subir** si además la fila de `fotos_jornada` cumple su política de `INSERT`. Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si la fila de `fotos_jornada` con esa ruta es visible, o si soy responsable del grupo; **subir** si soy integrante, la ruta corresponde a la jornada y esta admite fotos; **borrar** solo el responsable (se usa al eliminar el grupo). Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- El autor sigue viendo sus filas retiradas (Postgres lo exige para poder actualizarlas) y `ruta_storage` debe empezar por `<grupo_id>/<jornada_id>/`.
 - La app muestra las fotos con URL firmadas de corta duración (`createSignedUrl`), nunca con URL pública.
 
 ---
@@ -206,7 +207,13 @@ Los 4 RPCs de Alta (`4.1` a `4.4`) más 1 de Media (`4.5`). Todo lo demás se re
 
 - El `codigo_hash` lo genera la base: 16 caracteres hexadecimales aleatorios, para poder escribirlo a mano.
 
+`eliminar_registro_asistencia(p_jornada_id, p_participante_id)`: solo responsables y jornadas no canceladas. Deja a la persona sin registro y le avisa; repetirlo no falla.
+
+Con `modo_fotos = 'obligatorias'`: `registrar_asistencia_qr` rechaza la presencia o la salida sin foto vigente (`ERR_FOTO_OBLIGATORIA`) y `aprobar_asistencias` sin lista omite a quien no la tiene; aprobar un registro concreto es la excepcion del responsable.
+
 <a id="rpc-obtener-reporte-grupo"></a>
+
+`registrar_token_push(p_token, p_plataforma)` *(Media · `HU16`)*: guarda el telefono para la persona con sesion. Si el token era de otra cuenta, pasa a la actual.
 
 ### 4.4 `obtener_reporte_grupo(p_grupo_id, p_desde, p_hasta)`
 - Verifica `es_responsable(p_grupo_id)`.
@@ -246,5 +253,6 @@ Todos los RPCs lanzan errores con código legible en el mensaje para que la app 
 | `notificar_solicitud_revision` | `solicitudes_revision` (`AFTER INSERT`) | Una notificación `solicitud_revision` para cada responsable activo del grupo. | `HU16-DB` |
 
 - Las notificaciones usan `clave_unica` (por ejemplo `asistencia_modificada:<asistencia_id>:<actualizado_en>`) con `ON CONFLICT DO NOTHING`, para que un reintento no duplique avisos (`HU16 CA04`).
+- Push (`SETUP-03`): el trigger `enviar_push` (`AFTER INSERT` en `notificaciones`) llama con `pg_net` a la Edge Function `enviar-push`, con el secreto `push_secreto` de Vault. La funcion marca `push_enviado_en` antes de enviar, asi un aviso se envia una sola vez, y desactiva los tokens que Expo reporta como no registrados. Si el envio falla, el aviso se guarda igual.
 - Los triggers de notificación son `SECURITY DEFINER`: la app nunca inserta en `notificaciones` (`ADR-007`).
 

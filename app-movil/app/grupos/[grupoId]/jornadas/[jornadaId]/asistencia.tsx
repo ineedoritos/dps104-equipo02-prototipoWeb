@@ -47,6 +47,7 @@ export default function AsistenciaScreen() {
                 derecha={<Estado etiqueta={meta?.etiqueta ?? 'Sin registro'} tono={meta?.tono ?? 'sinRegistro'} />}
                 key={p.id}
                 onPress={() => a.abrirFicha(p.usuario_id)}
+                subtitulo={a.faltaFotoDe(p.usuario_id) ? 'Falta foto' : undefined}
                 titulo={p.usuario.nombre}
               />
             );
@@ -115,6 +116,7 @@ export default function AsistenciaScreen() {
           <AsistenciaItem
             deshabilitado={jornada.cancelada}
             estado={a.estadoDe(p.usuario_id)}
+            faltaFoto={a.faltaFotoDe(p.usuario_id)}
             jornada={jornada}
             motivo={a.motivoDe(p.usuario_id)}
             nombre={p.usuario.nombre}

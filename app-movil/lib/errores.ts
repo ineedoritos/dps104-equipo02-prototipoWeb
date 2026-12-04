@@ -24,6 +24,7 @@ const MENSAJES: Partial<Record<CodigoErrorDominio, string>> = {
   ERR_QR_INVALIDO: 'Este código ya venció o no es de la jornada. Pide al responsable que lo muestre de nuevo.',
   ERR_GPS_SIN_PRECISION: 'La señal de ubicación es débil. Acércate a un lugar abierto y vuelve a intentar.',
   ERR_GPS_FUERA_DE_RADIO: 'Estás lejos del lugar de la jornada.',
+  ERR_FOTO_OBLIGATORIA: 'Sube la foto obligatoria antes de completar tu asistencia.',
   ERR_HORA_INVALIDA: 'Revisa las horas: no pueden ser futuras ni quedar fuera de la jornada.',
   ERR_SOLAPAMIENTO_HORAS: 'Esas horas se cruzan con otra jornada registrada.',
   ERR_MOTIVO_OBLIGATORIO: 'Escribe el motivo para continuar.',

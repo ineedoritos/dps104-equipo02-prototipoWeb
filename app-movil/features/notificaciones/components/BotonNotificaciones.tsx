@@ -2,15 +2,14 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icono } from '@/components/ui/Icono';
-import { useDatosStore } from '@/hooks/useDatosStore';
-import { contarNoLeidas } from '@/lib/notificacionesStore';
+import { useNotificacionesQuery } from '@/features/notificaciones/consultas';
 import { rutas } from '@/lib/rutas';
 import { forma, radios, tamanos } from '@/lib/tema';
 
 /** Campana del encabezado de las pestañas; el punto indica avisos sin leer. */
 export function BotonNotificaciones() {
   const router = useRouter();
-  const sinLeer = useDatosStore(contarNoLeidas, ['notificaciones', 'grupos']);
+  const sinLeer = useNotificacionesQuery().data?.filter((a) => !a.leida).length ?? 0;
 
   return (
     <Pressable

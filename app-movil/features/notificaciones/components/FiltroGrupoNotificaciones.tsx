@@ -4,7 +4,7 @@ import { espaciados, forma, fuentes, interlineado, radios, tamanos, tipografia }
 import type { Grupo } from '@/types/dominio';
 
 export interface FiltroGrupoNotificacionesProps {
-  grupos: Grupo[];
+  grupos: Pick<Grupo, 'id' | 'nombre'>[];
   valor: string | null;
   onChange: (grupoId: string | null) => void;
 }

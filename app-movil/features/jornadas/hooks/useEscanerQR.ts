@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { asistenciaDe } from '@/features/grupos/modelo';
+import { asistenciaDe, tieneFoto } from '@/features/grupos/modelo';
 import { usePermisoCamara } from '@/features/jornadas/hooks/usePermisoCamara';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
@@ -54,6 +54,12 @@ export function useEscanerQR() {
     registrarAsistenciaQR(e.codigo, e.ubicacion),
   );
   const marca: MarcaQR = !jornada?.control_horas ? 'presencia' : miAsistencia?.hora_entrada ? 'salida' : 'entrada';
+
+  // La foto obligatoria se exige al completar la asistencia: presencia o salida (HU10 CA03).
+  const fotoPendiente =
+    jornada?.modo_fotos === 'obligatorias' &&
+    marca !== 'entrada' &&
+    !tieneFoto(contexto.datos, jornadaId, contexto.sesion?.id);
 
   const motivoBloqueo = !jornada
     ? null
@@ -203,6 +209,8 @@ export function useEscanerQR() {
     permiso,
     marca,
     motivoBloqueo,
+    fotoPendiente,
+    subirFoto: () => router.push(rutas.evidencias({ grupoId, jornadaId })),
     fase,
     error,
     ubicacionPendiente,

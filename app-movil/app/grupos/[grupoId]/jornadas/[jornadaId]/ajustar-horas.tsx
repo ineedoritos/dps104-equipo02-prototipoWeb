@@ -108,6 +108,17 @@ export default function FichaParticipanteScreen() {
         </Seccion>
       ) : null}
 
+      {f.sinFotoObligatoria ? (
+        <Aviso
+          texto={
+            f.puedeAprobar
+              ? 'No ha subido la foto obligatoria. Si apruebas aquí, queda como excepción tuya.'
+              : 'No ha subido la foto obligatoria.'
+          }
+          tipo="info"
+        />
+      ) : null}
+
       {f.puedeAprobar ? (
         <Tarjeta>
           <InterruptorFila

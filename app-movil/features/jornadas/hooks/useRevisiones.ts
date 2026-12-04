@@ -1,21 +1,18 @@
 import { useState } from 'react';
 
+import { asistenciaDe } from '@/features/grupos/modelo';
+import { useSolicitudesQuery } from '@/features/jornadas/consultas';
+import { fueCorregida, ordenarSolicitudes } from '@/features/jornadas/revisiones';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerAsistenciasDeJornada } from '@/lib/gruposStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
-import {
-  hayCorreccion,
-  obtenerNombreUsuarioSolicitud,
-  obtenerSolicitudesDeJornada,
-  resolverSolicitud,
-} from '@/lib/revisionesStore';
 import { rutas } from '@/lib/rutas';
-import type { SolicitudRevision } from '@/types/dominio';
+import { resolverSolicitud } from '@/lib/servicios/revisiones';
+import type { SolicitudConNombre } from '@/types/dominio';
 
-const FUENTES = ['grupos', 'revisiones'] as const;
+type Decision = 'resuelta' | 'rechazada';
 
 /**
  * Solicitudes de revision (20) y Resolver revision (20a). Se resuelve con
@@ -25,32 +22,25 @@ export function useRevisiones() {
   const contexto = useContextoJornada();
   const { grupoId, jornadaId } = contexto;
   const volver = useVolver(rutas.jornada({ grupoId, jornadaId }));
-
-  const { solicitudes, presentes } = useDatosStore(
-    () => ({
-      solicitudes: jornadaId ? obtenerSolicitudesDeJornada(jornadaId) : [],
-      presentes: new Set(
-        (jornadaId ? obtenerAsistenciasDeJornada(jornadaId) : [])
-          .filter((a) => a.estado === 'presente')
-          .map((a) => a.participante_id),
-      ),
-    }),
-    FUENTES,
+  const consulta = useSolicitudesQuery(grupoId, jornadaId);
+  const resolucion = useAccion((e: { id: string; decision: Decision; motivo: string }) =>
+    resolverSolicitud(e.id, e.decision, e.motivo),
   );
 
-  const [activa, setActiva] = useState<SolicitudRevision | null>(null);
+  const [activa, setActiva] = useState<SolicitudConNombre | null>(null);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
+  const registro = asistenciaDe(contexto.datos, jornadaId, activa?.participante_id);
 
-  const resolver = (decision: 'resuelta' | 'rechazada') => {
-    if (!activa) return;
+  const resolver = async (decision: Decision) => {
+    if (!activa || resolucion.isPending) return;
     if (!motivo.trim()) {
       hapticaError();
       setError('Escribe el motivo de tu decisión; la persona lo verá en su registro.');
       return;
     }
     try {
-      resolverSolicitud(activa.id, decision, motivo.trim());
+      await resolucion.mutateAsync({ id: activa.id, decision, motivo: motivo.trim() });
       hapticaExito();
       setActiva(null);
     } catch (err) {
@@ -62,10 +52,10 @@ export function useRevisiones() {
   return {
     ...contexto,
     volver,
-    solicitudes,
-    nombreDe: obtenerNombreUsuarioSolicitud,
+    consulta,
+    solicitudes: ordenarSolicitudes(consulta.data ?? []),
     activa,
-    abrir: (solicitud: SolicitudRevision) => {
+    abrir: (solicitud: SolicitudConNombre) => {
       setActiva(solicitud);
       setMotivo('');
       setError('');
@@ -77,8 +67,9 @@ export function useRevisiones() {
       setError('');
     },
     error,
-    puedeResolver: activa ? hayCorreccion(activa) : false,
-    puedeAjustarHoras: Boolean(activa && contexto.jornada?.control_horas && presentes.has(activa.participante_id)),
+    puedeResolver: activa ? fueCorregida(activa, registro) : false,
+    puedeAjustarHoras: Boolean(contexto.jornada?.control_horas && registro?.estado === 'presente'),
+    resolviendo: resolucion.isPending,
     resolver,
   };
 }

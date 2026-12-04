@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Registro de jornadas",
-    "slug": "registro-actividades",
+    "slug": "dps-movil",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -19,7 +19,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "output": "server",
@@ -59,11 +64,23 @@
           "photosPermission": "Permite elegir una fotografía de la galería para adjuntarla como evidencia de la jornada.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8ec4c0c8-457d-437f-89ff-a91b2a44dd52"
+      }
+    },
+    "owner": "bkestudiante20180249s-team"
   }
 }

@@ -18,7 +18,7 @@ Las primeras historias migradas leian Supabase y copiaban el resultado dentro de
 Capas: `app/**` -> `features/*/hooks` -> `features/*/consultas` y `modelo` -> `lib/servicios` -> Supabase.
 
 ## Deuda conocida
-`lib/puenteMock.ts`, `lib/*Store.ts` y `hooks/useDatosStore.ts` siguen para fotos (#93), revisiones (#96) y notificaciones (#97). Se borran al migrarlas.
+El puente y los stores de ejemplo se borraron al migrar fotos (#93), notificaciones (#96) y revisiones (#97): ya no queda ningun dato de ejemplo en la app.
 
 ## Consecuencias
 - Dependencias nuevas: `@tanstack/react-query`, `expo-network` y `react-native-keyboard-controller`.

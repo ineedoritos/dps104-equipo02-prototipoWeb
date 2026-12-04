@@ -17,6 +17,7 @@ import { Provider } from 'react-redux';
 
 import { AvisoFlotante } from '@/components/ui/AvisoFlotante';
 import { BarraConexion } from '@/components/ui/BarraConexion';
+import { AvisosDelTelefono } from '@/features/notificaciones/hooks/usePush';
 import { consultaCliente } from '@/lib/consultaCliente';
 import { arrancarSesion } from '@/lib/sesion';
 import { store } from '@/lib/store';
@@ -80,6 +81,7 @@ export default function RootLayout() {
           <BarraConexion />
         </KeyboardAvoidingView>
         <AvisoFlotante />
+        <AvisosDelTelefono />
         </KeyboardProvider>
         <StatusBar style="dark" />
       </SafeAreaProvider>

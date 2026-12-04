@@ -198,7 +198,7 @@ La migración inicial incluye, en este orden:
 
 ## 6. `[SETUP-03]` · Push Android: Firebase FCM v1 + Development Build *(Media · antes de `HU16`)*
 
-Se hace **al entrar a `MVP · Media`**, no antes (`ADR-004`). **Estado (2026-12-02):** el equipo ya tiene los archivos JSON de Firebase (`google-services.json` y la clave de la cuenta de servicio). Se guardan fuera del repo (`google-services.json` ya está en `app-movil/.gitignore`). La prioridad ahora es la migración a Supabase; esta sección se ejecuta después de `HU16-DB`. Deja la infraestructura lista y probada con un push de prueba; la lógica de eventos, la bandeja y el registro de tokens por usuario son de `[HU16]`.
+Se hace **al entrar a `MVP · Media`**, no antes (`ADR-004`). **Estado (2026-12-03):** implementado (`app.config.js`, `eas.json`, `lib/push.ts`, `supabase/functions/enviar-push`). En lugar de un Database Webhook del panel, la llamada la hace el trigger `enviar_push` de la migracion, para que quede versionada. El equipo ya tiene los archivos JSON de Firebase (`google-services.json` y la clave de la cuenta de servicio). Se guardan fuera del repo (`google-services.json` ya está en `app-movil/.gitignore`). La prioridad ahora es la migración a Supabase; esta sección se ejecuta después de `HU16-DB`. Deja la infraestructura lista y probada con un push de prueba; la lógica de eventos, la bandeja y el registro de tokens por usuario son de `[HU16]`.
 
 ### 6.1 Firebase (solo credenciales, sin usar otros servicios)
 1. https://console.firebase.google.com → **Crear proyecto** `registro-actividades-udb` (plan **Spark**, sin tarjeta; Analytics desactivado).

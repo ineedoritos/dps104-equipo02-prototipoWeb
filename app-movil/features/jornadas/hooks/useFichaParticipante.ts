@@ -1,16 +1,17 @@
 import { useState } from 'react';
 
-import { asistenciaDe, participantesActivos } from '@/features/grupos/modelo';
+import { asistenciaDe, participantesActivos, tieneFoto } from '@/features/grupos/modelo';
+import { useFotosQuery } from '@/features/jornadas/consultas';
 import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada, useParametro } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
+import { avisarError } from '@/lib/avisos';
 import { aErrorDominio, mensajeDeError } from '@/lib/errores';
 import { fechaEnZona, fechaHoraEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
-import { obtenerFotosDeJornada, retirarFoto } from '@/lib/fotosStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
+import { retirarFotos } from '@/lib/servicios/fotos';
 import { aprobarAsistencias, registrarAsistenciaManual, type RegistroManual } from '@/lib/servicios/asistencias';
 import { ErrorDominio, type EstadoAsistencia } from '@/types/dominio';
 
@@ -27,10 +28,7 @@ export function useFichaParticipante() {
 
   const participante = participantesActivos(contexto.datos).find((p) => p.usuario_id === participanteId);
   const registro = asistenciaDe(contexto.datos, jornadaId, participanteId);
-  const fotos = useDatosStore(
-    () => obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === participanteId),
-    ['fotos'],
-  );
+  const fotos = (useFotosQuery(grupoId, jornadaId).data ?? []).filter((f) => f.autor_id === participanteId);
   // Guardar deja el registro en pendiente; si se pidio, se aprueba a continuacion.
   const guardado = useAccion(async ({ aprobarDespues, ...datos }: RegistroManual & { aprobarDespues: boolean }) => {
     const asistenciaId = await registrarAsistenciaManual(datos);
@@ -114,12 +112,11 @@ export function useFichaParticipante() {
     }
   };
 
+  const retiro = useAccion(retirarFotos);
   const retirar = (fotoId: string) => {
-    try {
-      retirarFoto(fotoId);
-    } catch (err) {
-      setError(mensajeDeError(err, 'No pudimos retirar la fotografía.'));
-    }
+    retiro.mutate([fotoId], {
+      onError: (err) => avisarError(mensajeDeError(err, 'No pudimos retirar la fotografía.')),
+    });
   };
 
   return {
@@ -146,6 +143,8 @@ export function useFichaParticipante() {
     setAprobar,
     conHoras,
     puedeAprobar,
+    sinFotoObligatoria:
+      jornada?.modo_fotos === 'obligatorias' && estado === 'presente' && !tieneFoto(contexto.datos, jornadaId, participanteId),
     error,
     enviando: guardado.isPending,
     guardar,

@@ -1,17 +1,17 @@
 import { useState } from 'react';
 
-import { asistenciaDe, integrantesActivos } from '@/features/grupos/modelo';
+import { asistenciaDe, faltaFoto, integrantesActivos } from '@/features/grupos/modelo';
+import { useFotosQuery, useSolicitudesQuery } from '@/features/jornadas/consultas';
 import { fueAjustada } from '@/features/jornadas/participacion';
+import { miSolicitud } from '@/features/jornadas/revisiones';
+import { useAccion } from '@/hooks/useAccion';
 import { useContextoJornada } from '@/hooks/useContexto';
-import { useDatosStore } from '@/hooks/useDatosStore';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { obtenerFotosDeJornada } from '@/lib/fotosStore';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
-import { crearSolicitudRevision, obtenerMiSolicitud } from '@/lib/revisionesStore';
+import { nuevoId } from '@/lib/id';
 import { rutas } from '@/lib/rutas';
-
-const FUENTES = ['revisiones', 'fotos'] as const;
+import { crearSolicitud } from '@/lib/servicios/revisiones';
 
 /**
  * Mi registro (17): marcas, duracion, tiempo reconocido y motivo del ajuste.
@@ -24,15 +24,15 @@ export function useMiRegistro() {
   // Se vuelve al origen (jornada o Mi historial); sin historial, a Mi historial.
   const volver = useVolver(rutas.historial(grupoId));
 
-  const media = useDatosStore(
-    () => ({
-      solicitud: jornadaId ? obtenerMiSolicitud(jornadaId) : undefined,
-      misFotos: jornadaId ? obtenerFotosDeJornada(jornadaId).filter((f) => f.autor_id === sesion?.id).length : 0,
-    }),
-    FUENTES,
+  const solicitudes = useSolicitudesQuery(grupoId, jornadaId);
+  const fotos = useFotosQuery(grupoId, jornadaId);
+  const envio = useAccion((e: { id: string; jornadaId: string; motivo: string }) =>
+    crearSolicitud(e.id, e.jornadaId, e.motivo),
   );
   const datos = {
-    ...media,
+    solicitud: miSolicitud(solicitudes.data ?? [], sesion?.id),
+    consultaSolicitudes: solicitudes,
+    misFotos: (fotos.data ?? []).filter((f) => f.autor_id === sesion?.id).length,
     asistencia: asistenciaDe(contexto.datos, jornadaId, sesion?.id),
     responsable: integrantesActivos(contexto.datos).find((i) => i.rol === 'responsable')?.usuario,
   };
@@ -40,13 +40,19 @@ export function useMiRegistro() {
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState('');
+  const [idSolicitud, setIdSolicitud] = useState(nuevoId);
 
+  // Sin saber si ya hay una pendiente no se ofrece pedir otra.
   const puedeSolicitar = Boolean(
-    jornada && !jornada.cancelada && rol === 'participante' && datos.solicitud?.estado !== 'pendiente',
+    jornada &&
+      !jornada.cancelada &&
+      rol === 'participante' &&
+      solicitudes.data !== undefined &&
+      datos.solicitud?.estado !== 'pendiente',
   );
 
-  const enviarSolicitud = () => {
-    if (!jornada) return;
+  const enviarSolicitud = async () => {
+    if (!jornada || envio.isPending) return;
     const limpio = motivo.trim();
     if (limpio.length < 10) {
       hapticaError();
@@ -54,7 +60,8 @@ export function useMiRegistro() {
       return;
     }
     try {
-      crearSolicitudRevision(jornada.id, limpio);
+      await envio.mutateAsync({ id: idSolicitud, jornadaId: jornada.id, motivo: limpio });
+      setIdSolicitud(nuevoId());
       hapticaExito();
       setDialogoAbierto(false);
       setMotivo('');
@@ -68,6 +75,7 @@ export function useMiRegistro() {
     ...contexto,
     ...datos,
     volver,
+    faltaMiFoto: faltaFoto(contexto.datos, jornada, datos.asistencia),
     ajustada: jornada ? fueAjustada(jornada, datos.asistencia) : false,
     puedeSolicitar,
     dialogoAbierto,
@@ -84,5 +92,6 @@ export function useMiRegistro() {
     },
     errorMotivo,
     enviarSolicitud,
+    enviando: envio.isPending,
   };
 }

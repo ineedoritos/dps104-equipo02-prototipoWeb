@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useRecargarAlEnfocar } from '@/hooks/useRecargarAlEnfocar';
 import { claves } from '@/lib/claves';
-import { reflejarDatosDeGrupo } from '@/lib/puenteMock';
 import { obtenerDatosDeGrupo } from '@/lib/servicios/datosGrupo';
 import { obtenerMisGrupos } from '@/lib/servicios/grupos';
 import { obtenerReporteGrupo } from '@/lib/servicios/reportes';
@@ -12,12 +11,7 @@ import type { UsuarioCuenta } from '@/types/dominio';
 export function useGrupoQuery(grupoId: string) {
   return useQuery({
     queryKey: claves.grupo(grupoId),
-    queryFn: async () => {
-      const datos = await obtenerDatosDeGrupo(grupoId);
-      // Temporal (ADR-008): fotos, revisiones y notificaciones aun leen el mock.
-      reflejarDatosDeGrupo(grupoId, datos);
-      return datos;
-    },
+    queryFn: () => obtenerDatosDeGrupo(grupoId),
     enabled: Boolean(grupoId),
   });
 }

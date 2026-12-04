@@ -143,6 +143,7 @@ export type CodigoErrorDominio =
   | 'ERR_SOLICITUD_PENDIENTE'
   | 'ERR_GPS_SIN_PRECISION'
   | 'ERR_GPS_FUERA_DE_RADIO'
+  | 'ERR_FOTO_OBLIGATORIA'
   | 'ERR_JORNADA_NO_INICIADA'
   | 'ERR_NO_ELEGIBLE'
   | 'ERR_SIN_CONEXION'
@@ -205,6 +206,10 @@ export interface Notificacion {
   creado_en: string;
 }
 
+export interface NotificacionConGrupo extends Notificacion {
+  grupo: { id: string; nombre: string } | null;
+}
+
 // Media · HU13
 export type EstadoSolicitud = 'pendiente' | 'resuelta' | 'rechazada';
 
@@ -220,6 +225,11 @@ export interface SolicitudRevision {
   resuelta_en: string | null;
 }
 
+export interface SolicitudConNombre extends SolicitudRevision {
+  /** Nombre de quien la pidio. */
+  nombre: string;
+}
+
 // Media · HU10
 export type OrigenFoto = 'camara' | 'galeria';
 
@@ -232,4 +242,10 @@ export interface FotoJornada {
   retirada_en: string | null;
   retirada_por: string | null;
   creado_en: string;
+}
+
+export interface FotoEvidencia extends FotoJornada {
+  autorNombre: string;
+  /** Enlace firmado y temporal al archivo privado. */
+  url: string;
 }

@@ -1,16 +1,15 @@
 import { Image, StyleSheet } from 'react-native';
 
-import { resolverImagenEvidencia } from '@/lib/fotosStore';
 import { forma, radios } from '@/lib/tema';
 
 /** Fotografia de evidencia a lo ancho (vista previa y foto guardada). */
-export function VistaFoto({ ruta, descripcion }: { ruta: string; descripcion: string }) {
+export function VistaFoto({ uri, descripcion }: { uri: string; descripcion: string }) {
   return (
     <Image
       accessibilityLabel={descripcion}
       accessible
       resizeMode="cover"
-      source={resolverImagenEvidencia(ruta)}
+      source={{ uri }}
       style={estilos.foto}
     />
   );

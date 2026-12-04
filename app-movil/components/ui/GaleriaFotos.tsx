@@ -13,11 +13,7 @@ import { Boton } from '@/components/ui/Boton';
 import { Dialogo } from '@/components/ui/Dialogo';
 import { Icono } from '@/components/ui/Icono';
 import { formatearFecha, horaEnZona } from '@/lib/fecha';
-import {
-  etiquetaOrigenFoto,
-  obtenerNombreAutorFoto,
-  resolverImagenEvidencia,
-} from '@/lib/fotosStore';
+import { etiquetaOrigenFoto } from '@/lib/formato';
 import {
   hapticaAdvertencia,
   hapticaPulsacionLarga,
@@ -33,10 +29,10 @@ import {
   tamanos,
   tipografia,
 } from '@/lib/tema';
-import type { FotoJornada } from '@/types/dominio';
+import type { FotoEvidencia } from '@/types/dominio';
 
 export interface GaleriaFotosProps {
-  fotos: FotoJornada[];
+  fotos: FotoEvidencia[];
   puedeAgregar: boolean;
   esResponsable: boolean;
   puedeEliminar?: boolean;
@@ -59,7 +55,7 @@ export function GaleriaFotos({
   onEliminarFotos,
 }: GaleriaFotosProps) {
   const [anchoContenedor, setAnchoContenedor] = useState(0);
-  const [fotoActiva, setFotoActiva] = useState<FotoJornada | null>(null);
+  const [fotoActiva, setFotoActiva] = useState<FotoEvidencia | null>(null);
   const [confirmarRetiro, setConfirmarRetiro] = useState(false);
   const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
   const [confirmarLote, setConfirmarLote] = useState(false);
@@ -203,7 +199,7 @@ export function GaleriaFotos({
           ) : null}
 
           {fotos.map((foto) => {
-            const autor = obtenerNombreAutorFoto(foto.autor_id);
+            const autor = foto.autorNombre;
             const fechaCorta = formatearFecha(foto.creado_en, {
               day: 'numeric',
               month: 'short',
@@ -245,7 +241,7 @@ export function GaleriaFotos({
                 <View style={styles.marcoMiniatura}>
                   <Image
                     resizeMode="cover"
-                    source={resolverImagenEvidencia(foto.ruta_storage)}
+                    source={{ uri: foto.url }}
                     style={[
                       styles.miniatura,
                       { height: anchoCelda, width: anchoCelda },
@@ -345,12 +341,12 @@ export function GaleriaFotos({
               <>
                 <Image
                   resizeMode="cover"
-                  source={resolverImagenEvidencia(fotoActiva.ruta_storage)}
+                  source={{ uri: fotoActiva.url }}
                   style={styles.imagenAmpliada}
                 />
                 <View style={styles.metaModal}>
                   <Text style={styles.autorModal}>
-                    {obtenerNombreAutorFoto(fotoActiva.autor_id)}
+                    {fotoActiva.autorNombre}
                   </Text>
                   <Text style={[styles.fechaModal, cifrasTabulares]}>
                     {formatearFecha(fotoActiva.creado_en, {

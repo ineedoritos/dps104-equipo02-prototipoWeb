@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
@@ -10,6 +11,7 @@ import { Pantalla } from '@/components/ui/Pantalla';
 import { Seccion } from '@/components/ui/Seccion';
 import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
+import { AvisoFaltaFoto } from '@/features/jornadas/components/AvisoFaltaFoto';
 import { MiParticipacionCard } from '@/features/jornadas/components/MiParticipacionCard';
 import { ResumenHoras } from '@/features/jornadas/components/ResumenHoras';
 import { RevisionCard } from '@/features/jornadas/components/RevisionCard';
@@ -50,6 +52,10 @@ export default function MiRegistroScreen() {
 
       <MiParticipacionCard asistencia={asistencia} jornada={jornada} />
 
+      {r.faltaMiFoto && !jornada.cancelada ? (
+        <AvisoFaltaFoto onSubir={r.estado === 'en_curso' ? () => router.push(rutas.evidencias(ids)) : undefined} />
+      ) : null}
+
       {asistencia && jornada.control_horas && asistencia.estado === 'presente' ? (
         <ResumenHoras asistencia={asistencia} />
       ) : null}
@@ -82,6 +88,7 @@ export default function MiRegistroScreen() {
       ) : null}
 
       <Seccion titulo="Revisión">
+        <AvisoConsulta consulta={r.consultaSolicitudes} />
         {solicitud ? (
           <RevisionCard solicitud={solicitud} />
         ) : (
@@ -95,7 +102,7 @@ export default function MiRegistroScreen() {
       <Dialogo
         acciones={
           <>
-            <Boton onPress={r.enviarSolicitud} titulo="Enviar solicitud" />
+            <Boton cargando={r.enviando} onPress={r.enviarSolicitud} titulo="Enviar solicitud" />
             <Boton onPress={r.cerrarDialogo} titulo="Cancelar" variante="secundario" />
           </>
         }

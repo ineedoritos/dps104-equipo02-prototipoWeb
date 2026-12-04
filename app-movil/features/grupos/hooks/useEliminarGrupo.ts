@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { claves } from '@/lib/claves';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
-import { reflejarDatosDeGrupo } from '@/lib/puenteMock';
 import { rutas } from '@/lib/rutas';
+import { borrarArchivosDeGrupo } from '@/lib/servicios/fotos';
 import { eliminarGrupo } from '@/lib/servicios/grupos';
 
 /**
@@ -17,7 +17,13 @@ export function useEliminarGrupo(grupoId: string) {
   const router = useRouter();
   const cliente = useQueryClient();
   const [confirmando, setConfirmando] = useState(false);
-  const borrado = useMutation({ mutationFn: eliminarGrupo });
+  const borrado = useMutation({
+    // Primero los archivos: despues de borrar el grupo ya no habria permiso para hacerlo.
+    mutationFn: async (id: string) => {
+      await borrarArchivosDeGrupo(id);
+      await eliminarGrupo(id);
+    },
+  });
 
   const eliminar = async () => {
     if (borrado.isPending) return;
@@ -31,7 +37,6 @@ export function useEliminarGrupo(grupoId: string) {
     setConfirmando(false);
     router.dismissTo(rutas.misGrupos);
     // Despues de salir: nada del grupo queda en el telefono.
-    reflejarDatosDeGrupo(grupoId, null);
     cliente.removeQueries({ queryKey: claves.grupo(grupoId) });
     void cliente.invalidateQueries();
   };

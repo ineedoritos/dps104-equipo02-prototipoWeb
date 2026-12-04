@@ -44,6 +44,18 @@ export default function EscanearQRScreen() {
     );
   }
 
+  if (q.fotoPendiente) {
+    return (
+      <Pantalla
+        onVolver={q.volver}
+        pie={<Boton icono="camara" onPress={q.subirFoto} titulo="Subir foto" />}
+        titulo="Escanear QR"
+      >
+        <Aviso texto="Esta jornada pide una foto antes de registrar tu asistencia." tipo="info" />
+      </Pantalla>
+    );
+  }
+
   // Confirmacion de ubicacion GPS (aplica tanto al escaneo con camara como al fallback por codigo).
   if (q.fase === 'confirmar_ubicacion' && q.ubicacionPendiente) {
     return (

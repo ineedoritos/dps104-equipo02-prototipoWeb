@@ -1,0 +1,16 @@
+# Lo que EAS Build sube a la nube: solo la app movil, sin archivos privados.
+# Este archivo sustituye a .gitignore durante la subida.
+/*
+!/app-movil
+node_modules/
+.expo/
+dist/
+android/
+ios/
+.env
+.env*.local
+google-services.json
+*firebase-adminsdk*.json
+*.pdf
+.mcp.json
+app-movil/docs/

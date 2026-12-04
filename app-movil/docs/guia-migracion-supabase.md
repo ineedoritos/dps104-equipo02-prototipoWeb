@@ -1,6 +1,6 @@
-# Guía: pasar una historia del mock a Supabase
+# Guía: datos remotos en app-movil
 
-Aplica a lo que falta: fotos (#93), revisiones (#96), notificaciones (#97), cercanía por GPS (#94) y validación (#95). Decisiones: [ADR-007](adrs/ADR-007-migracion-mock-a-supabase.md) y [ADR-008](adrs/ADR-008-datos-remotos-con-tanstack-query.md).
+Aplica a cualquier función nueva o cambio sobre datos de Supabase. Decisiones: [ADR-007](adrs/ADR-007-migracion-mock-a-supabase.md) y [ADR-008](adrs/ADR-008-datos-remotos-con-tanstack-query.md).
 
 ## Capas
 ```
@@ -15,7 +15,7 @@ app/**  ->  features/<area>/hooks  ->  features/<area>/consultas y modelo  ->  l
 5. **Lectura:** `useQuery` con clave en `lib/claves.ts`. Lo de un grupo cuelga de `claves.grupo(id)`.
 6. **Reglas derivadas:** funciones puras en `modelo.ts`.
 7. **Escritura:** `useAccion`. Decidir si es optimista (tabla de abajo).
-8. **Borrar** del mock lo que quede sin uso, incluido `lib/puenteMock.ts` cuando salga la última función Media.
+8. **Borrar** el código que quede sin uso.
 9. **Verificar** y escribir los pasos E2E en el PR.
 
 ## ¿Optimista o esperar?

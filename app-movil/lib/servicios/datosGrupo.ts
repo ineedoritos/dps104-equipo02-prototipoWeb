@@ -8,6 +8,8 @@ export interface DatosGrupo extends GrupoConRol {
   integrantes: IntegranteConUsuario[];
   jornadas: Jornada[];
   asistencias: Asistencia[];
+  /** Quien tiene foto vigente en cada jornada, para saber a quien le falta la obligatoria. */
+  fotos: { jornada_id: string; autor_id: string }[];
 }
 
 /**
@@ -18,7 +20,7 @@ export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo |
   const base = await obtenerGrupoConRol(grupoId);
   if (!base) return null;
 
-  const [integrantes, jornadas, asistencias] = await Promise.all([
+  const [integrantes, jornadas, asistencias, fotos] = await Promise.all([
     supabase
       .from('integrantes_grupo')
       .select(
@@ -27,10 +29,16 @@ export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo |
       .eq('grupo_id', grupoId),
     supabase.from('jornadas').select(COLUMNAS_JORNADA).eq('grupo_id', grupoId).order('inicio_en'),
     supabase.from('asistencias').select('*, jornadas!inner(grupo_id)').eq('jornadas.grupo_id', grupoId),
+    supabase
+      .from('fotos_jornada')
+      .select('jornada_id, autor_id, jornadas!inner(grupo_id)')
+      .eq('jornadas.grupo_id', grupoId)
+      .is('retirada_en', null),
   ]);
   if (integrantes.error) throw aErrorDominio(integrantes.error);
   if (jornadas.error) throw aErrorDominio(jornadas.error);
   if (asistencias.error) throw aErrorDominio(asistencias.error);
+  if (fotos.error) throw aErrorDominio(fotos.error);
 
   return {
     ...base,
@@ -40,5 +48,6 @@ export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo |
     jornadas: jornadas.data.map(aJornada),
     // Las columnas con `CHECK` llegan como `string`; la base garantiza sus valores.
     asistencias: asistencias.data.map(({ jornadas: _jornada, ...fila }) => fila as Asistencia),
+    fotos: fotos.data.map(({ jornada_id, autor_id }) => ({ jornada_id, autor_id })),
   };
 }

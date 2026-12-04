@@ -27,11 +27,17 @@ Nunca adivines reglas de negocio, nombres de tablas ni rutas de pantallas. Antes
 - `features/<area>/hooks/`: **logica** (lectura del store, estado del formulario, validacion, acciones y navegacion). Un hook por pantalla, por ejemplo `useAsistencia`, `useEscanerQR`.
 - `features/<area>/components/`: **composicion** de la feature, con props de datos y eventos (`JornadaCard`, `AsistenciaItem`, `AvisoPermiso`...). Los nombres siguen las tablas 30 y 31 de la T Fase 2.
 - `components/ui/`: primitivas de Forma (`Pantalla`, `Texto`, `Tarjeta`, `FilaLista`, `Metrica`, `Dialogo`, `Segmentado`, `Boton`...). Sin logica de dominio.
-- `hooks/`: hooks compartidos. `useDatosStore` queda solo para fotos, revisiones y notificaciones; el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
-- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` leen y escriben con TanStack Query (`docs/adrs/ADR-008-datos-remotos-con-tanstack-query.md`). Cada issue borra las funciones del mock (`lib/*Store.ts`, `data/*.json`) que deja sin uso.
+- `hooks/`: hooks compartidos. el contexto de ruta, por `useContextoGrupo` o `useContextoJornada`; el retorno, por `useVolver`.
+- **Migracion a Supabase (`docs/adrs/ADR-007-migracion-mock-a-supabase.md`):** los datos reales entran por `lib/supabase.ts` y `lib/servicios/<area>.ts` (async). Los hooks de `features/` leen y escriben con TanStack Query (`docs/adrs/ADR-008-datos-remotos-con-tanstack-query.md`). Ya no hay datos de ejemplo: Redux guarda solo la sesion.
 - `lib/rutas.ts`: mapa de navegacion. Se navega solo con `rutas.*`; no escribas `pathname` a mano.
 - La funcion nativa de camara entra por `features/jornadas/hooks/usePermisoCamara.ts` y `components/VisorCamara.tsx`; el resto del flujo no cambia.
 - Inventario y reglas de retorno: `docs/screens/README.md`.
+
+## 2.2 Avisos del telefono (push)
+- No funcionan en Expo Go ni en web: se prueban con el Development Build (`npx eas-cli build --profile development --platform android`) y se abre con `npx expo start --dev-client`. En Expo Go la app sigue funcionando y la bandeja tambien.
+- `google-services.json` va en `app-movil/` sin subirse a git; en EAS es la variable de archivo `GOOGLE_SERVICES_JSON`. La clave de la cuenta de servicio se sube solo a Expo (credenciales FCM V1) y nunca entra al repo.
+- `../.easignore` limita lo que se sube a EAS Build: si el build necesita algo fuera de `app-movil/`, incluyelo ahi. El `.env` no se sube: sus variables publicas deben existir en el entorno de EAS si el build las necesita.
+- El proyecto de EAS esta en `app.json` (`owner`, `extra.eas.projectId`): para compilar hace falta ser miembro de ese equipo en expo.dev.
 
 ## 3. Calidad y verificación (sin tests automatizados)
 - **NO instales ni escribas tests automatizados** (sin Jest, Vitest ni Testing Library; ver `docs/adrs/ADR-005-gitflow-issues-y-calidad.md`).
