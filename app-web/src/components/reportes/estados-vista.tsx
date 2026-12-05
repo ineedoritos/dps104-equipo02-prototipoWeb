@@ -5,46 +5,6 @@ import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export type EstadoVistaForzado = "normal" | "cargando" | "vacio" | "error";
-
-interface ControlEstadoVistaProps {
-  estado: EstadoVistaForzado;
-  alCambiar: (estado: EstadoVistaForzado) => void;
-}
-
-const OPCIONES_ESTADO: Array<{ valor: EstadoVistaForzado; etiqueta: string }> = [
-  { valor: "normal", etiqueta: "Normal" },
-  { valor: "cargando", etiqueta: "Cargando" },
-  { valor: "vacio", etiqueta: "Sin datos" },
-  { valor: "error", etiqueta: "Error" },
-];
-
-export function ControlEstadoVista({
-  estado,
-  alCambiar,
-}: ControlEstadoVistaProps) {
-  if (process.env.NODE_ENV !== "development") {
-    return null;
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
-      <span className="font-medium mr-1">Vista previa de estado:</span>
-      {OPCIONES_ESTADO.map((opcion) => (
-        <Button
-          key={opcion.valor}
-          type="button"
-          size="xs"
-          variant={estado === opcion.valor ? "default" : "ghost"}
-          onClick={() => alCambiar(opcion.valor)}
-        >
-          {opcion.etiqueta}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
 interface EstadoVacioVistaProps {
   titulo: string;
   descripcion: string;

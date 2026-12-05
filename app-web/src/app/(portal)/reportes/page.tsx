@@ -1,16 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpDown, Download, Eye, Search } from "lucide-react";
+import { ArrowUpDown, Eye, Search } from "lucide-react";
 
-import { rutaPortal, useContextoPortal } from "@/components/layout/contexto-portal";
-import {
-  ControlEstadoVista,
-  EstadoErrorVista,
-  EstadoVacioVista,
-  type EstadoVistaForzado,
-} from "@/components/reportes/estados-vista";
+import { rutaPortal, useContextoPortal, useDatosPortal } from "@/components/layout/contexto-portal";
+import { BotonesExportar } from "@/components/reportes/botones-exportar";
+import { EstadoErrorVista, EstadoVacioVista } from "@/components/reportes/estados-vista";
 import { FiltroPeriodo } from "@/components/reportes/filtro-periodo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,13 +29,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatearDia, formatearDuracion } from "@/lib/fecha";
+import { obtenerReporteGrupoRpc } from "@/lib/consultas";
+import { mensajeDeError } from "@/lib/errores";
+import type { ExportGrupo } from "@/lib/export/comun";
+import { fechaEnZona, formatearDia, formatearDuracion } from "@/lib/fecha";
 import {
+  type FilaReporteRpc,
   type FiltroPeriodoValor,
   calcularTasaAsistencia,
+  construirReporteGrupo,
   crearFiltroInicial,
   formatearTasa,
-  obtenerReporteGrupoMock,
 } from "@/lib/reportes";
 import type { FilaReporteGrupo } from "@/types/dominio";
 
@@ -52,28 +52,51 @@ type ColumnaOrden =
 
 export default function ReportesPage() {
   const { contextoActivo } = useContextoPortal();
+  const datos = useDatosPortal();
   const [filtro, setFiltro] = useState<FiltroPeriodoValor>(() =>
     crearFiltroInicial("mes"),
   );
   const [busqueda, setBusqueda] = useState("");
   const [columnaOrden, setColumnaOrden] = useState<ColumnaOrden>("nombre");
   const [direccionOrden, setDireccionOrden] = useState<"asc" | "desc">("asc");
-  const [estadoForzado, setEstadoForzado] =
-    useState<EstadoVistaForzado>("normal");
+  const [consulta, setConsulta] = useState<{
+    clave: string;
+    filas: FilaReporteRpc[] | null;
+    error: string | null;
+  } | null>(null);
+  const [intento, setIntento] = useState(0);
   const botonDetalle = useRef<HTMLButtonElement | null>(null);
   const [integranteDetalle, setIntegranteDetalle] =
     useState<FilaReporteGrupo | null>(null);
-  const [avisoExportacion, setAvisoExportacion] = useState<string | null>(null);
 
   const esResponsable =
     contextoActivo?.tipo === "grupo" && contextoActivo.rol === "responsable";
+  const grupoId = esResponsable ? contextoActivo.id : null;
+  const clave = `${grupoId}|${filtro.tipo}|${filtro.desdeDia}|${filtro.hastaDia}|${intento}`;
+
+  useEffect(() => {
+    if (!grupoId) return;
+    let vigente = true;
+    obtenerReporteGrupoRpc(grupoId, filtro)
+      .then((filas) => vigente && setConsulta({ clave, filas, error: null }))
+      .catch((err) => vigente && setConsulta({
+        clave,
+        filas: null,
+        error: mensajeDeError(err, "No se pudo obtener el reporte de participación del grupo. Inténtalo nuevamente."),
+      }));
+    return () => {
+      vigente = false;
+    };
+  }, [grupoId, filtro, clave]);
+
+  // Una respuesta de otro filtro no se muestra: mientras llega la nueva, se ve la carga.
+  const vigente = consulta?.clave === clave ? consulta : null;
+  const cargando = vigente === null;
 
   const { filas, mostrarHoras } = useMemo(() => {
-    if (!contextoActivo || contextoActivo.tipo !== "grupo") {
-      return { filas: [], mostrarHoras: false };
-    }
-    return obtenerReporteGrupoMock(contextoActivo.id, filtro);
-  }, [contextoActivo, filtro]);
+    if (!grupoId || !vigente?.filas) return { filas: [], mostrarHoras: false };
+    return construirReporteGrupo(datos, grupoId, filtro, vigente.filas);
+  }, [datos, grupoId, filtro, vigente]);
 
   const filasFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
@@ -140,17 +163,24 @@ export default function ReportesPage() {
     setDireccionOrden(columna === "nombre" ? "asc" : "desc");
   }
 
-  function manejarExportacion(formato: "PDF" | "Excel") {
-    setAvisoExportacion(
-      `La descarga en ${formato} estará disponible al completar la integración de exportación.`,
-    );
+  function datosExportacion(): ExportGrupo {
+    return {
+      grupo: contextoActivo?.nombre ?? "Grupo",
+      filtro,
+      filas: filasFiltradas,
+      totales,
+      mostrarHoras,
+      fechasJornadas: datos.jornadas
+        .filter((j) => j.grupo_id === grupoId && !j.cancelada)
+        .map((j) => fechaEnZona(j.inicio_en)),
+    };
   }
 
   if (!esResponsable) {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Reporte de participación
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -180,20 +210,17 @@ export default function ReportesPage() {
     );
   }
 
-  const sinDatosPeriodo = estadoForzado === "vacio" || filas.length === 0;
+  const sinDatosPeriodo = filas.length === 0;
   const sinCoincidencias =
     !sinDatosPeriodo && filasFiltradas.length === 0 && busqueda.trim() !== "";
   const botonesExportarDeshabilitados =
-    estadoForzado === "cargando" ||
-    estadoForzado === "error" ||
-    filasFiltradas.length === 0 ||
-    sinDatosPeriodo;
+    cargando || Boolean(vigente?.error) || filasFiltradas.length === 0;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Reporte de participación
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -216,50 +243,34 @@ export default function ReportesPage() {
                 placeholder="Buscar integrante..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-9 h-8 bg-background"
+                className="pl-10"
                 aria-label="Buscar integrante"
               />
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={botonesExportarDeshabilitados}
-              onClick={() => manejarExportacion("PDF")}
-              className="gap-1.5"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Exportar PDF</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={botonesExportarDeshabilitados}
-              onClick={() => manejarExportacion("Excel")}
-              className="gap-1.5"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Exportar Excel (.xlsx)</span>
-            </Button>
           </div>
         </div>
-
-        {avisoExportacion && (
-          <p className="text-xs text-primary bg-accent/60 rounded-md px-3 py-1.5">
-            {avisoExportacion}
-          </p>
-        )}
+        <BotonesExportar
+          etiquetaPdf="Exportar PDF"
+          etiquetaExcel="Exportar Excel (.xlsx)"
+          deshabilitado={botonesExportarDeshabilitados}
+          alExportarPdf={async () => {
+            const { exportarGrupoPdf } = await import("@/lib/export/pdf");
+            await exportarGrupoPdf(datosExportacion());
+          }}
+          alExportarExcel={async () => {
+            const { exportarGrupoExcel } = await import("@/lib/export/excel");
+            await exportarGrupoExcel(datosExportacion());
+          }}
+        />
       </div>
 
-      {estadoForzado === "error" ? (
+      {vigente?.error ? (
         <EstadoErrorVista
-          mensaje="No se pudo obtener el reporte de participación del grupo. Inténtalo nuevamente."
-          alReintentar={() => setEstadoForzado("normal")}
+          mensaje={vigente.error}
+          alReintentar={() => setIntento((n) => n + 1)}
         />
-      ) : estadoForzado === "cargando" ? (
+      ) : cargando ? (
         <Card>
           <CardContent className="p-4 space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -373,7 +384,7 @@ export default function ReportesPage() {
                       <div className="flex items-center gap-2">
                         <span>{fila.nombre}</span>
                         {!fila.activo_en_grupo && (
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="neutral">
                             Anterior
                           </Badge>
                         )}
@@ -485,7 +496,7 @@ export default function ReportesPage() {
                     {integranteDetalle.motivos_justificadas.length})
                   </h3>
                   {integranteDetalle.motivos_justificadas.length === 0 ? (
-                    <p className="text-xs text-muted-foreground rounded-lg border border-border p-3">
+                    <p className="text-xs text-forma-muted rounded-2xl bg-forma-canvas p-3">
                       Sin ausencias justificadas registradas en este período.
                     </p>
                   ) : (
@@ -494,7 +505,7 @@ export default function ReportesPage() {
                         (item, idx) => (
                           <div
                             key={`${item.fecha}-${idx}`}
-                            className="rounded-lg border border-border bg-muted/30 p-3 space-y-1"
+                            className="rounded-2xl bg-forma-canvas p-3 space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                               <span className="font-medium text-foreground">
@@ -516,7 +527,7 @@ export default function ReportesPage() {
                       Ajustes de horas ({integranteDetalle.ajustes_horas.length})
                     </h3>
                     {integranteDetalle.ajustes_horas.length === 0 ? (
-                      <p className="text-xs text-muted-foreground rounded-lg border border-border p-3">
+                      <p className="text-xs text-forma-muted rounded-2xl bg-forma-canvas p-3">
                         No hubo recortes ni ajustes sobre las horas registradas.
                       </p>
                     ) : (
@@ -524,7 +535,7 @@ export default function ReportesPage() {
                         {integranteDetalle.ajustes_horas.map((ajuste, idx) => (
                           <div
                             key={`${ajuste.fecha}-${idx}`}
-                            className="rounded-lg border border-border bg-muted/30 p-3 space-y-1.5"
+                            className="rounded-2xl bg-forma-canvas p-3 space-y-1.5"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                               <span className="font-medium text-foreground">
@@ -562,7 +573,6 @@ export default function ReportesPage() {
           )}
         </SheetContent>
       </Sheet>
-      <ControlEstadoVista estado={estadoForzado} alCambiar={setEstadoForzado} />
     </div>
   );
 }

@@ -1,12 +1,16 @@
 import type { LucideIcon } from "lucide-react";
 
 const TONOS_METRICA = {
-  blue: "bg-forma-blue text-forma-blue-ink",
-  mint: "bg-forma-mint text-forma-mint-ink",
-  peach: "bg-forma-peach text-forma-peach-ink",
-  lilac: "bg-forma-lilac text-forma-lilac-ink",
+  blue: "text-forma-blue-ink",
+  mint: "text-forma-mint-ink",
+  peach: "text-forma-peach-ink",
+  lilac: "text-forma-lilac-ink",
 };
 
+/**
+ * Metric de Forma, igual que `Metrica` en movil: tarjeta `paper`, sobretitulo,
+ * cifra grande con cifras tabulares y una leyenda.
+ */
 export function Metrica({
   icono: Icono, tono, etiqueta, valor, detalle,
 }: {
@@ -17,15 +21,13 @@ export function Metrica({
   detalle: string;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-[24px] bg-forma-canvas p-2.5">
-      <span className={`grid size-11 shrink-0 place-items-center rounded-full ${TONOS_METRICA[tono]}`}>
-        <Icono aria-hidden="true" size={21} strokeWidth={1.8} />
-      </span>
-      <div className="min-w-0">
-        <dt className="text-xs text-forma-muted">{etiqueta}</dt>
-        <dd className="text-xl font-semibold leading-tight tracking-tight text-forma-ink tabular-nums">{valor}</dd>
-        <dd className="text-xs leading-snug text-forma-muted">{detalle}</dd>
-      </div>
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-forma-paper p-4">
+      <dt className="flex items-center gap-1.5 text-[11px] leading-[14px] font-semibold tracking-[1.3px] text-forma-muted uppercase">
+        <Icono aria-hidden="true" size={14} strokeWidth={2} className={TONOS_METRICA[tono]} />
+        {etiqueta}
+      </dt>
+      <dd className="text-[40px] leading-10 font-semibold tracking-[-2.2px] text-forma-ink tabular-nums">{valor}</dd>
+      <dd className="text-[13px] leading-[18px] text-forma-muted tabular-nums">{detalle}</dd>
     </div>
   );
 }

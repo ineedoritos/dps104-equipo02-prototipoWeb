@@ -65,10 +65,22 @@ app-web/
     │   ├── charts/           # Gráficas Recharts
     │   └── reportes/         # Tablas, drawers de motivos y botones export
     ├── lib/
-    │   ├── supabase/         # client.ts, server.ts, middleware.ts
+    │   ├── supabase/         # client.ts (cliente del navegador, solo anon key)
+    │   ├── datos.ts          # lectura de tablas bajo RLS
+    │   ├── consultas.ts      # RPC obtener_reporte_grupo y auditoria
     │   ├── export/           # pdf.ts (jspdf), excel.ts (xlsx-js-style)
     │   ├── fecha.ts          # America/El_Salvador
     │   └── errores.ts        # Mapeo ERR_* -> español claro
     └── types/
         └── dominio.ts        # Tipos alineados a app-movil/docs/database.md
 ```
+
+---
+
+<a id="sesion"></a>
+
+## 5. Sesion y proteccion de rutas
+- La sesion vive en el navegador (`@supabase/ssr` con `createBrowserClient`). No hay `server.ts` ni middleware: el portal no tiene servidor propio y todas las vistas son de cliente.
+- `ContextoPortalProvider` (`src/components/layout/contexto-portal.tsx`) comprueba la sesion con `auth.getUser()`. Sin sesion redirige a `/login`; al cerrar sesion (tambien desde otra pestaña) borra los datos en memoria y vuelve a `/login`.
+- La redireccion es solo una ayuda de interfaz. La proteccion real son RLS y los RPC: sin sesion valida, la base no entrega datos.
+- Para desarrollo local, copia `.env.example` a `.env.local` con la URL y la clave anon del proyecto (las mismas que `app-movil/.env`).

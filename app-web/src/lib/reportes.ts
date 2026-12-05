@@ -1,11 +1,4 @@
-import {
-  ASISTENCIAS_PORTAL,
-  GRUPOS_PORTAL,
-  INTEGRANTES_PORTAL,
-  JORNADAS_PORTAL,
-  USUARIOS_PORTAL,
-  USUARIO_ACTUAL_ID,
-} from "@/data/mock-portal";
+import type { DatosPortal } from "@/lib/datos";
 import {
   type PeriodoPredefinido,
   fechaEnZona,
@@ -78,15 +71,12 @@ export function jornadaEnRango(
   return true;
 }
 
-export function obtenerGrupoPorId(grupoId: string): Grupo | null {
-  return GRUPOS_PORTAL.find((g) => g.id === grupoId) ?? null;
+export function obtenerGrupoPorId(datos: DatosPortal, grupoId: string): Grupo | null {
+  return datos.grupos.find((g) => g.id === grupoId) ?? null;
 }
 
-export function obtenerNombreUsuario(usuarioId: string): string {
-  return (
-    USUARIOS_PORTAL.find((u) => u.id === usuarioId)?.nombre ??
-    "Integrante"
-  );
+export function obtenerNombreUsuario(datos: DatosPortal, usuarioId: string): string {
+  return datos.usuarios.find((u) => u.id === usuarioId)?.nombre ?? "Integrante";
 }
 
 export interface ResumenDashboardGrupo {
@@ -112,13 +102,14 @@ export interface ResumenDashboardGrupo {
 }
 
 export function obtenerResumenDashboard(
+  datos: DatosPortal,
   grupoId: string,
   filtro: FiltroPeriodoValor,
 ): ResumenDashboardGrupo | null {
-  const grupo = obtenerGrupoPorId(grupoId);
+  const grupo = obtenerGrupoPorId(datos, grupoId);
   if (!grupo) return null;
 
-  const jornadasEnRango = JORNADAS_PORTAL.filter(
+  const jornadasEnRango = datos.jornadas.filter(
     (j) => j.grupo_id === grupoId && jornadaEnRango(j, filtro),
   );
 
@@ -135,7 +126,7 @@ export function obtenerResumenDashboard(
   let minutosReconocidos = 0;
 
   const tendenciaPorJornada = jornadasActivas.map((jornada) => {
-    const registros = ASISTENCIAS_PORTAL.filter(
+    const registros = datos.asistencias.filter(
       (a) => a.jornada_id === jornada.id,
     );
     let presentes = 0;
@@ -146,7 +137,10 @@ export function obtenerResumenDashboard(
       if (reg.estado === "presente") {
         presentes += 1;
         minutosRegistrados += reg.duracion_minutos ?? 0;
-        minutosReconocidos += reg.minutos_reconocidos ?? 0;
+        // Igual que el reporte del grupo: solo cuenta el tiempo ya aprobado.
+        if (reg.estado_validacion === "aprobado") {
+          minutosReconocidos += reg.minutos_reconocidos ?? 0;
+        }
       } else if (reg.estado === "ausente") {
         ausentes += 1;
       } else {
@@ -197,109 +191,87 @@ export function obtenerResumenDashboard(
   };
 }
 
-export function obtenerReporteGrupoMock(
+/** Fila que devuelve el RPC `obtener_reporte_grupo`. */
+export interface FilaReporteRpc {
+  usuario_id: string;
+  nombre: string;
+  presentes: number;
+  ausentes_sin_motivo: number;
+  justificadas: number;
+  ausencias_total: number;
+  tasa_asistencia: number | null;
+  minutos_registrados: number;
+  minutos_reconocidos: number;
+  minutos_pendientes: number;
+}
+
+/**
+ * Completa las filas del RPC con los motivos de cada persona (titulo de la
+ * jornada incluido), leidos de las asistencias que RLS ya autorizo.
+ */
+export function construirReporteGrupo(
+  datos: DatosPortal,
   grupoId: string,
   filtro: FiltroPeriodoValor,
+  filasRpc: FilaReporteRpc[],
 ): { filas: FilaReporteGrupo[]; mostrarHoras: boolean } {
-  const grupo = obtenerGrupoPorId(grupoId);
-  if (!grupo) return { filas: [], mostrarHoras: false };
-
-  const jornadasValidas = JORNADAS_PORTAL.filter(
-    (j) =>
-      j.grupo_id === grupoId && !j.cancelada && jornadaEnRango(j, filtro),
+  const grupo = obtenerGrupoPorId(datos, grupoId);
+  const jornadas = new Map(
+    datos.jornadas
+      .filter((j) => j.grupo_id === grupoId && !j.cancelada && jornadaEnRango(j, filtro))
+      .map((j) => [j.id, j]),
   );
-  const mapaJornadas = new Map(jornadasValidas.map((j) => [j.id, j]));
-
-  const integrantes = INTEGRANTES_PORTAL.filter(
-    (i) => i.grupo_id === grupoId && i.rol === "participante",
+  const activos = new Set(
+    datos.integrantes
+      .filter((i) => i.grupo_id === grupoId && i.retirado_en === null)
+      .map((i) => i.usuario_id),
   );
 
-  const filas: FilaReporteGrupo[] = [];
-  let hayHoras = grupo.control_horas;
-
-  for (const integrante of integrantes) {
-    const registros = ASISTENCIAS_PORTAL.filter(
-      (a) =>
-        a.participante_id === integrante.usuario_id &&
-        mapaJornadas.has(a.jornada_id),
-    );
-
-    // Excluir ex-integrantes sin registros en el periodo filtrado
-    if (integrante.retirado_en !== null && registros.length === 0) {
-      continue;
-    }
-    if (registros.length === 0 && jornadasValidas.length === 0) {
-      continue;
-    }
-
-    let presentes = 0;
-    let ausentesSinMotivo = 0;
-    let justificadas = 0;
-    let minutosRegistrados = 0;
-    let minutosReconocidos = 0;
-    const motivosJustificadas: FilaReporteGrupo["motivos_justificadas"] = [];
-    const ajustesHoras: FilaReporteGrupo["ajustes_horas"] = [];
-
-    for (const reg of registros) {
-      const jornada = mapaJornadas.get(reg.jornada_id);
-      if (!jornada) continue;
-      const fecha = fechaEnZona(jornada.inicio_en);
-
-      if (reg.estado === "presente") {
-        presentes += 1;
-        const dur = reg.duracion_minutos ?? 0;
-        const rec = reg.minutos_reconocidos ?? 0;
-        minutosRegistrados += dur;
-        minutosReconocidos += rec;
-        if (dur > 0 || rec > 0) hayHoras = true;
-        if (reg.motivo_ajuste && rec < dur) {
-          ajustesHoras.push({
+  let mostrarHoras = Boolean(grupo?.control_horas);
+  const filas = filasRpc
+    // Sin registros ni jornadas en el periodo no hay nada que reportar.
+    .filter((f) => jornadas.size > 0 || f.presentes + f.ausencias_total > 0)
+    .map((f): FilaReporteGrupo => {
+      const motivos: FilaReporteGrupo["motivos_justificadas"] = [];
+      const ajustes: FilaReporteGrupo["ajustes_horas"] = [];
+      for (const a of datos.asistencias) {
+        const jornada = a.participante_id === f.usuario_id ? jornadas.get(a.jornada_id) : undefined;
+        if (!jornada) continue;
+        const fecha = fechaEnZona(jornada.inicio_en);
+        if (a.estado === "justificada" && a.motivo_ausencia) {
+          motivos.push({ fecha, jornada_titulo: jornada.titulo, motivo: a.motivo_ausencia });
+        }
+        const dur = a.duracion_minutos ?? 0;
+        const rec = a.minutos_reconocidos ?? dur;
+        if (a.estado === "presente" && a.motivo_ajuste && rec < dur) {
+          ajustes.push({
             fecha,
             jornada_titulo: jornada.titulo,
             duracion_minutos: dur,
             minutos_reconocidos: rec,
-            motivo_ajuste: reg.motivo_ajuste,
-          });
-        }
-      } else if (reg.estado === "ausente") {
-        ausentesSinMotivo += 1;
-      } else {
-        justificadas += 1;
-        if (reg.motivo_ausencia) {
-          motivosJustificadas.push({
-            fecha,
-            jornada_titulo: jornada.titulo,
-            motivo: reg.motivo_ausencia,
+            motivo_ajuste: a.motivo_ajuste,
           });
         }
       }
-    }
-
-    filas.push({
-      usuario_id: integrante.usuario_id,
-      nombre: obtenerNombreUsuario(integrante.usuario_id),
-      presentes,
-      ausentes_sin_motivo: ausentesSinMotivo,
-      justificadas,
-      ausencias_total: ausentesSinMotivo + justificadas,
-      tasa_asistencia: calcularTasaAsistencia(
-        presentes,
-        ausentesSinMotivo,
-        justificadas,
-      ),
-      minutos_registrados: minutosRegistrados,
-      minutos_reconocidos: minutosReconocidos,
-      motivos_justificadas: motivosJustificadas.sort((a, b) =>
-        b.fecha.localeCompare(a.fecha),
-      ),
-      ajustes_horas: ajustesHoras.sort((a, b) =>
-        b.fecha.localeCompare(a.fecha),
-      ),
-      activo_en_grupo: integrante.retirado_en === null,
+      if (f.minutos_registrados > 0 || f.minutos_reconocidos > 0) mostrarHoras = true;
+      return {
+        usuario_id: f.usuario_id,
+        nombre: f.nombre,
+        presentes: f.presentes,
+        ausentes_sin_motivo: f.ausentes_sin_motivo,
+        justificadas: f.justificadas,
+        ausencias_total: f.ausencias_total,
+        // Misma formula que el RPC, con un decimal.
+        tasa_asistencia: calcularTasaAsistencia(f.presentes, f.ausentes_sin_motivo, f.justificadas),
+        minutos_registrados: f.minutos_registrados,
+        minutos_reconocidos: f.minutos_reconocidos,
+        motivos_justificadas: motivos.sort((a, b) => b.fecha.localeCompare(a.fecha)),
+        ajustes_horas: ajustes.sort((a, b) => b.fecha.localeCompare(a.fecha)),
+        activo_en_grupo: activos.has(f.usuario_id),
+      };
     });
-  }
 
-  return { filas, mostrarHoras: hayHoras };
+  return { filas, mostrarHoras };
 }
 
 export interface JornadaConResumen {
@@ -312,11 +284,11 @@ export interface JornadaConResumen {
   minutosReconocidos: number;
 }
 
-export function obtenerJornadasGrupo(grupoId: string): JornadaConResumen[] {
-  return JORNADAS_PORTAL.filter((j) => j.grupo_id === grupoId)
+export function obtenerJornadasGrupo(datos: DatosPortal, grupoId: string): JornadaConResumen[] {
+  return datos.jornadas.filter((j) => j.grupo_id === grupoId)
     .sort((a, b) => b.inicio_en.localeCompare(a.inicio_en))
     .map((jornada) => {
-      const regs = ASISTENCIAS_PORTAL.filter(
+      const regs = datos.asistencias.filter(
         (a) => a.jornada_id === jornada.id,
       );
       const presentes = regs.filter((r) => r.estado === "presente").length;
@@ -339,23 +311,23 @@ export function obtenerJornadasGrupo(grupoId: string): JornadaConResumen[] {
     });
 }
 
-export function obtenerDetalleJornada(jornadaId: string): {
+export function obtenerDetalleJornada(datos: DatosPortal, jornadaId: string): {
   jornada: Jornada;
   grupo: Grupo;
   estadoDerivado: EstadoJornadaDerivado;
   asistencias: Array<Asistencia & { participante_nombre: string }>;
 } | null {
-  const jornada = JORNADAS_PORTAL.find((j) => j.id === jornadaId);
+  const jornada = datos.jornadas.find((j) => j.id === jornadaId);
   if (!jornada) return null;
-  const grupo = obtenerGrupoPorId(jornada.grupo_id);
+  const grupo = obtenerGrupoPorId(datos, jornada.grupo_id);
   if (!grupo) return null;
 
-  const asistencias = ASISTENCIAS_PORTAL.filter(
+  const asistencias = datos.asistencias.filter(
     (a) => a.jornada_id === jornada.id,
   )
     .map((a) => ({
       ...a,
-      participante_nombre: obtenerNombreUsuario(a.participante_id),
+      participante_nombre: obtenerNombreUsuario(datos, a.participante_id),
     }))
     .sort((a, b) =>
       a.participante_nombre.localeCompare(b.participante_nombre, "es"),
@@ -374,22 +346,25 @@ export interface GrupoPersonalItem {
   esAnterior: boolean;
 }
 
-export function obtenerGruposPersonales(
-  usuarioId: string = USUARIO_ACTUAL_ID,
-): GrupoPersonalItem[] {
-  const membresias = INTEGRANTES_PORTAL.filter(
-    (i) => i.usuario_id === usuarioId,
-  );
-  const items: GrupoPersonalItem[] = [];
-  for (const m of membresias) {
-    const grupo = obtenerGrupoPorId(m.grupo_id);
-    if (!grupo) continue;
-    items.push({
-      grupo,
-      esAnterior: m.retirado_en !== null,
-    });
+/** Grupos actuales y anteriores de la cuenta, incluidos los que solo conoce por su historial. */
+export function obtenerGruposPersonales(datos: DatosPortal): GrupoPersonalItem[] {
+  const anterior = new Map<string, boolean>();
+  for (const i of datos.integrantes) {
+    if (i.usuario_id !== datos.usuarioId) continue;
+    // Una membresia activa gana sobre una anterior del mismo grupo.
+    anterior.set(i.grupo_id, (anterior.get(i.grupo_id) ?? true) && i.retirado_en !== null);
   }
-  return items;
+  for (const a of datos.asistencias) {
+    if (a.participante_id !== datos.usuarioId) continue;
+    const jornada = datos.jornadas.find((j) => j.id === a.jornada_id);
+    if (jornada && !anterior.has(jornada.grupo_id)) anterior.set(jornada.grupo_id, true);
+  }
+  const items: GrupoPersonalItem[] = [];
+  for (const [grupoId, esAnterior] of anterior) {
+    const grupo = obtenerGrupoPorId(datos, grupoId);
+    if (grupo) items.push({ grupo, esAnterior });
+  }
+  return items.sort((a, b) => a.grupo.nombre.localeCompare(b.grupo.nombre, "es"));
 }
 
 export interface RegistroPersonalItem {
@@ -400,9 +375,9 @@ export interface RegistroPersonalItem {
 }
 
 export function obtenerMiReportePersonal(
+  datos: DatosPortal,
   grupoFiltroId: string,
   filtro: FiltroPeriodoValor,
-  usuarioId: string = USUARIO_ACTUAL_ID,
 ): {
   registros: RegistroPersonalItem[];
   presentes: number;
@@ -414,24 +389,22 @@ export function obtenerMiReportePersonal(
   tiempoPendiente: number;
   mostrarHoras: boolean;
 } {
+  const usuarioId = datos.usuarioId;
   const membresias = new Map(
-    INTEGRANTES_PORTAL.filter((i) => i.usuario_id === usuarioId).map((i) => [
-      i.grupo_id,
-      i.retirado_en !== null,
-    ]),
+    obtenerGruposPersonales(datos).map((g) => [g.grupo.id, g.esAnterior]),
   );
 
   const registros: RegistroPersonalItem[] = [];
 
-  for (const asi of ASISTENCIAS_PORTAL) {
+  for (const asi of datos.asistencias) {
     if (asi.participante_id !== usuarioId) continue;
-    const jornada = JORNADAS_PORTAL.find((j) => j.id === asi.jornada_id);
+    const jornada = datos.jornadas.find((j) => j.id === asi.jornada_id);
     if (!jornada) continue;
     if (grupoFiltroId !== "todos" && jornada.grupo_id !== grupoFiltroId) {
       continue;
     }
     if (!jornadaEnRango(jornada, filtro)) continue;
-    const grupo = obtenerGrupoPorId(jornada.grupo_id);
+    const grupo = obtenerGrupoPorId(datos, jornada.grupo_id);
     if (!grupo) continue;
 
     registros.push({

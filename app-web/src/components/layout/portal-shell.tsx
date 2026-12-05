@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,8 +11,10 @@ import {
   User,
 } from "lucide-react";
 
-import { useContextoPortal } from "@/components/layout/contexto-portal";
+import { usePortal } from "@/components/layout/contexto-portal";
 import { ListaNavegacion } from "@/components/layout/lista-navegacion";
+import { EstadoErrorVista } from "@/components/reportes/estados-vista";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,9 +28,10 @@ import {
 import { cn } from "@/lib/utils";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const enGrupos = usePathname() === "/grupos";
-  const { contextoActivo } = useContextoPortal();
+  const { contextoActivo, datos, estado, error, recargar, cerrarSesion } = usePortal();
+  const nombreCuenta = datos?.usuarios.find((u) => u.id === datos.usuarioId)?.nombre;
+  const [saliendo, setSaliendo] = useState(false);
   const [colapsado, setColapsado] = useState(false);
 
   return (
@@ -129,7 +132,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-0.5">
                     <p className="text-sm font-medium leading-none">
-                      Sesión del portal
+                      {nombreCuenta ?? "Sesión del portal"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Zona horaria: El Salvador (UTC-6)
@@ -140,7 +143,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                onClick={() => router.push("/login")}
+                disabled={saliendo}
+                onClick={async () => {
+                  setSaliendo(true);
+                  try {
+                    await cerrarSesion();
+                  } finally {
+                    setSaliendo(false);
+                  }
+                }}
               >
                 <LogOut aria-hidden="true" className="mr-2 h-4 w-4" />
                 <span>Cerrar sesión</span>
@@ -154,7 +165,24 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 md:pb-10"
         >
-          {children}
+          {estado === "cargando" ? (
+            <div aria-busy="true" aria-label="Cargando tu información" className="space-y-4">
+              <Skeleton className="h-10 w-64 rounded-xl" />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-24 w-full rounded-xl" />
+                ))}
+              </div>
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
+          ) : estado === "error" ? (
+            <EstadoErrorVista
+              mensaje={error ?? "No pudimos cargar tu información. Inténtalo de nuevo."}
+              alReintentar={recargar}
+            />
+          ) : (
+            children
+          )}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30 bg-forma-canvas px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <div className="mx-auto max-w-md">
