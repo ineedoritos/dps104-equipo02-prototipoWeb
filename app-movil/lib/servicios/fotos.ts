@@ -10,7 +10,6 @@ import { ErrorDominio, type FotoEvidencia, type OrigenFoto } from '@/types/domin
 const BUCKET = 'evidencias';
 /** Los enlaces firmados caducan; la consulta los renueva al volver a la pantalla. */
 const SEGUNDOS_ENLACE = 60 * 60;
-const MAXIMO_POR_CARPETA = 1000;
 
 const EXTENSIONES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -77,31 +76,41 @@ export async function subirFoto({ id, grupoId, jornadaId, uri, mimeType, origen 
   if (error && error.code !== '23505') throw aErrorDominio(error);
 }
 
-/** Retira fotos (HU10 CA04): dejan de verse; las asistencias no cambian. */
-export async function retirarFotos(ids: string[]): Promise<void> {
+export interface ResultadoRetiroFotos {
+  actualizadas: string[];
+  noActualizadas: string[];
+  cantidadActualizada: number;
+}
+
+/** Resultado confirmado pero incompleto; tambien lo reciben los consumidores de una sola foto. */
+export class RetiroFotosIncompleto extends ErrorDominio {
+  constructor(public readonly resultado: ResultadoRetiroFotos) {
+    super(
+      'ERR_NO_AUTORIZADO',
+      `Se retiraron ${resultado.cantidadActualizada} de ${resultado.actualizadas.length + resultado.noActualizadas.length} fotografías. Revisa la galería antes de volver a intentar.`,
+    );
+  }
+}
+
+/** Retira fotos (HU10 CA04): deja constancia de los IDs confirmados por el servidor. */
+export async function retirarFotos(ids: string[]): Promise<ResultadoRetiroFotos> {
+  const solicitadas = [...new Set(ids)];
+  if (solicitadas.length === 0) return { actualizadas: [], noActualizadas: [], cantidadActualizada: 0 };
   const usuarioId = await usuarioActualId();
   const { data, error } = await supabase
     .from('fotos_jornada')
     .update({ retirada_en: new Date().toISOString(), retirada_por: usuarioId })
-    .in('id', ids)
+    .in('id', solicitadas)
+    .is('retirada_en', null)
     .select('id');
   if (error) throw aErrorDominio(error);
-  if (data.length < ids.length) {
-    throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No pudimos retirar todas las fotografías.');
-  }
-}
-
-async function listar(carpeta: string): Promise<string[]> {
-  const { data, error } = await supabase.storage.from(BUCKET).list(carpeta, { limit: MAXIMO_POR_CARPETA });
-  if (error) throw aErrorDominio(error);
-  return data.map((entrada) => `${carpeta}/${entrada.name}`);
-}
-
-/** Borra los archivos del grupo antes de eliminarlo: la cascada de la base solo borra las filas. */
-export async function borrarArchivosDeGrupo(grupoId: string): Promise<void> {
-  const carpetas = await listar(grupoId);
-  const archivos = (await Promise.all(carpetas.map(listar))).flat();
-  if (archivos.length === 0) return;
-  const { error } = await supabase.storage.from(BUCKET).remove(archivos);
-  if (error) throw aErrorDominio(error);
+  const actualizadas = data.map((foto) => foto.id);
+  const confirmadas = new Set(actualizadas);
+  const resultado = {
+    actualizadas,
+    noActualizadas: solicitadas.filter((id) => !confirmadas.has(id)),
+    cantidadActualizada: actualizadas.length,
+  };
+  if (resultado.noActualizadas.length > 0) throw new RetiroFotosIncompleto(resultado);
+  return resultado;
 }

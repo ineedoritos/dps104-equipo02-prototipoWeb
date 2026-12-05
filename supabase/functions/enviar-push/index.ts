@@ -24,7 +24,7 @@ Deno.serve(async (peticion) => {
 
   const { data: aviso, error } = await marcar(new Date().toISOString())
     .is('push_enviado_en', null)
-    .select('usuario_id, titulo, mensaje')
+    .select('usuario_id')
     .maybeSingle();
   if (error) return new Response('No se pudo leer el aviso', { status: 500 });
   if (!aviso) return Response.json({ enviados: 0 });
@@ -42,8 +42,11 @@ Deno.serve(async (peticion) => {
     body: JSON.stringify(
       tokens.map(({ expo_push_token }) => ({
         to: expo_push_token,
-        title: aviso.titulo,
-        body: aviso.mensaje,
+        // El telefono puede estar sin sesion o pertenecer ya a otra cuenta.
+        // Nunca incluir datos del aviso, tampoco en campos adicionales.
+        title: 'Registro de actividades',
+        body: 'Abre la aplicación para revisar tus avisos.',
+        ttl: 3600,
         channelId: 'default',
       })),
     ),
