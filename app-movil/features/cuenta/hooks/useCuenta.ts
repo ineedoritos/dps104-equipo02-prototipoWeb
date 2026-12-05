@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useSesionRequerida } from '@/hooks/useSesionRequerida';
+import { avisarError } from '@/lib/avisos';
 import { rutas } from '@/lib/rutas';
 import { cerrarSesion } from '@/lib/servicios/cuenta';
 import { establecerSesion } from '@/lib/sesion';
@@ -18,12 +19,12 @@ export function useCuenta() {
     setSaliendo(true);
     try {
       await cerrarSesion();
-    } catch {
-      // Cerrar sesion nunca deja a la persona atrapada: la sesion local se borra igual.
-    } finally {
       establecerSesion(null);
-      setSaliendo(false);
       router.replace(rutas.login);
+    } catch {
+      avisarError('No pudimos cerrar la sesión en este teléfono. Inténtalo de nuevo.');
+    } finally {
+      setSaliendo(false);
     }
   };
 

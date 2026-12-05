@@ -14,8 +14,8 @@ import { mensajeDeError } from '@/lib/errores';
 import { hapticaError, hapticaExito } from '@/lib/haptica';
 import { nuevoId } from '@/lib/id';
 import { rutas } from '@/lib/rutas';
-import { retirarFotos, subirFoto, type FotoNueva } from '@/lib/servicios/fotos';
-import type { FotoEvidencia, OrigenFoto } from '@/types/dominio';
+import { RetiroFotosIncompleto, retirarFotos, subirFoto, type FotoNueva } from '@/lib/servicios/fotos';
+import type { OrigenFoto } from '@/types/dominio';
 
 /** galeria (21) -> confirmar (21a) -> guardada (21b). `permiso` explica la camara antes de usarla. */
 export type FaseEvidencia = 'galeria' | 'permiso' | 'confirmar' | 'guardada';
@@ -118,23 +118,34 @@ export function useEvidencias() {
 
   const subida = useAccion((foto: FotoNueva) => subirFoto(foto));
   const cliente = useQueryClient();
-  const claveFotos = claves.fotos(grupoId, jornadaId);
-  // Optimista: la foto desaparece al confirmar y vuelve si el servidor la rechaza.
+  const retirandoRef = useRef(false);
+  // Una respuesta incompleta o perdida no permite saber que fotos se retiraron.
   const retiro = useMutation({
     mutationFn: retirarFotos,
-    onMutate: async (ids: string[]) => {
-      await cliente.cancelQueries({ queryKey: claveFotos });
-      const previo = cliente.getQueryData<FotoEvidencia[]>(claveFotos);
-      cliente.setQueryData<FotoEvidencia[]>(claveFotos, (lista) => lista?.filter((f) => !ids.includes(f.id)));
-      return { previo };
+    onError: (err) => {
+      avisarError(
+        err instanceof RetiroFotosIncompleto
+          ? err.message
+          : 'No pudimos confirmar el retiro. Algunas fotografías podrían haberse retirado; revisa la galería antes de volver a intentar.',
+      );
     },
-    onError: (err, _ids, contexto) => {
-      cliente.setQueryData(claveFotos, contexto?.previo);
-      avisarError(mensajeDeError(err, 'No pudimos retirar la fotografía.'));
+    onSettled: async () => {
+      try {
+        // El prefijo incluye fotos y datos del grupo, tambien ante errores parciales.
+        await cliente.invalidateQueries({ queryKey: claves.grupo(grupoId) });
+        if (cliente.getQueryState(claves.fotos(grupoId, jornadaId))?.status === 'error') {
+          avisarError('No pudimos actualizar la galería. Reintenta la carga antes de retirar fotografías.');
+        }
+      } finally {
+        retirandoRef.current = false;
+      }
     },
-    // Todo el grupo: retirar una foto cambia a quien le falta la obligatoria.
-    onSettled: () => cliente.invalidateQueries({ queryKey: claves.grupo(grupoId) }),
   });
+  const retirar = (ids: string[]) => {
+    if (retirandoRef.current) return;
+    retirandoRef.current = true;
+    retiro.mutate(ids);
+  };
 
   const motivoBloqueo = !jornada
     ? undefined
@@ -149,7 +160,8 @@ export function useEvidencias() {
     jornada && rol === 'participante' && jornada.modo_fotos !== 'no_permitidas' && !motivoBloqueo,
   );
   const puedeEliminar = Boolean(
-    jornada && (esResponsable || (rol === 'participante' && !jornada.cancelada)),
+    jornada && !retiro.isPending && !consulta.isError && !consulta.isFetching &&
+      consulta.fetchStatus !== 'paused' && (esResponsable || (rol === 'participante' && !jornada.cancelada)),
   );
   const esObligatoria = jornada?.modo_fotos === 'obligatorias';
 
@@ -290,6 +302,7 @@ export function useEvidencias() {
     reintentarError,
     guardar,
     guardando: subida.isPending,
+    retirando: retiro.isPending,
     cancelarCaptura: () => {
       setVistaPrevia(null);
       setError(null);
@@ -299,8 +312,8 @@ export function useEvidencias() {
       setError(null);
       setFase('galeria');
     },
-    retirar: (fotoId: string) => retiro.mutate([fotoId]),
-    retirarVarias: (fotoIds: string[]) => retiro.mutate(fotoIds),
+    retirar: (fotoId: string) => retirar([fotoId]),
+    retirarVarias: retirar,
     simularSinPermisoCamara: () => {
       permiso.denegar();
       setFase('galeria');

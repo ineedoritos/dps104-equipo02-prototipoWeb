@@ -57,12 +57,14 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
         Los participantes deben estar a 100 m o menos de este punto al escanear el QR.
       </Texto>
 
-      <CampoTexto
-        etiqueta="Buscar lugar en El Salvador"
-        onChangeText={props.onCambiarConsultaLugar}
-        placeholder="Ej. Universidad Don Bosco, FUSALMO"
-        value={props.consultaLugar}
-      />
+      <Tarjeta>
+        <CampoTexto
+          etiqueta="Buscar lugar en El Salvador"
+          onChangeText={props.onCambiarConsultaLugar}
+          placeholder="Ej. Universidad Don Bosco, FUSALMO"
+          value={props.consultaLugar}
+        />
+      </Tarjeta>
 
       {props.buscandoLugares ? (
         <View style={estilos.estadoBusqueda}>

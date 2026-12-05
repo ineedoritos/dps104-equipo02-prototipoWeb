@@ -44,31 +44,51 @@ export function useFichaParticipante() {
     }
   });
 
-  const inicioDefecto = jornada ? horaCorta(jornada.inicio_en) : '08:00';
-  const finDefecto = jornada ? horaCorta(jornada.fin_en) : '12:00';
-
   const [estado, setEstado] = useState<EstadoAsistencia>(registro?.estado ?? 'presente');
   const [motivoAusencia, setMotivoAusencia] = useState(registro?.motivo_ausencia ?? '');
-  const [entrada, setEntrada] = useState(registro?.hora_entrada ? horaCorta(registro.hora_entrada) : inicioDefecto);
-  const [salida, setSalida] = useState(registro?.hora_salida ? horaCorta(registro.hora_salida) : finDefecto);
-  const [reconocidos, setReconocidos] = useState(
-    registro?.minutos_reconocidos == null ? '' : String(registro.minutos_reconocidos),
+  const [entrada, setEntrada] = useState(registro?.hora_entrada ? horaCorta(registro.hora_entrada) : '');
+  const [salida, setSalida] = useState(registro?.hora_salida ? horaCorta(registro.hora_salida) : '');
+  const [horasReconocidas, setHorasReconocidas] = useState(
+    registro?.minutos_reconocidos == null ? '' : String(Math.floor(registro.minutos_reconocidos / 60)),
   );
+  const [minutosReconocidos, setMinutosReconocidos] = useState(
+    registro?.minutos_reconocidos == null ? '' : String(registro.minutos_reconocidos % 60),
+  );
+  const [versionInicial] = useState(() => JSON.stringify(registro ?? null));
   const [motivoAjuste, setMotivoAjuste] = useState(registro?.motivo_ajuste ?? '');
   const [aprobar, setAprobar] = useState(registro?.estado_validacion === 'aprobado');
   const [error, setError] = useState('');
 
+  const fecha = jornada ? fechaEnZona(jornada.inicio_en) : '';
+  // Si la hora no cambio se conserva el instante guardado (con segundos).
+  const instante = (original: string | null | undefined, hora: string) =>
+    original && horaCorta(original) === hora ? original : fechaHoraEnZona(fecha, hora).toISOString();
+
   let duracion: number | null = null;
-  if (jornada) {
-    const fecha = fechaEnZona(jornada.inicio_en);
+  if (jornada && entrada && salida) {
     const minutos = Math.floor(
-      (fechaHoraEnZona(fecha, salida).getTime() - fechaHoraEnZona(fecha, entrada).getTime()) / 60000,
+      (Date.parse(instante(registro?.hora_salida, salida)) - Date.parse(instante(registro?.hora_entrada, entrada))) / 60000,
     );
     duracion = Number.isNaN(minutos) || minutos <= 0 ? null : minutos;
   }
-  const reconocidosNumero = reconocidos.trim() === '' ? duracion : Number.parseInt(reconocidos, 10);
+
+  const hayReconocido = horasReconocidas !== '' || minutosReconocidos !== '';
+  const horasValidas = horasReconocidas === '' || /^\d+$/.test(horasReconocidas);
+  const minutosValidos =
+    minutosReconocidos === '' || (/^\d+$/.test(minutosReconocidos) && Number(minutosReconocidos) < 60);
+  let reconocidosNumero: number | null = duracion;
+  if (hayReconocido) {
+    reconocidosNumero =
+      horasValidas && minutosValidos ? Number(horasReconocidas || 0) * 60 + Number(minutosReconocidos || 0) : NaN;
+  }
+  const reconocidoValido = reconocidosNumero === null || !Number.isNaN(reconocidosNumero);
   const exigeMotivoAjuste =
-    duracion !== null && reconocidosNumero !== null && !Number.isNaN(reconocidosNumero) && reconocidosNumero < duracion;
+    duracion !== null && reconocidosNumero !== null && reconocidoValido && reconocidosNumero < duracion;
+  const horasIncoherentes = Boolean((!entrada && salida) || (entrada && salida && duracion === null));
+  const reconocidoFueraDeRango =
+    !reconocidoValido ||
+    (hayReconocido && !duracion) ||
+    (duracion !== null && reconocidosNumero !== null && reconocidosNumero > duracion);
 
   const conHoras = Boolean(jornada?.control_horas && estado === 'presente');
   // Nadie aprueba su propio registro (HU12 CA04).
@@ -77,18 +97,26 @@ export function useFichaParticipante() {
   const guardar = async () => {
     if (!jornada || guardado.isPending) return;
     setError('');
-    if (conHoras && duracion === null) {
-      hapticaError();
-      setError('La salida debe ser posterior a la entrada.');
+    if (JSON.stringify(registro ?? null) !== versionInicial) {
+      setError('La asistencia cambió mientras editabas. Vuelve a abrir la ficha para revisar los datos actuales.');
       return;
     }
-    if (conHoras && (reconocidosNumero === null || Number.isNaN(reconocidosNumero))) {
+    if (conHoras && horasIncoherentes) {
       hapticaError();
-      setError('Escribe el tiempo reconocido en minutos.');
+      setError('Revisa las horas: la salida requiere una entrada y debe ser posterior.');
+      return;
+    }
+    if (conHoras && reconocidoFueraDeRango) {
+      hapticaError();
+      setError('Revisa el tiempo reconocido: los minutos deben ser menores de 60 y el total no puede superar la duración registrada.');
+      return;
+    }
+    if (conHoras && exigeMotivoAjuste && !motivoAjuste.trim()) {
+      hapticaError();
+      setError('Escribe el motivo del ajuste del tiempo reconocido.');
       return;
     }
     try {
-      const fecha = fechaEnZona(jornada.inicio_en);
       await guardado.mutateAsync({
         jornadaId: jornada.id,
         aprobarDespues: puedeAprobar && aprobar,
@@ -97,8 +125,8 @@ export function useFichaParticipante() {
         motivoAusencia: motivoAusencia || undefined,
         ...(conHoras
           ? {
-              horaEntrada: fechaHoraEnZona(fecha, entrada).toISOString(),
-              horaSalida: fechaHoraEnZona(fecha, salida).toISOString(),
+              horaEntrada: entrada ? instante(registro?.hora_entrada, entrada) : undefined,
+              horaSalida: salida ? instante(registro?.hora_salida, salida) : undefined,
               minutosReconocidos: reconocidosNumero ?? undefined,
               motivoAjuste: motivoAjuste || undefined,
             }
@@ -134,8 +162,10 @@ export function useFichaParticipante() {
     salida,
     setSalida,
     duracion,
-    reconocidos,
-    setReconocidos,
+    horasReconocidas,
+    setHorasReconocidas,
+    minutosReconocidos,
+    setMinutosReconocidos,
     motivoAjuste,
     setMotivoAjuste,
     exigeMotivoAjuste,

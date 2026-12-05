@@ -58,6 +58,14 @@ export default function DetalleJornadaScreen() {
               sinRegistro={d.resumen.sinRegistrar}
             />
           ) : null}
+          {!jornada.cancelada && jornada.modalidad_asistencia === 'qr' && (estado === 'en_curso' || estado === 'finalizada') ? (
+            <Boton
+              icono="lista"
+              onPress={() => router.push(rutas.asistencia(ids))}
+              titulo="Ver asistencia y corregir"
+              variante="secundario"
+            />
+          ) : null}
           {jornada.cancelada ? (
             <JornadaCancelada onVolverAlGrupo={volverAlGrupo} />
           ) : (

@@ -10,7 +10,6 @@ import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { SalirDelGrupo } from '@/features/grupos/components/SalirDelGrupo';
 import { useConfiguracionGrupo } from '@/features/grupos/hooks/useConfiguracionGrupo';
-import { useEliminarGrupo } from '@/features/grupos/hooks/useEliminarGrupo';
 import type { ModalidadAsistencia, ModoFotos } from '@/types/dominio';
 
 const MODALIDADES: readonly OpcionSelector<ModalidadAsistencia>[] = [
@@ -27,7 +26,6 @@ const MODOS_FOTO: readonly OpcionSelector<ModoFotos>[] = [
 /** 05 · Configuracion del grupo. */
 export default function ConfiguracionGrupoScreen() {
   const datos = useConfiguracionGrupo();
-  const borrado = useEliminarGrupo(datos.grupoId);
   const { valores } = datos;
 
   if (!datos.esResponsable || !valores) {
@@ -58,12 +56,14 @@ export default function ConfiguracionGrupoScreen() {
       ) : null}
 
       <Seccion titulo="Asistencia">
-        <SelectorSegmentado
-          accessibilityLabel="Cómo se registra la asistencia"
-          onChange={(valor) => datos.cambiar('modalidad_asistencia', valor)}
-          opciones={MODALIDADES}
-          valor={valores.modalidad_asistencia}
-        />
+        <Tarjeta>
+          <SelectorSegmentado
+            accessibilityLabel="Cómo se registra la asistencia"
+            onChange={(valor) => datos.cambiar('modalidad_asistencia', valor)}
+            opciones={MODALIDADES}
+            valor={valores.modalidad_asistencia}
+          />
+        </Tarjeta>
         <Tarjeta>
           <InterruptorFila
             descripcion="Entrada, salida y tiempo reconocido. Funciona en manual y por QR."
@@ -100,13 +100,15 @@ export default function ConfiguracionGrupoScreen() {
             valor={valores.notificaciones_habilitadas}
           />
         </Tarjeta>
-        <Texto variante="etiqueta">Evidencia fotográfica</Texto>
-        <SelectorSegmentado
-          accessibilityLabel="Evidencia fotográfica"
-          onChange={(valor) => datos.cambiar('modo_fotos', valor)}
-          opciones={MODOS_FOTO}
-          valor={valores.modo_fotos}
-        />
+        <Tarjeta>
+          <Texto variante="etiqueta">Evidencia fotográfica</Texto>
+          <SelectorSegmentado
+            accessibilityLabel="Evidencia fotográfica"
+            onChange={(valor) => datos.cambiar('modo_fotos', valor)}
+            opciones={MODOS_FOTO}
+            valor={valores.modo_fotos}
+          />
+        </Tarjeta>
       </Seccion>
 
       <Texto centrado tono="suave" variante="leyenda">
@@ -122,25 +124,9 @@ export default function ConfiguracionGrupoScreen() {
         sucesorId={datos.sucesorId}
       />
 
-      <Seccion detalle="Se borra para todos sus integrantes. No se puede deshacer." titulo="Eliminar grupo">
-        <Boton icono="cancelar" onPress={borrado.pedirEliminacion} titulo="Eliminar grupo" variante="peligro" />
+      <Seccion titulo="Eliminar grupo">
+        <Aviso texto="Eliminar grupos no está disponible por ahora. Desde aquí no se borrará ningún dato." tipo="info" />
       </Seccion>
-
-      <Dialogo
-        acciones={
-          <>
-            <Boton cargando={borrado.eliminando} onPress={borrado.eliminar} titulo="Sí, eliminar todo" variante="peligro" />
-            <Boton onPress={borrado.cancelarEliminacion} titulo="Volver" variante="secundario" />
-          </>
-        }
-        descripcion={
-          borrado.error ||
-          `Se borrarán «${datos.grupo?.nombre}», sus jornadas, asistencias, fotos y reportes, también del historial de cada participante. No se puede deshacer.`
-        }
-        onCerrar={borrado.cancelarEliminacion}
-        titulo="¿Eliminar el grupo?"
-        visible={borrado.confirmando}
-      />
 
       <Dialogo
         acciones={

@@ -5,6 +5,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 
 import { Boton } from '@/components/ui/Boton';
 import { Icono } from '@/components/ui/Icono';
+import { horaEnZona } from '@/lib/fecha';
 import { cifrasTabulares, colores, espaciados, fuentes, interletrado, radios, tamanos, tipografia } from '@/lib/tema';
 
 interface HoraPickerFieldProps {
@@ -16,7 +17,7 @@ interface HoraPickerFieldProps {
 }
 
 function parsearHoraADate(horaHHmm: string): Date {
-  const [horasTexto, minutosTexto] = horaHHmm.split(':');
+  const [horasTexto, minutosTexto] = (horaHHmm || horaEnZona().slice(0, 5)).split(':');
   const horas = Number.parseInt(horasTexto ?? '', 10);
   const minutos = Number.parseInt(minutosTexto ?? '', 10);
 

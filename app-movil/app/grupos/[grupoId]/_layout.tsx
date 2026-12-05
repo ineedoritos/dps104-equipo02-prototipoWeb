@@ -1,12 +1,17 @@
 import { Stack, useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { View } from 'react-native';
 
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
-import { EstadoConsulta } from '@/components/ui/EstadoConsulta';
+import { EsqueletoConsulta, EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { Pantalla } from '@/components/ui/Pantalla';
 import { useGrupoQuery } from '@/features/grupos/consultas';
+import { useContenidoDiferido } from '@/hooks/useContenidoDiferido';
 import { useParametro } from '@/hooks/useContexto';
 import { useRecargarAlEnfocar } from '@/hooks/useRecargarAlEnfocar';
 import { rutas } from '@/lib/rutas';
+import { claves } from '@/lib/claves';
+import type { MisGrupos } from '@/lib/servicios/grupos';
 import { colores } from '@/lib/tema';
 
 /**
@@ -16,18 +21,32 @@ import { colores } from '@/lib/tema';
 export default function GrupoLayout() {
   const router = useRouter();
   const grupoId = useParametro('grupoId');
+  const cliente = useQueryClient();
   const consulta = useGrupoQuery(grupoId);
   useRecargarAlEnfocar(consulta.refetch);
+  const { contenidoListo, alMostrarEsqueleto } = useContenidoDiferido();
 
-  if (!consulta.data) {
+  if (!consulta.data || !contenidoListo) {
     const volver = () => (router.canGoBack() ? router.back() : router.replace(rutas.misGrupos));
+    const grupoEnLista = cliente
+      .getQueryData<MisGrupos>(claves.misGrupos)
+      ?.grupos.find((item) => item.grupo.id === grupoId);
+    const nombreGrupo = consulta.data?.grupo.nombre ?? grupoEnLista?.grupo.nombre;
+    const mostrarNombre = Boolean(nombreGrupo && (consulta.isPending || consulta.data));
+    const esqueleto = (
+      <View onLayout={alMostrarEsqueleto}>
+        <EsqueletoConsulta etiqueta="Cargando grupo" />
+      </View>
+    );
     return (
-      <Pantalla onVolver={volver} titulo="Grupo">
-        <EstadoConsulta consulta={consulta}>
-          {() => (
-            <AvisoSinAcceso grupoIdHistorial={grupoId} texto="Este grupo no está disponible para tu cuenta." />
-          )}
-        </EstadoConsulta>
+      <Pantalla onVolver={volver} titulo={mostrarNombre ? nombreGrupo : 'Grupo'}>
+        {consulta.data ? esqueleto : (
+          <EstadoConsulta consulta={consulta} esqueleto={esqueleto}>
+            {() => (
+              <AvisoSinAcceso grupoIdHistorial={grupoId} texto="Este grupo no está disponible para tu cuenta." />
+            )}
+          </EstadoConsulta>
+        )}
       </Pantalla>
     );
   }

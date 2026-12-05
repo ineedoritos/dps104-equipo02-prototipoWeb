@@ -92,7 +92,7 @@ export function AccionesJornada(props: AccionesJornadaProps) {
       ) : null}
 
       {esQR && estado === 'en_curso' ? <Boton icono="qr" onPress={props.onMostrarQR} titulo="Mostrar QR" /> : null}
-      {iniciada ? (
+      {iniciada && !esQR ? (
         <Boton
           icono="lista"
           onPress={props.onPasarLista}

@@ -61,10 +61,10 @@ export const rutas = {
 
   jornada: ({ grupoId, jornadaId }: IdsJornada): Href =>
     ({ pathname: '/grupos/[grupoId]/jornadas/[jornadaId]', params: { grupoId, jornadaId } }) as Href,
-  asistencia: ({ grupoId, jornadaId }: IdsJornada): Href =>
+  asistencia: ({ grupoId, jornadaId }: IdsJornada, solicitudId?: string): Href =>
     ({
       pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/asistencia',
-      params: { grupoId, jornadaId },
+      params: { grupoId, jornadaId, ...(solicitudId ? { solicitudId } : {}) },
     }) as Href,
   fichaParticipante: ({ grupoId, jornadaId }: IdsJornada, participanteId: string): Href =>
     ({

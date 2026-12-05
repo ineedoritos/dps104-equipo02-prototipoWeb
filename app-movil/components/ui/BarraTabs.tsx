@@ -27,7 +27,10 @@ export function BarraTabs({ state, descriptors, emitter, navigateToTab, insets }
   const bordeInferior = useBordeInferior();
   return (
     <View
-      style={[styles.zona, { paddingBottom: Math.max(bordeInferior.length ? insets.bottom : 0, espaciados.sm) }]}
+      style={[
+        styles.zona,
+        { paddingBottom: Math.max(bordeInferior.length ? insets.bottom : 0, espaciados.sm) + espaciados.sm },
+      ]}
     >
       <View accessibilityRole="tablist" style={styles.barra}>
         {state.routes.map((ruta, indice) => {

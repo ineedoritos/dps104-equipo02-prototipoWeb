@@ -449,6 +449,13 @@
     }
   },
 
+  // La llamada de pg_net usa x-push-secreto, validado por la propia funcion.
+  "functions": {
+    "enviar-push": {
+      "verify_jwt": false
+    }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

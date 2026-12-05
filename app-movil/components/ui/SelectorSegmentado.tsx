@@ -7,6 +7,7 @@ export interface OpcionSelector<T extends string> {
   valor: T;
   etiqueta: string;
   descripcion?: string;
+  coloresSeleccion?: { fondo: string; texto: string };
 }
 
 interface SelectorSegmentadoProps<T extends string> {
@@ -32,6 +33,8 @@ export function SelectorSegmentado<T extends string>({
     >
       {opciones.map((opcion) => {
         const seleccionado = opcion.valor === valor;
+        // Color propio de la opcion (p. ej. estado de asistencia), solo al estar elegida.
+        const color = seleccionado ? opcion.coloresSeleccion : undefined;
         return (
           <Pressable
             key={opcion.valor}
@@ -50,15 +53,20 @@ export function SelectorSegmentado<T extends string>({
             style={({ pressed }) => [
               styles.opcion,
               seleccionado && styles.opcionActiva,
+              color && { backgroundColor: color.fondo },
               pressed && !deshabilitado && styles.opcionPresionada,
               deshabilitado && styles.opcionDeshabilitada,
             ]}
           >
-            <View style={styles.radio}>
-              {seleccionado ? <View style={styles.radioCentro} /> : null}
+            <View style={[styles.radio, color && { borderColor: color.texto }]}>
+              {seleccionado ? (
+                <View style={[styles.radioCentro, color && { backgroundColor: color.texto }]} />
+              ) : null}
             </View>
             <View style={styles.opcionTexto}>
-              <Text style={styles.tituloOpcion}>{opcion.etiqueta}</Text>
+              <Text style={[styles.tituloOpcion, color && { color: color.texto }]}>
+                {opcion.etiqueta}
+              </Text>
               {opcion.descripcion ? (
                 <Text style={styles.descOpcion}>{opcion.descripcion}</Text>
               ) : null}

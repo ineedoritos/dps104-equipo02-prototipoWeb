@@ -145,12 +145,12 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 | Tabla | Leer (SELECT) | Escribir (INSERT / UPDATE) |
 |---|---|---|
 | `usuarios` | Fila propia **o** usuarios que comparten un grupo activo contigo (para ver nombres en integrantes, lista y reportes). | `UPDATE` solo del propio `nombre`. La fila se crea por trigger de Auth. |
-| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` y `DELETE` solo `es_responsable(id)` (borrar el grupo elimina en cascada todo lo suyo). |
+| `grupos` | `es_integrante(id)` **o** tienes asistencias en ese grupo (historial `HU14`). | `INSERT` cualquier autenticado (`creado_por = auth.uid()`); `UPDATE` solo `es_responsable(id)`. `DELETE` suspendido temporalmente para `authenticated`; ver [mitigación](mitigacion-eliminacion-grupos.md). |
 | `integrantes_grupo` | `es_integrante(grupo_id)` **o** `usuario_id = auth.uid()`. | Solo vía RPC `gestionar_integrante` (y trigger al crear grupo). |
 | `jornadas` | `es_integrante(grupo_id)` **o** tienes asistencia en esa jornada. | `INSERT` / `UPDATE` solo `es_responsable(grupo_id)`. |
 | `codigos_qr` | Solo `es_responsable` del grupo de la jornada. | Solo `es_responsable` del grupo de la jornada. |
 | `asistencias` | `participante_id = auth.uid()` **o** `es_responsable` del grupo. | Sin escritura directa: solo los RPCs `registrar_asistencia_manual` / `registrar_asistencia_qr`. |
-| `fotos_jornada` *(Media)* | `es_integrante(jornada.grupo_id)` y `retirada_en IS NULL`. | `INSERT` integrante activo con `autor_id = auth.uid()`, jornada en curso, no cancelada y `modo_fotos <> 'no_permitidas'`. `UPDATE` (solo `retirada_en` / `retirada_por`): `es_responsable` del grupo **o** el propio autor, en jornadas no canceladas. Sin `DELETE`. |
+| `fotos_jornada` *(Media)* | Integrante activo: fotos no retiradas; el autor activo y el responsable también pueden leer filas retiradas. La galería filtra las retiradas. | `INSERT` integrante activo con `autor_id = auth.uid()`, jornada en curso, no cancelada y `modo_fotos <> 'no_permitidas'`. `UPDATE` (solo `retirada_en` / `retirada_por`): `es_responsable` del grupo **o** el propio autor, en jornadas no canceladas. Sin `DELETE`. |
 | `solicitudes_revision` *(Media)* | `participante_id = auth.uid()` **o** `es_responsable(jornada.grupo_id)`. | `INSERT` participante activo (`participante_id = auth.uid()`) en jornada no cancelada. `UPDATE` (resolución) solo `es_responsable`. |
 | `notificaciones` *(Media)* | Solo `usuario_id = auth.uid()`. | `UPDATE` solo de `leida` por su dueño. **Sin `INSERT` desde la app**: las crean los triggers de la sección 6. |
 | `tokens_push` *(Media)* | Solo `usuario_id = auth.uid()`. | `INSERT` / `UPDATE` / `DELETE` por su dueño. |
@@ -162,9 +162,9 @@ Funciones auxiliares SQL `STABLE SECURITY DEFINER` (evitan recursión de políti
 
 ### 3.1 Storage (`HU10`)
 - Bucket **privado** `evidencias`. Ruta de cada archivo: `<grupo_id>/<jornada_id>/<uuid>.jpg` (se guarda en `fotos_jornada.ruta_storage`).
-- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si la fila de `fotos_jornada` con esa ruta es visible, o si soy responsable del grupo; **subir** si soy integrante, la ruta corresponde a la jornada y esta admite fotos; **borrar** solo el responsable (se usa al eliminar el grupo). Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
+- Políticas sobre `storage.objects` (bucket `evidencias`): **leer** si la fila de `fotos_jornada` con esa ruta es visible, o si soy responsable del grupo; **subir** si soy integrante, la ruta corresponde a la jornada y esta admite fotos. El borrado por `authenticated` está suspendido temporalmente. Retirar una foto **no borra** el archivo: solo llena `retirada_en`.
 - El autor sigue viendo sus filas retiradas (Postgres lo exige para poder actualizarlas) y `ruta_storage` debe empezar por `<grupo_id>/<jornada_id>/`.
-- La app muestra las fotos con URL firmadas de corta duración (`createSignedUrl`), nunca con URL pública.
+- La app muestra las fotos con URL firmadas de una hora, nunca con URL pública. Una URL emitida antes de perder la membresía sigue funcionando hasta su vencimiento; no se revoca individualmente al cambiar RLS.
 
 ---
 

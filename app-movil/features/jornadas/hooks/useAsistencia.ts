@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { asistenciasDeJornada, faltaFoto, participantesActivos, registrosAprobables } from '@/features/grupos/modelo';
 import { useAccion } from '@/hooks/useAccion';
-import { useContextoJornada } from '@/hooks/useContexto';
+import { useContextoJornada, useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
 import { avisarError } from '@/lib/avisos';
 import { mensajeDeError } from '@/lib/errores';
@@ -40,6 +40,7 @@ export function useAsistencia() {
   const router = useRouter();
   const contexto = useContextoJornada();
   const { grupoId, jornadaId, jornada } = contexto;
+  const solicitudId = useParametro('solicitudId');
   const ids = { grupoId, jornadaId };
   const volver = useVolver(rutas.jornada(ids));
 
@@ -165,6 +166,7 @@ export function useAsistencia() {
 
   return {
     ...contexto,
+    solicitudId,
     volver,
     participantes,
     registros,

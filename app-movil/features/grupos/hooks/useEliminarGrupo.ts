@@ -6,7 +6,6 @@ import { claves } from '@/lib/claves';
 import { mensajeDeError } from '@/lib/errores';
 import { hapticaAdvertencia, hapticaError } from '@/lib/haptica';
 import { rutas } from '@/lib/rutas';
-import { borrarArchivosDeGrupo } from '@/lib/servicios/fotos';
 import { eliminarGrupo } from '@/lib/servicios/grupos';
 
 /**
@@ -18,11 +17,7 @@ export function useEliminarGrupo(grupoId: string) {
   const cliente = useQueryClient();
   const [confirmando, setConfirmando] = useState(false);
   const borrado = useMutation({
-    // Primero los archivos: despues de borrar el grupo ya no habria permiso para hacerlo.
-    mutationFn: async (id: string) => {
-      await borrarArchivosDeGrupo(id);
-      await eliminarGrupo(id);
-    },
+    mutationFn: eliminarGrupo,
   });
 
   const eliminar = async () => {
