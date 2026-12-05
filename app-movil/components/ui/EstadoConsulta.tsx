@@ -6,7 +6,7 @@ import { Aviso } from '@/components/ui/Aviso';
 import { Boton } from '@/components/ui/Boton';
 import { mensajeDeError } from '@/lib/errores';
 import { comprobarRed } from '@/lib/red';
-import { colores, espaciados } from '@/lib/tema';
+import { colores, espaciados, forma, radios } from '@/lib/tema';
 
 const SIN_CONEXION = 'No hay conexión. Revisa tu internet e intenta de nuevo.';
 
@@ -17,7 +17,8 @@ const SIN_CONEXION = 'No hay conexión. Revisa tu internet e intenta de nuevo.';
 export function AvisoConsulta({ consulta }: { consulta: UseQueryResult<unknown> }) {
   const sinRed = consulta.fetchStatus === 'paused';
   const hayDatos = consulta.data !== undefined;
-  if (sinRed ? hayDatos : !consulta.isError) return null;
+  if (sinRed && hayDatos) return null;
+  if (!sinRed && !consulta.isError) return null;
 
   const reintentar = async () => {
     // Primero se vuelve a mirar la red: en pausa, recargar no haria nada.
@@ -43,6 +44,7 @@ export function AvisoConsulta({ consulta }: { consulta: UseQueryResult<unknown> 
 
 export interface EstadoConsultaProps<T> {
   consulta: UseQueryResult<T>;
+  esqueleto?: ReactNode;
   /** Se dibuja solo cuando ya hay datos. */
   children: (datos: T) => ReactNode;
 }
@@ -51,11 +53,11 @@ export interface EstadoConsultaProps<T> {
  * Primera carga, error y falta de red de una lectura. Si ya habia datos, se
  * conservan y el aviso aparece encima.
  */
-export function EstadoConsulta<T>({ consulta, children }: EstadoConsultaProps<T>) {
+export function EstadoConsulta<T>({ consulta, children, esqueleto }: EstadoConsultaProps<T>) {
   const { data, isError, fetchStatus } = consulta;
 
   if (data === undefined && !isError && fetchStatus !== 'paused') {
-    return (
+    return esqueleto ?? (
       <View accessibilityLabel="Cargando" style={estilos.cargando}>
         <ActivityIndicator color={colores.acento} size="large" />
       </View>
@@ -70,9 +72,23 @@ export function EstadoConsulta<T>({ consulta, children }: EstadoConsultaProps<T>
   );
 }
 
+/** Indicador estatico para no inventar datos ni depender de animaciones. */
+export function EsqueletoConsulta({ etiqueta }: { etiqueta: string }) {
+  return (
+    <View accessibilityLabel={etiqueta} accessibilityRole="progressbar" style={estilos.esqueleto}>
+      <View style={estilos.lineaCorta} />
+      <View style={estilos.bloque} />
+      <View style={estilos.bloque} />
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create({
   cargando: {
     alignItems: 'center',
     paddingVertical: espaciados.xxl,
   },
+  esqueleto: { gap: espaciados.md },
+  lineaCorta: { backgroundColor: forma.fill, borderRadius: radios.campo, height: 20, width: '55%' },
+  bloque: { backgroundColor: forma.paper, borderRadius: radios.tarjeta, height: 88 },
 });

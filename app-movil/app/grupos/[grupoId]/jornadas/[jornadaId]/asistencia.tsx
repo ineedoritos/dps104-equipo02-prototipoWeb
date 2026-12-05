@@ -9,6 +9,7 @@ import { FilaLista } from '@/components/ui/FilaLista';
 import { contenidoLista, Pantalla } from '@/components/ui/Pantalla';
 import { Texto } from '@/components/ui/Texto';
 import { AsistenciaItem } from '@/features/jornadas/components/AsistenciaItem';
+import { RevisionTrasAsistencia } from '@/features/jornadas/components/RevisionTrasAsistencia';
 import { useAsistencia } from '@/features/jornadas/hooks/useAsistencia';
 import { fechaCorta } from '@/lib/formato';
 import { espaciados } from '@/lib/tema';
@@ -29,7 +30,11 @@ export default function AsistenciaScreen() {
   // 09u: confirma lo guardado; "Finalizar" vuelve a la jornada.
   if (a.guardado) {
     return (
-      <Pantalla onVolver={a.volver} pie={<Boton onPress={a.volver} titulo="Finalizar" />} titulo="Asistencia actualizada">
+      <Pantalla
+        onVolver={a.enviando ? undefined : a.volver}
+        pie={a.solicitudId ? undefined : <Boton deshabilitado={a.enviando} onPress={a.volver} titulo="Finalizar" />}
+        titulo="Asistencia actualizada"
+      >
         <Aviso
           texto={
             a.enviando
@@ -53,6 +58,7 @@ export default function AsistenciaScreen() {
             );
           })}
         </View>
+        {a.solicitudId && !a.enviando ? <RevisionTrasAsistencia alTerminar={a.volver} /> : null}
       </Pantalla>
     );
   }

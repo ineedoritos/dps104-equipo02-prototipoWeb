@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { DatePickerField } from '@/components/ui/DatePickerField';
 import { Segmentado } from '@/components/ui/Segmentado';
+import { Tarjeta } from '@/components/ui/Tarjeta';
 import type { PeriodoReporte } from '@/features/grupos/periodo';
 import { espaciados } from '@/lib/tema';
 
@@ -32,10 +33,10 @@ export function FiltroPeriodo(props: FiltroPeriodoProps) {
         valor={props.periodo}
       />
       {props.periodo === 'personalizado' ? (
-        <View style={estilos.fechas}>
+        <Tarjeta estilo={estilos.fechas}>
           <DatePickerField label="Desde" maxDate={props.hasta} onChange={props.onCambiarDesde} value={props.desde} />
           <DatePickerField label="Hasta" minDate={props.desde} onChange={props.onCambiarHasta} value={props.hasta} />
-        </View>
+        </Tarjeta>
       ) : null}
     </View>
   );

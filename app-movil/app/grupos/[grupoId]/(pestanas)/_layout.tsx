@@ -2,7 +2,9 @@ import { Slot } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AvisoConsulta } from '@/components/ui/EstadoConsulta';
+import { AvisoConsulta, EsqueletoConsulta } from '@/components/ui/EstadoConsulta';
+import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
+import { Pantalla } from '@/components/ui/Pantalla';
 import { EncabezadoGrupo } from '@/features/grupos/components/EncabezadoGrupo';
 import { useMarcoGrupo } from '@/features/grupos/hooks/useMarcoGrupo';
 import { useBordeInferior } from '@/hooks/useBordeInferior';
@@ -17,14 +19,23 @@ export default function SeccionesGrupoLayout() {
   const { grupo, rol, consulta } = marco;
   const bordeInferior = useBordeInferior();
 
-  // El layout del grupo solo deja pasar con los datos cargados.
-  if (!grupo || !rol) return null;
+  if (!grupo || !rol) {
+    return (
+      <Pantalla onVolver={marco.volver} titulo="Grupo">
+        <AvisoSinAcceso
+          grupoIdHistorial={marco.grupoId}
+          texto="Este grupo no está disponible para tu cuenta."
+        />
+      </Pantalla>
+    );
+  }
 
   return (
     <SafeAreaView edges={bordeInferior} style={estilos.pantalla}>
       <EncabezadoGrupo
         grupo={grupo}
         onCambiarSeccion={marco.cambiarSeccion}
+        onConfiguracion={marco.abrirConfiguracion}
         onVolver={marco.volver}
         rol={rol}
         seccion={marco.seccion}
@@ -35,7 +46,15 @@ export default function SeccionesGrupoLayout() {
         </View>
       ) : null}
       <View style={estilos.contenido}>
-        <Slot />
+        {/* El Slot permanece montado para conservar el navegador. */}
+        <View style={[estilos.contenido, marco.cargandoSeccion && estilos.oculto]}>
+          <Slot />
+        </View>
+        {marco.cargandoSeccion ? (
+          <View style={estilos.carga}>
+            <EsqueletoConsulta etiqueta={`Cargando ${marco.cargandoSeccion}`} />
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -48,6 +67,12 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     flex: 1,
+  },
+  carga: {
+    padding: espaciados.lg,
+  },
+  oculto: {
+    display: 'none',
   },
   aviso: {
     padding: espaciados.lg,

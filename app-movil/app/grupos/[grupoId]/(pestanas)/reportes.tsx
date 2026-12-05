@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { EstadoConsulta } from '@/components/ui/EstadoConsulta';
+import { EsqueletoConsulta, EstadoConsulta } from '@/components/ui/EstadoConsulta';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { BarraApilada } from '@/components/ui/BarraApilada';
 import { CampoTexto } from '@/components/ui/CampoTexto';
@@ -45,7 +45,7 @@ export default function ReportesGrupoScreen() {
       />
 
       {!reporte ? (
-        <EstadoConsulta consulta={datos.consulta}>{() => null}</EstadoConsulta>
+        <EstadoConsulta consulta={datos.consulta} esqueleto={<EsqueletoConsulta etiqueta="Cargando reportes" />}>{() => null}</EstadoConsulta>
       ) : datos.sinDatos ? (
         <EstadoVacio
           descripcion="Cambia el período o registra asistencias para ver la participación del grupo."

@@ -84,11 +84,14 @@ export async function crearCuenta(
 }
 
 export async function cerrarSesion(): Promise<void> {
-  // Mientras aun hay sesion. Sin red no se puede: la proxima cuenta de este telefono lo reasigna.
+  // Mientras aun hay sesion. Sin red puede quedar activo hasta que otra cuenta lo reasigne.
+  // Por privacidad el servidor envia solo texto generico, incluso con la sesion abierta.
   await olvidarTokenPush().catch(() => undefined);
   // `local`: cierra la sesion en este telefono aunque no haya red (HU01 CA03).
   const { error } = await supabase.auth.signOut({ scope: 'local' });
-  if (error) throw aErrorDominio(error);
+  // El SDK puede borrar la sesion local y despues devolver un error al revocar
+  // remotamente. Solo informar fallo si la sesion sigue guardada en el telefono.
+  if (error && (await AsyncStorage.getItem(CLAVE_SESION)) !== null) throw aErrorDominio(error);
 }
 
 async function leerSesionGuardada(): Promise<Session | null> {

@@ -17,10 +17,10 @@ export interface DatosGrupo extends GrupoConRol {
  * las filas: un participante solo recibe sus propias asistencias.
  */
 export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo | null> {
-  const base = await obtenerGrupoConRol(grupoId);
-  if (!base) return null;
-
-  const [integrantes, jornadas, asistencias, fotos] = await Promise.all([
+  // Las lecturas son independientes y siguen sujetas a RLS. Se espera tambien
+  // la comprobacion del grupo antes de entregar cualquier dato a la pantalla.
+  const [base, integrantes, jornadas, asistencias, fotos] = await Promise.all([
+    obtenerGrupoConRol(grupoId),
     supabase
       .from('integrantes_grupo')
       .select(
@@ -35,6 +35,7 @@ export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo |
       .eq('jornadas.grupo_id', grupoId)
       .is('retirada_en', null),
   ]);
+  if (!base) return null;
   if (integrantes.error) throw aErrorDominio(integrantes.error);
   if (jornadas.error) throw aErrorDominio(jornadas.error);
   if (asistencias.error) throw aErrorDominio(asistencias.error);

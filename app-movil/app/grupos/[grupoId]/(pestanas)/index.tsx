@@ -67,12 +67,6 @@ export default function JornadasGrupoScreen() {
   return (
     <Pantalla onRefrescar={datos.consulta.refetch} refrescable>
       <Boton icono="nueva" onPress={() => router.push(rutas.crearJornada(grupoId))} titulo="Nueva jornada" />
-      <Boton
-        icono="ajustes"
-        onPress={() => router.push(rutas.configuracion(grupoId))}
-        titulo="Configuración"
-        variante="fantasma"
-      />
 
       {datos.total === 0 ? (
         <EstadoVacio

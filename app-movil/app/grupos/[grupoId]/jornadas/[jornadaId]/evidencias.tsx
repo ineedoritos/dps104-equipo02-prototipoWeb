@@ -164,6 +164,11 @@ export default function EvidenciasScreen() {
         />
       ) : null}
 
+      {e.retirando ? (
+        <View accessibilityLiveRegion="polite">
+          <Aviso texto="Retirando fotografías y actualizando la galería…" tipo="info" />
+        </View>
+      ) : null}
       <AvisoConsulta consulta={e.consulta} />
       {e.consulta.data === undefined ? (
         e.consulta.isLoading ? <ActivityIndicator accessibilityLabel="Cargando" /> : null

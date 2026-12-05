@@ -7,7 +7,7 @@ import { useAccion } from '@/hooks/useAccion';
 import { useContextoGrupo, useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
 import { mensajeDeError } from '@/lib/errores';
-import { aISOConOffset, fechaEnZona } from '@/lib/fecha';
+import { aISOConOffset, fechaEnZona, horaEnZona } from '@/lib/fecha';
 import { horaCorta } from '@/lib/formato';
 import { hapticaError, hapticaExito, hapticaSeleccion } from '@/lib/haptica';
 import { nuevoId } from '@/lib/id';
@@ -39,6 +39,18 @@ export interface UbicacionReferencia {
   origen: OrigenUbicacion;
 }
 
+/** Una sugerencia editable, dentro de un solo dia en la zona de la jornada. */
+function horarioSugerido() {
+  const intervalo = 15 * 60_000;
+  let inicio = new Date(Math.ceil(Date.now() / intervalo) * intervalo);
+  let fin = new Date(inicio.getTime() + 60 * 60_000);
+  if (fechaEnZona(inicio) !== fechaEnZona(fin)) {
+    inicio = new Date(fin.getTime());
+    fin = new Date(inicio.getTime() + 60 * 60_000);
+  }
+  return { fecha: fechaEnZona(inicio), inicio: horaEnZona(inicio).slice(0, 5), fin: horaEnZona(fin).slice(0, 5) };
+}
+
 /**
  * Crear o editar jornada (07) y su ubicacion de referencia (07a). Si ya hay
  * registros, el horario queda fijo (HU05 CA03). Guardar reemplaza el
@@ -55,11 +67,12 @@ export function useFormularioJornada() {
   const esEdicion = Boolean(jornadaId && existente);
   const horarioFijo = Boolean(existente && asistenciasDeJornada(contexto.datos, existente.id).length > 0);
 
+  const [sugerencia] = useState(horarioSugerido);
   const [titulo, setTitulo] = useState(existente?.titulo ?? '');
   const [descripcion, setDescripcion] = useState(existente?.descripcion ?? '');
-  const [fecha, setFecha] = useState(() => fechaEnZona(existente?.inicio_en ?? new Date()));
-  const [horaInicio, setHoraInicio] = useState(existente ? horaCorta(existente.inicio_en) : '08:00');
-  const [horaFin, setHoraFin] = useState(existente ? horaCorta(existente.fin_en) : '12:00');
+  const [fecha, setFecha] = useState(() => existente ? fechaEnZona(existente.inicio_en) : sugerencia.fecha);
+  const [horaInicio, setHoraInicio] = useState(existente ? horaCorta(existente.inicio_en) : sugerencia.inicio);
+  const [horaFin, setHoraFin] = useState(existente ? horaCorta(existente.fin_en) : sugerencia.fin);
   const [ubicacion, setUbicacion] = useState<UbicacionReferencia | null>(() =>
     existente?.ref_latitud != null && existente.ref_longitud != null && existente.ref_ubicacion_en
       ? {

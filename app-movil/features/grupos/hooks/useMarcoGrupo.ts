@@ -1,7 +1,8 @@
 import { usePathname, useRouter } from 'expo-router';
 
 import { useGrupoQuery } from '@/features/grupos/consultas';
-import type { SeccionGrupo } from '@/features/grupos/components/EncabezadoGrupo';
+import { useCambioSeccion } from '@/features/grupos/hooks/useCambioSeccion';
+import { rutaDeSeccion, seccionDesdeRuta } from '@/features/grupos/secciones';
 import { useParametro } from '@/hooks/useContexto';
 import { useVolver } from '@/hooks/useVolver';
 import { rutas } from '@/lib/rutas';
@@ -14,31 +15,21 @@ export function useMarcoGrupo() {
   const consulta = useGrupoQuery(grupoId);
   const volver = useVolver(rutas.misGrupos);
 
-  const seccion: SeccionGrupo = pathname.endsWith('/integrantes')
-    ? 'integrantes'
-    : pathname.endsWith('/reportes')
-      ? 'reportes'
-      : 'jornadas';
-
-  const cambiarSeccion = (destino: SeccionGrupo) => {
-    if (destino === seccion) return;
-    // replace: las secciones son pestañas; "atras" sale del grupo, no recorre secciones.
-    router.replace(
-      destino === 'integrantes'
-        ? rutas.integrantes(grupoId)
-        : destino === 'reportes'
-          ? rutas.reportes(grupoId)
-          : rutas.grupo(grupoId),
-    );
-  };
+  const cambio = useCambioSeccion({
+    seccionActual: seccionDesdeRuta(pathname),
+    // replace evita que Atras recorra cada seccion del grupo.
+    alCambiar: (destino) => router.replace(rutaDeSeccion(grupoId, destino)),
+  });
 
   return {
     grupoId,
     consulta,
     grupo: consulta.data?.grupo,
     rol: consulta.data?.rol ?? null,
-    seccion,
-    cambiarSeccion,
+    seccion: cambio.seccionVisible,
+    cargandoSeccion: cambio.seccionPendiente,
+    cambiarSeccion: cambio.cambiarSeccion,
+    abrirConfiguracion: () => router.push(rutas.configuracion(grupoId)),
     volver,
   };
 }

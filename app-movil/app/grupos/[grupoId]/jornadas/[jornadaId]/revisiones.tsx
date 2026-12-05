@@ -94,7 +94,7 @@ export default function RevisionesScreen() {
             if (!activa) return;
             r.cerrar();
             router.push(
-              r.puedeAjustarHoras ? rutas.fichaParticipante(ids, activa.participante_id) : rutas.asistencia(ids),
+              r.puedeAjustarHoras ? rutas.fichaParticipante(ids, activa.participante_id) : rutas.asistencia(ids, activa.id),
             );
           }}
           tamano="sm"
