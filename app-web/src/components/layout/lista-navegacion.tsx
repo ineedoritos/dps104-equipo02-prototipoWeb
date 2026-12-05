@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarDays,
   ClipboardList,
+  ShieldCheck,
   UserCheck,
   Users,
   type LucideIcon,
@@ -44,6 +45,12 @@ const ITEMS_NAVEGACION: readonly ItemNavegacion[] = [
     href: "/jornadas",
     etiqueta: "Jornadas",
     icono: CalendarDays,
+    soloResponsable: true,
+  },
+  {
+    href: "/auditoria",
+    etiqueta: "Auditoría",
+    icono: ShieldCheck,
     soloResponsable: true,
   },
   {
