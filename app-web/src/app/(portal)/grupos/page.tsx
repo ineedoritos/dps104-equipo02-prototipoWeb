@@ -44,7 +44,7 @@ export default function GruposPage() {
   if (contextos.length === 0 && !conHistorial) {
     return (
       <div className="space-y-6">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+        <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
           Seleccionar grupo
         </h1>
         <EstadoVacioVista
@@ -59,7 +59,7 @@ export default function GruposPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Seleccionar grupo
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -85,7 +85,7 @@ export default function GruposPage() {
           placeholder="Buscar grupo por nombre o descripción..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          className="pl-9 bg-card"
+          className="pl-10"
           aria-label="Buscar grupo"
         />
       </div>

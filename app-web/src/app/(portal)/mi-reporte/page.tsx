@@ -39,11 +39,11 @@ import type { EstadoAsistencia } from "@/types/dominio";
 
 const BADGE_ESTADO: Record<
   EstadoAsistencia,
-  { texto: string; variante: "default" | "secondary" | "destructive" }
+  { texto: string; variante: "mint" | "peach" | "rose" }
 > = {
-  presente: { texto: "Presente", variante: "default" },
-  justificada: { texto: "Justificada", variante: "secondary" },
-  ausente: { texto: "Ausente sin motivo", variante: "destructive" },
+  presente: { texto: "Presente", variante: "mint" },
+  justificada: { texto: "Justificada", variante: "peach" },
+  ausente: { texto: "Ausente sin motivo", variante: "rose" },
 };
 
 export default function MiReportePage() {
@@ -78,7 +78,7 @@ export default function MiReportePage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Mi reporte personal
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -97,7 +97,7 @@ export default function MiReportePage() {
               value={grupoFiltro}
               onValueChange={(val) => router.replace(rutaPortal("/mi-reporte", contextoActivo?.id, { alcance: val ?? "todos" }), { scroll: false })}
             >
-              <SelectTrigger aria-label="Filtrar por grupo" className="w-full bg-forma-canvas sm:w-auto">
+              <SelectTrigger aria-label="Filtrar por grupo" className="w-full sm:w-auto">
                 <SelectValue>{grupoPersonal?.nombre ?? "Todos mis grupos"}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -142,7 +142,7 @@ export default function MiReportePage() {
         />
       ) : (
         <>
-          <dl aria-label="Indicadores personales" className="grid gap-2 rounded-[28px] bg-forma-paper p-3 sm:grid-cols-2">
+          <dl aria-label="Indicadores personales" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metrica icono={HeartPulse} tono="blue" etiqueta="Tasa de asistencia"
               valor={formatearTasa(reporte.tasa)} detalle="Sobre jornadas activas" />
             <Metrica icono={ListChecks} tono="mint" etiqueta="Registros de asistencia"
@@ -199,8 +199,7 @@ export default function MiReportePage() {
                               </span>
                               {esGrupoAnterior && (
                                 <Badge
-                                  variant="outline"
-                                  className="text-[11px]"
+                                  variant="neutral"
                                 >
                                   Anterior
                                 </Badge>
@@ -212,8 +211,7 @@ export default function MiReportePage() {
                               <span>{jornada.titulo}</span>
                               {jornada.cancelada && (
                                 <Badge
-                                  variant="destructive"
-                                  className="text-[11px]"
+                                  variant="rose"
                                 >
                                   Cancelada · excluida de totales
                                 </Badge>

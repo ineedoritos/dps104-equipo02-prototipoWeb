@@ -37,7 +37,7 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Resumen del grupo
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -76,7 +76,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Resumen
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -101,7 +101,7 @@ export default function DashboardPage() {
       ) : (
         <>
           {/* Grid de tarjetas KPI */}
-          <dl aria-label="Indicadores del período" className="grid gap-2 rounded-[28px] bg-forma-paper p-3 sm:grid-cols-2">
+          <dl aria-label="Indicadores del período" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metrica icono={HeartPulse} tono="blue" etiqueta="Tasa de asistencia"
               valor={formatearTasa(resumen.tasaAsistencia)}
               detalle={`${resumen.totalPresentes + resumen.totalAusencias} registros válidos`} />

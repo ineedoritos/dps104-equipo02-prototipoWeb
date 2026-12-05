@@ -29,11 +29,11 @@ import type { EstadoAsistencia } from "@/types/dominio";
 
 const BADGE_ASISTENCIA: Record<
   EstadoAsistencia,
-  { texto: string; variante: "default" | "secondary" | "destructive" }
+  { texto: string; variante: "mint" | "peach" | "rose" }
 > = {
-  presente: { texto: "Presente", variante: "default" },
-  justificada: { texto: "Justificada", variante: "secondary" },
-  ausente: { texto: "Ausente", variante: "destructive" },
+  presente: { texto: "Presente", variante: "mint" },
+  justificada: { texto: "Justificada", variante: "peach" },
+  ausente: { texto: "Ausente", variante: "rose" },
 };
 
 export default function DetalleJornadaPage({
@@ -116,7 +116,7 @@ export default function DetalleJornadaPage({
                     Cancelada · excluida de totales
                   </Badge>
                 ) : (
-                  <Badge variant="secondary">Solo lectura</Badge>
+                  <Badge variant="neutral">Solo lectura</Badge>
                 )}
               </div>
               <p className="text-sm text-muted-foreground">

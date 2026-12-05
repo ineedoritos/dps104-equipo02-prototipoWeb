@@ -93,7 +93,7 @@ export default function JornadasPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">Jornadas</h1>
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">Jornadas</h1>
           <p className="text-sm text-muted-foreground">
             Esta vista está disponible para los responsables del grupo.
           </p>
@@ -115,7 +115,7 @@ export default function JornadasPage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Jornadas del grupo
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -147,7 +147,7 @@ export default function JornadasPage() {
           value={estadoFiltro}
           onValueChange={(val) => aplicarFiltros({ ...filtros, estado: val ?? "todas" })}
         >
-          <SelectTrigger aria-label="Estado de jornada" className="w-full bg-forma-canvas sm:w-auto">
+          <SelectTrigger aria-label="Estado de jornada" className="w-full sm:w-auto">
             <SelectValue>{estadoFiltro === "todas" ? "Todas las jornadas" : ETIQUETA_ESTADO[estadoFiltro]}</SelectValue>
           </SelectTrigger>
           <SelectContent>

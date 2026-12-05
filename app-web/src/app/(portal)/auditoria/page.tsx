@@ -46,10 +46,10 @@ const ETIQUETA_SOLICITUD: Record<EstadoSolicitud, string> = {
   rechazada: "Rechazada",
 };
 
-const TONO_SOLICITUD: Record<EstadoSolicitud, "default" | "secondary" | "destructive"> = {
-  pendiente: "default",
-  resuelta: "secondary",
-  rechazada: "destructive",
+const TONO_SOLICITUD: Record<EstadoSolicitud, "peach" | "mint" | "rose"> = {
+  pendiente: "peach",
+  resuelta: "mint",
+  rechazada: "rose",
 };
 
 /** Validaciones, solicitudes y evidencias del grupo. Solo consulta: se resuelven en la app movil. */
@@ -103,7 +103,7 @@ export default function AuditoriaPage() {
   if (!esResponsable) {
     return (
       <div className="space-y-6">
-        <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">Auditoría</h1>
+        <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">Auditoría</h1>
         <EstadoVacioVista
           titulo="Selecciona un grupo donde seas responsable"
           descripcion="La auditoría de validaciones, solicitudes y evidencias está disponible para los responsables del grupo."
@@ -149,7 +149,7 @@ export default function AuditoriaPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">Auditoría</h1>
+        <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">Auditoría</h1>
         <p className="text-sm text-muted-foreground">
           Consulta lo que falta validar, las solicitudes de revisión y las fotos de evidencia de {contextoActivo.nombre}.
           Las decisiones se toman desde la aplicación móvil.
@@ -158,7 +158,7 @@ export default function AuditoriaPage() {
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-forma-paper p-4 sm:p-5">
         <Select value={jornadaFiltro} onValueChange={(v) => setJornadaFiltro(v ?? "todas")}>
-          <SelectTrigger aria-label="Filtrar por jornada" className="w-full bg-forma-canvas sm:w-auto">
+          <SelectTrigger aria-label="Filtrar por jornada" className="w-full sm:w-auto">
             <SelectValue>
               {jornadaFiltro === "todas" ? "Todas las jornadas" : titulo(jornadaFiltro)}
             </SelectValue>
@@ -232,7 +232,7 @@ export default function AuditoriaPage() {
 
         <TabsContent value="solicitudes" className="space-y-3">
           <Select value={estadoSolicitud} onValueChange={(v) => setEstadoSolicitud((v ?? "todas") as typeof estadoSolicitud)}>
-            <SelectTrigger aria-label="Filtrar por estado de la solicitud" className="w-full bg-forma-paper sm:w-auto">
+            <SelectTrigger aria-label="Filtrar por estado de la solicitud" className="w-full sm:w-auto">
               <SelectValue>{estadoSolicitud === "todas" ? "Todos los estados" : ETIQUETA_SOLICITUD[estadoSolicitud]}</SelectValue>
             </SelectTrigger>
             <SelectContent>

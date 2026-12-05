@@ -180,7 +180,7 @@ export default function ReportesPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Reporte de participación
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -220,7 +220,7 @@ export default function ReportesPage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Reporte de participación
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -243,7 +243,7 @@ export default function ReportesPage() {
                 placeholder="Buscar integrante..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                className="pl-9 h-8 bg-background"
+                className="pl-10"
                 aria-label="Buscar integrante"
               />
             </div>
@@ -384,7 +384,7 @@ export default function ReportesPage() {
                       <div className="flex items-center gap-2">
                         <span>{fila.nombre}</span>
                         {!fila.activo_en_grupo && (
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="neutral">
                             Anterior
                           </Badge>
                         )}
@@ -496,7 +496,7 @@ export default function ReportesPage() {
                     {integranteDetalle.motivos_justificadas.length})
                   </h3>
                   {integranteDetalle.motivos_justificadas.length === 0 ? (
-                    <p className="text-xs text-muted-foreground rounded-lg border border-border p-3">
+                    <p className="text-xs text-forma-muted rounded-2xl bg-forma-canvas p-3">
                       Sin ausencias justificadas registradas en este período.
                     </p>
                   ) : (
@@ -505,7 +505,7 @@ export default function ReportesPage() {
                         (item, idx) => (
                           <div
                             key={`${item.fecha}-${idx}`}
-                            className="rounded-lg border border-border bg-muted/30 p-3 space-y-1"
+                            className="rounded-2xl bg-forma-canvas p-3 space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                               <span className="font-medium text-foreground">
@@ -527,7 +527,7 @@ export default function ReportesPage() {
                       Ajustes de horas ({integranteDetalle.ajustes_horas.length})
                     </h3>
                     {integranteDetalle.ajustes_horas.length === 0 ? (
-                      <p className="text-xs text-muted-foreground rounded-lg border border-border p-3">
+                      <p className="text-xs text-forma-muted rounded-2xl bg-forma-canvas p-3">
                         No hubo recortes ni ajustes sobre las horas registradas.
                       </p>
                     ) : (
@@ -535,7 +535,7 @@ export default function ReportesPage() {
                         {integranteDetalle.ajustes_horas.map((ajuste, idx) => (
                           <div
                             key={`${ajuste.fecha}-${idx}`}
-                            className="rounded-lg border border-border bg-muted/30 p-3 space-y-1.5"
+                            className="rounded-2xl bg-forma-canvas p-3 space-y-1.5"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                               <span className="font-medium text-foreground">

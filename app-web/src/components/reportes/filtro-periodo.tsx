@@ -62,23 +62,23 @@ export function FiltroPeriodo({ valor, alCambiar }: FiltroPeriodoProps) {
 
         <div className="grid grid-cols-1 gap-3 text-sm text-forma-muted min-[360px]:grid-cols-2">
           <label className="grid min-w-0 gap-1">
-            <span>Desde</span>
+            <span className="font-semibold text-forma-ink">Desde</span>
             <Input
               type="date"
               value={fechas.desdeDia}
               onChange={(event) => cambiarFecha("desdeDia", event.target.value)}
               aria-invalid={Boolean(borrador)}
-              className="bg-forma-paper"
+              
             />
           </label>
           <label className="grid min-w-0 gap-1">
-            <span>Hasta</span>
+            <span className="font-semibold text-forma-ink">Hasta</span>
             <Input
               type="date"
               value={fechas.hastaDia}
               onChange={(event) => cambiarFecha("hastaDia", event.target.value)}
               aria-invalid={Boolean(borrador)}
-              className="bg-forma-paper"
+              
             />
           </label>
         </div>

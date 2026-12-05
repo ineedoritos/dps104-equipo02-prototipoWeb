@@ -27,8 +27,8 @@ export default function LoginPage() {
   // Con una sesion vigente no hace falta volver a escribir la contrasena.
   useEffect(() => {
     let vigente = true;
-    obtenerSupabase()
-      .auth.getUser()
+    Promise.resolve()
+      .then(() => obtenerSupabase().auth.getUser())
       .then(({ data }) => {
         if (vigente && data.user) router.replace("/grupos");
       })
@@ -84,7 +84,7 @@ export default function LoginPage() {
         <CardContent className="space-y-4">
           <form onSubmit={manejarSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
-              <label htmlFor="correo" className="text-sm font-medium">
+              <label htmlFor="correo" className="text-sm font-semibold text-forma-ink">
                 Correo electrónico
               </label>
               <Input
@@ -99,7 +99,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="contrasena" className="text-sm font-medium">
+              <label htmlFor="contrasena" className="text-sm font-semibold text-forma-ink">
                 Contraseña
               </label>
               <div className="relative">

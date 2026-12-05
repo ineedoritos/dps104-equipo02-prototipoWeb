@@ -77,7 +77,20 @@ export function ContextoPortalProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     let vigente = true;
-    const supabase = obtenerSupabase();
+    let supabase: ReturnType<typeof obtenerSupabase>;
+    try {
+      supabase = obtenerSupabase();
+    } catch {
+      // Sin configuracion no hay a que conectarse: se muestra el error con reintento.
+      queueMicrotask(() => {
+        if (!vigente) return;
+        setError("El portal no está configurado para conectarse. Revisa el archivo .env.local.");
+        setEstado("error");
+      });
+      return () => {
+        vigente = false;
+      };
+    }
 
     (async () => {
       try {
