@@ -1,21 +1,15 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { rutaPortal, useContextoPortal } from "@/components/layout/contexto-portal";
+import { rutaPortal, useContextoPortal, useDatosPortal, usePortal } from "@/components/layout/contexto-portal";
 import { ArrowLeft, Clock, QrCode, UserCheck } from "lucide-react";
 
-import {
-  ControlEstadoVista,
-  EstadoErrorVista,
-  EstadoVacioVista,
-  type EstadoVistaForzado,
-} from "@/components/reportes/estados-vista";
+import { EstadoErrorVista, EstadoVacioVista } from "@/components/reportes/estados-vista";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -54,14 +48,14 @@ export default function DetalleJornadaPage({
     [...parametros].filter(([clave]) => ["desde", "hasta", "estado", "periodo"].includes(clave)),
   );
   const volverAJornadas = rutaPortal("/jornadas", contextoActivo?.id, filtros);
-  const [estadoForzado, setEstadoForzado] =
-    useState<EstadoVistaForzado>("normal");
+  const datos = useDatosPortal();
+  const { recargar } = usePortal();
 
   const detalle = useMemo(() => {
     if (contextoActivo?.rol !== "responsable") return null;
-    const resultado = obtenerDetalleJornada(id);
+    const resultado = obtenerDetalleJornada(datos, id);
     return resultado?.jornada.grupo_id === contextoActivo.id ? resultado : null;
-  }, [contextoActivo, id]);
+  }, [datos, contextoActivo, id]);
 
   const resumen = useMemo(() => {
     if (!detalle) {
@@ -100,33 +94,13 @@ export default function DetalleJornadaPage({
           <ArrowLeft className="h-4 w-4" />
           <span>{contextoActivo?.rol === "responsable" ? "Volver a jornadas" : "Elegir grupo"}</span>
         </Button>
-
-        <ControlEstadoVista
-          estado={estadoForzado}
-          alCambiar={setEstadoForzado}
-        />
       </div>
 
-      {estadoForzado === "error" ? (
-        <EstadoErrorVista
-          mensaje="No se pudo cargar el detalle de esta jornada."
-          alReintentar={() => setEstadoForzado("normal")}
-        />
-      ) : estadoForzado === "cargando" ? (
-        <div className="space-y-4">
-          <Skeleton className="h-28 w-full rounded-xl" />
-          <div className="grid gap-4 sm:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-xl" />
-            ))}
-          </div>
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </div>
-      ) : !detalle ? (
+      {!detalle ? (
         <EstadoErrorVista
           titulo="Jornada no encontrada"
-          mensaje="La jornada solicitada no existe o no pertenece al grupo actual."
-          alReintentar={() => setEstadoForzado("normal")}
+          mensaje="La jornada no existe, no pertenece al grupo actual o no tienes permiso para verla."
+          alReintentar={recargar}
         />
       ) : (
         <>
@@ -225,7 +199,7 @@ export default function DetalleJornadaPage({
           </div>
 
           {/* Tabla de asistencias en solo lectura */}
-          {estadoForzado === "vacio" || detalle.asistencias.length === 0 ? (
+          {detalle.asistencias.length === 0 ? (
             <EstadoVacioVista
               titulo="Sin asistencias registradas"
               descripcion="Aún no hay registros de participación asociados a esta jornada."

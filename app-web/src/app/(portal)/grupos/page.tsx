@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Search, UserCheck, Users } from "lucide-react";
 
 import {
-  CONTEXTOS_BASE,
   rutaPortal,
-  useContextoPortal,
+  useDatosPortal,
+  usePortal,
 } from "@/components/layout/contexto-portal";
+import { EstadoVacioVista } from "@/components/reportes/estados-vista";
+import { obtenerGruposPersonales } from "@/lib/reportes";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,19 +20,40 @@ import {
 import { Input } from "@/components/ui/input";
 
 export default function GruposPage() {
-  const { contextoActivo } =
-    useContextoPortal();
+  const router = useRouter();
+  const { contextoActivo, contextos } = usePortal();
+  const datos = useDatosPortal();
   const [busqueda, setBusqueda] = useState("");
+  const conHistorial = useMemo(() => obtenerGruposPersonales(datos).length > 0, [datos]);
+
+  // Sin grupos activos pero con historial, lo unico que puede consultar es su reporte.
+  useEffect(() => {
+    if (contextos.length === 0 && conHistorial) router.replace("/mi-reporte");
+  }, [contextos.length, conHistorial, router]);
 
   const gruposFiltrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
-    if (!termino) return CONTEXTOS_BASE;
-    return CONTEXTOS_BASE.filter(
+    if (!termino) return contextos;
+    return contextos.filter(
       (grupo) =>
         grupo.nombre.toLowerCase().includes(termino) ||
         grupo.descripcion.toLowerCase().includes(termino),
     );
-  }, [busqueda]);
+  }, [busqueda, contextos]);
+
+  if (contextos.length === 0 && !conHistorial) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-balance text-3xl font-semibold tracking-tight text-forma-ink">
+          Seleccionar grupo
+        </h1>
+        <EstadoVacioVista
+          titulo="Todavía no perteneces a ningún grupo"
+          descripcion="Únete a un grupo o crea uno desde la aplicación móvil. Después podrás consultar aquí sus reportes."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

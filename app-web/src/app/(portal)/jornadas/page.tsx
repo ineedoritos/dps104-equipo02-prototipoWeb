@@ -6,13 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { FiltroPeriodo } from "@/components/reportes/filtro-periodo";
 import { ArrowRight, Clock, QrCode, UserCheck } from "lucide-react";
 
-import { rutaPortal, useContextoPortal } from "@/components/layout/contexto-portal";
-import {
-  ControlEstadoVista,
-  EstadoErrorVista,
-  EstadoVacioVista,
-  type EstadoVistaForzado,
-} from "@/components/reportes/estados-vista";
+import { rutaPortal, useContextoPortal, useDatosPortal } from "@/components/layout/contexto-portal";
+import { EstadoVacioVista } from "@/components/reportes/estados-vista";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   fechaEnZona,
   formatearDia,
@@ -73,16 +67,15 @@ export default function JornadasPage() {
   }
 
   const [reinicioFiltro, setReinicioFiltro] = useState(0);
-  const [estadoForzado, setEstadoForzado] =
-    useState<EstadoVistaForzado>("normal");
+  const datos = useDatosPortal();
 
   const esResponsable =
     contextoActivo?.tipo === "grupo" && contextoActivo.rol === "responsable";
 
   const jornadasBase = useMemo(() => {
     if (!contextoActivo || contextoActivo.tipo !== "grupo") return [];
-    return obtenerJornadasGrupo(contextoActivo.id);
-  }, [contextoActivo]);
+    return obtenerJornadasGrupo(datos, contextoActivo.id);
+  }, [datos, contextoActivo]);
 
   const jornadasFiltradas = useMemo(() => {
     return jornadasBase.filter((item) => {
@@ -181,18 +174,7 @@ export default function JornadasPage() {
         )}
       </div>
 
-      {estadoForzado === "error" ? (
-        <EstadoErrorVista
-          mensaje="No se pudo cargar el listado de jornadas. Inténtalo de nuevo."
-          alReintentar={() => setEstadoForzado("normal")}
-        />
-      ) : estadoForzado === "cargando" ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-xl" />
-          ))}
-        </div>
-      ) : estadoForzado === "vacio" || jornadasFiltradas.length === 0 ? (
+      {jornadasFiltradas.length === 0 ? (
         <EstadoVacioVista
           titulo="Sin jornadas para mostrar"
           descripcion="No hay jornadas que coincidan con los filtros seleccionados."
@@ -288,7 +270,6 @@ export default function JornadasPage() {
           })}
         </div>
       )}
-      <ControlEstadoVista estado={estadoForzado} alCambiar={setEstadoForzado} />
     </div>
   );
 }

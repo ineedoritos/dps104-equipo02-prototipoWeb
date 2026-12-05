@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -13,6 +13,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { mensajeDeError } from "@/lib/errores";
+import { obtenerSupabase } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,7 +24,21 @@ export default function LoginPage() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function manejarSubmit(event: React.FormEvent<HTMLFormElement>) {
+  // Con una sesion vigente no hace falta volver a escribir la contrasena.
+  useEffect(() => {
+    let vigente = true;
+    obtenerSupabase()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (vigente && data.user) router.replace("/grupos");
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [router]);
+
+  async function manejarSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const correoLimpio = correo.trim();
     if (!correoLimpio || !contrasena.trim()) {
@@ -37,16 +53,17 @@ export default function LoginPage() {
     setError(null);
     setCargando(true);
 
-    setTimeout(() => {
-      if (correoLimpio.toLowerCase() === "error@correo.com") {
-        setCargando(false);
-        setError(
-          "Correo o contraseña incorrectos. Verifica tus datos e inténtalo de nuevo.",
-        );
-        return;
-      }
-      router.push("/grupos");
-    }, 450);
+    try {
+      const { error: errorAcceso } = await obtenerSupabase().auth.signInWithPassword({
+        email: correoLimpio.toLowerCase(),
+        password: contrasena,
+      });
+      if (errorAcceso) throw errorAcceso;
+      router.replace("/grupos");
+    } catch (err) {
+      setError(mensajeDeError(err, "No pudimos iniciar sesión. Inténtalo de nuevo."));
+      setCargando(false);
+    }
   }
 
   return (

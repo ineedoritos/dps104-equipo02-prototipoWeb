@@ -6,6 +6,10 @@ export type EstadoAsistencia = "presente" | "ausente" | "justificada";
 
 export type EstadoValidacion = "aprobado" | "pendiente";
 
+export type ModoFotos = "no_permitidas" | "opcionales" | "obligatorias";
+
+export type EstadoSolicitud = "pendiente" | "resuelta" | "rechazada";
+
 export type EstadoJornadaDerivado =
   | "programada"
   | "en_curso"
@@ -26,7 +30,7 @@ export interface Grupo {
   modalidad_asistencia: ModalidadAsistencia;
   control_horas: boolean;
   gps_habilitado: boolean;
-  fotos_habilitadas: boolean;
+  modo_fotos: ModoFotos;
   requiere_validacion: boolean;
   notificaciones_habilitadas: boolean;
   creado_por: string;
@@ -53,7 +57,7 @@ export interface Jornada {
   modalidad_asistencia: ModalidadAsistencia;
   control_horas: boolean;
   gps_habilitado: boolean;
-  fotos_habilitadas: boolean;
+  modo_fotos: ModoFotos;
   requiere_validacion: boolean;
   notificaciones_habilitadas: boolean;
   creado_por: string;
@@ -105,4 +109,28 @@ export interface FilaReporteGrupo {
   motivos_justificadas: MotivoJustificadaItem[];
   ajustes_horas: AjusteHorasItem[];
   activo_en_grupo: boolean;
+}
+
+/** Solicitud de revision de un registro (Media). */
+export interface SolicitudRevision {
+  id: string;
+  jornada_id: string;
+  participante_id: string;
+  motivo_solicitud: string;
+  estado: EstadoSolicitud;
+  motivo_resolucion: string | null;
+  resuelta_por: string | null;
+  creado_en: string;
+  resuelta_en: string | null;
+}
+
+/** Foto de evidencia de una jornada (Media). */
+export interface FotoJornada {
+  id: string;
+  jornada_id: string;
+  autor_id: string;
+  ruta_storage: string;
+  origen: "camara" | "galeria";
+  retirada_en: string | null;
+  creado_en: string;
 }

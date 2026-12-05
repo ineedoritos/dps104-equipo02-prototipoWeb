@@ -2,19 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { rutaPortal, useContextoPortal } from "@/components/layout/contexto-portal";
-import { Clock3, Download, HeartPulse, ListChecks, Timer } from "lucide-react";
+import { rutaPortal, useContextoPortal, useDatosPortal } from "@/components/layout/contexto-portal";
+import { BotonesExportar } from "@/components/reportes/botones-exportar";
+import { Clock3, HeartPulse, ListChecks, Timer } from "lucide-react";
 
-import {
-  ControlEstadoVista,
-  EstadoErrorVista,
-  EstadoVacioVista,
-  type EstadoVistaForzado,
-} from "@/components/reportes/estados-vista";
+import { EstadoVacioVista } from "@/components/reportes/estados-vista";
 import { Metrica } from "@/components/reportes/metrica";
 import { FiltroPeriodo } from "@/components/reportes/filtro-periodo";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -23,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -32,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { ExportPersonal } from "@/lib/export/comun";
 import { fechaEnZona, formatearDia, formatearDuracion } from "@/lib/fecha";
 import {
   type FiltroPeriodoValor,
@@ -55,35 +50,29 @@ export default function MiReportePage() {
   const router = useRouter();
   const parametros = useSearchParams();
   const { contextoActivo } = useContextoPortal();
+  const datos = useDatosPortal();
   const [filtro, setFiltro] = useState<FiltroPeriodoValor>(() =>
     crearFiltroInicial("todo"),
   );
-  const [estadoForzado, setEstadoForzado] =
-    useState<EstadoVistaForzado>("normal");
-  const [avisoExportacion, setAvisoExportacion] = useState<string | null>(null);
 
-  const gruposPersonales = useMemo(() => obtenerGruposPersonales(), []);
+  const gruposPersonales = useMemo(() => obtenerGruposPersonales(datos), [datos]);
 
   const alcance = parametros.get("alcance");
   const grupoPersonal = gruposPersonales.find(({ grupo }) => grupo.id === alcance)?.grupo;
   const grupoFiltro = grupoPersonal?.id ?? "todos";
 
   const reporte = useMemo(
-    () => obtenerMiReportePersonal(grupoFiltro, filtro),
-    [grupoFiltro, filtro],
+    () => obtenerMiReportePersonal(datos, grupoFiltro, filtro),
+    [datos, grupoFiltro, filtro],
   );
 
-  function manejarExportacion(formato: "PDF" | "Excel") {
-    setAvisoExportacion(
-      `La descarga de tu reporte en ${formato} estará disponible al completar la integración de exportación.`,
-    );
-  }
+  const datosExportacion = (): ExportPersonal => ({
+    alcance: grupoPersonal ? `Grupo: ${grupoPersonal.nombre}` : "Todos mis grupos",
+    filtro,
+    reporte,
+  });
 
-  const botonesDeshabilitados =
-    estadoForzado === "cargando" ||
-    estadoForzado === "error" ||
-    estadoForzado === "vacio" ||
-    reporte.registros.length === 0;
+  const sinGrupos = gruposPersonales.length === 0;
 
   return (
     <div className="space-y-6">
@@ -125,54 +114,28 @@ export default function MiReportePage() {
             <FiltroPeriodo valor={filtro} alCambiar={setFiltro} />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={botonesDeshabilitados}
-              onClick={() => manejarExportacion("PDF")}
-              className="gap-1.5"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Exportar mi PDF</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={botonesDeshabilitados}
-              onClick={() => manejarExportacion("Excel")}
-              className="gap-1.5"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Exportar mi Excel (.xlsx)</span>
-            </Button>
-          </div>
         </div>
-
-        {avisoExportacion && (
-          <p className="text-xs text-primary bg-accent/60 rounded-md px-3 py-1.5">
-            {avisoExportacion}
-          </p>
-        )}
+        <BotonesExportar
+          etiquetaPdf="Exportar mi PDF"
+          etiquetaExcel="Exportar mi Excel (.xlsx)"
+          deshabilitado={reporte.registros.length === 0}
+          alExportarPdf={async () => {
+            const { exportarPersonalPdf } = await import("@/lib/export/pdf");
+            await exportarPersonalPdf(datosExportacion());
+          }}
+          alExportarExcel={async () => {
+            const { exportarPersonalExcel } = await import("@/lib/export/excel");
+            await exportarPersonalExcel(datosExportacion());
+          }}
+        />
       </div>
 
-      {estadoForzado === "error" ? (
-        <EstadoErrorVista
-          mensaje="No se pudo cargar tu historial personal. Inténtalo de nuevo."
-          alReintentar={() => setEstadoForzado("normal")}
+      {sinGrupos ? (
+        <EstadoVacioVista
+          titulo="Todavía no perteneces a ningún grupo"
+          descripcion="Únete a un grupo o crea uno desde la aplicación móvil. Cuando tengas asistencias, aparecerán aquí."
         />
-      ) : estadoForzado === "cargando" ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-xl" />
-            ))}
-          </div>
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </div>
-      ) : estadoForzado === "vacio" || reporte.registros.length === 0 ? (
+      ) : reporte.registros.length === 0 ? (
         <EstadoVacioVista
           titulo="Sin asistencias en este período"
           descripcion="Aún no tienes registros personales en el grupo y rango seleccionados."
@@ -313,7 +276,6 @@ export default function MiReportePage() {
           </Card>
         </>
       )}
-      <ControlEstadoVista estado={estadoForzado} alCambiar={setEstadoForzado} />
     </div>
   );
 }

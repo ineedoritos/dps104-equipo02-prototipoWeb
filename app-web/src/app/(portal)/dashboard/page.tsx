@@ -5,17 +5,11 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardList, Clock3, HeartPulse, Users } from "lucide-react";
 
 import { GraficosDashboard } from "@/components/charts/graficos-dashboard";
-import { rutaPortal, useContextoPortal } from "@/components/layout/contexto-portal";
-import {
-  ControlEstadoVista,
-  EstadoErrorVista,
-  EstadoVacioVista,
-  type EstadoVistaForzado,
-} from "@/components/reportes/estados-vista";
+import { rutaPortal, useContextoPortal, useDatosPortal } from "@/components/layout/contexto-portal";
+import { EstadoVacioVista } from "@/components/reportes/estados-vista";
 import { Metrica } from "@/components/reportes/metrica";
 import { FiltroPeriodo } from "@/components/reportes/filtro-periodo";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatearDuracion } from "@/lib/fecha";
 import {
   type FiltroPeriodoValor,
@@ -26,19 +20,18 @@ import {
 
 export default function DashboardPage() {
   const { contextoActivo } = useContextoPortal();
+  const datos = useDatosPortal();
   const [filtro, setFiltro] = useState<FiltroPeriodoValor>(() =>
     crearFiltroInicial("mes"),
   );
-  const [estadoForzado, setEstadoForzado] =
-    useState<EstadoVistaForzado>("normal");
 
   const esResponsable =
     contextoActivo?.tipo === "grupo" && contextoActivo.rol === "responsable";
 
   const resumen = useMemo(() => {
     if (!contextoActivo || contextoActivo.tipo !== "grupo") return null;
-    return obtenerResumenDashboard(contextoActivo.id, filtro);
-  }, [contextoActivo, filtro]);
+    return obtenerResumenDashboard(datos, contextoActivo.id, filtro);
+  }, [datos, contextoActivo, filtro]);
 
   if (!esResponsable) {
     return (
@@ -76,7 +69,6 @@ export default function DashboardPage() {
   }
 
   const sinRegistros =
-    estadoForzado === "vacio" ||
     !resumen ||
     resumen.totalPresentes + resumen.totalAusencias === 0;
 
@@ -101,24 +93,7 @@ export default function DashboardPage() {
 
       </div>
 
-      {estadoForzado === "error" ? (
-        <EstadoErrorVista
-          mensaje="No se pudieron cargar las estadísticas del grupo. Inténtalo nuevamente."
-          alReintentar={() => setEstadoForzado("normal")}
-        />
-      ) : estadoForzado === "cargando" ? (
-        <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-xl" />
-            ))}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-[320px] w-full rounded-xl" />
-            <Skeleton className="h-[320px] w-full rounded-xl" />
-          </div>
-        </div>
-      ) : sinRegistros ? (
+      {sinRegistros ? (
         <EstadoVacioVista
           titulo="Sin registros en este período"
           descripcion="No hay asistencias contabilizadas en las fechas seleccionadas. Cambia el rango o selecciona Todo para ver el histórico."
@@ -174,7 +149,6 @@ export default function DashboardPage() {
             <span>Explorar jornadas</span>
           </Button>
         </div>
-      <ControlEstadoVista estado={estadoForzado} alCambiar={setEstadoForzado} />
     </div>
   );
 }
