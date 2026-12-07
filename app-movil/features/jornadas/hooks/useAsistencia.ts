@@ -41,6 +41,8 @@ export function useAsistencia() {
   const contexto = useContextoJornada();
   const { grupoId, jornadaId, jornada } = contexto;
   const solicitudId = useParametro('solicitudId');
+  // Persona que pidio la revision: si viene, la lista arranca filtrada a ella.
+  const participanteEnRevision = useParametro('participanteId');
   const ids = { grupoId, jornadaId };
   const volver = useVolver(rutas.jornada(ids));
 
@@ -48,12 +50,19 @@ export function useAsistencia() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [guardado, setGuardado] = useState(false);
+  const [verTodos, setVerTodos] = useState(false);
   // En serie: si una falla, las anteriores quedan guardadas y se puede reintentar.
   const envio = useAccion(async (lote: Cambio[]) => {
     for (const cambio of lote) await enviarCambio(cambio);
   });
 
   const participantes = participantesActivos(contexto.datos);
+  // Al corregir una revision solo se ve (y se guarda) a esa persona: evita
+  // confundirla con el resto y marcar como presente a quien no se toco.
+  const filtrarPorRevision = Boolean(participanteEnRevision) && !verTodos;
+  const visibles = filtrarPorRevision
+    ? participantes.filter((p) => p.usuario_id === participanteEnRevision)
+    : participantes;
   const registros = new Map<string, Asistencia>(
     asistenciasDeJornada(contexto.datos, jornadaId).map((r) => [r.participante_id, r]),
   );
@@ -108,7 +117,7 @@ export function useAsistencia() {
     setGuardado(true);
     hapticaExito();
     try {
-      await registrar(jornada.id, participantes.map((p) => p.usuario_id));
+      await registrar(jornada.id, visibles.map((p) => p.usuario_id));
       setBorradores({});
     } catch (err) {
       setGuardado(false);
@@ -156,7 +165,7 @@ export function useAsistencia() {
   };
 
   const conteo = { presentes: 0, ausentes: 0, justificadas: 0, sinRegistro: 0 };
-  for (const p of participantes) {
+  for (const p of visibles) {
     const estado = estadoDe(p.usuario_id);
     if (estado === 'presente') conteo.presentes += 1;
     else if (estado === 'ausente') conteo.ausentes += 1;
@@ -168,7 +177,12 @@ export function useAsistencia() {
     ...contexto,
     solicitudId,
     volver,
-    participantes,
+    /** Filas a mostrar: todas, o solo la persona en revision. */
+    visibles,
+    /** Nombre de la persona en revision mientras la lista esta filtrada. */
+    nombreEnRevision: filtrarPorRevision ? visibles[0]?.usuario.nombre : undefined,
+    puedeVerTodos: filtrarPorRevision,
+    verTodos: () => setVerTodos(true),
     registros,
     estadoDe,
     motivoDe,

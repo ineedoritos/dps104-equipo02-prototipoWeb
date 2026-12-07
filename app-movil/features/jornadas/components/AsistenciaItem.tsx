@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CampoTexto } from '@/components/ui/CampoTexto';
+import { CampoTexto, type CampoTextoRef } from '@/components/ui/CampoTexto';
 import { ESTADO_ASISTENCIA, coloresDeEstado } from '@/components/ui/Estado';
 import { Icono } from '@/components/ui/Icono';
 import { Texto } from '@/components/ui/Texto';
@@ -49,8 +49,21 @@ function resumen({ jornada, estado, registro, faltaFoto }: AsistenciaItemProps):
  */
 export function AsistenciaItem(props: AsistenciaItemProps) {
   const { nombre, estado } = props;
-  const [enfocarMotivo, setEnfocarMotivo] = useState(false);
+  // Se marca al tocar "J" y se consume cuando el campo de motivo aparece. Es un
+  // ref (no estado) porque no debe provocar otro render ni reenfocar despues.
+  const enfocarMotivo = useRef(false);
   const texto = resumen(props);
+
+  /**
+   * Callback ref: corre justo cuando el campo se monta. `autoFocus` no basta en
+   * Android dentro de una FlatList, asi que se enfoca a mano un frame despues,
+   * cuando el campo ya esta en pantalla y el teclado puede abrirse.
+   */
+  const alMontarMotivo = (campo: CampoTextoRef | null) => {
+    if (!campo || !enfocarMotivo.current) return;
+    enfocarMotivo.current = false;
+    requestAnimationFrame(() => campo.focus());
+  };
   return (
     <View style={estilos.tarjeta}>
       <View style={estilos.fila}>
@@ -86,7 +99,8 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
                 key={opcion.codigo}
                 onPress={() => {
                   hapticaSeleccion();
-                  setEnfocarMotivo(opcion.estado === 'justificada' && !activa);
+                  // Solo al pasar a "justificada": el motivo es obligatorio, se escribe enseguida.
+                  enfocarMotivo.current = opcion.estado === 'justificada' && !activa;
                   props.onEstado(opcion.estado);
                 }}
                 style={[estilos.opcion, activa && { backgroundColor: colores.fondo }]}
@@ -102,8 +116,7 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
 
       {estado === 'justificada' ? (
         <CampoTexto
-          autoFocus={enfocarMotivo}
-          onFocus={() => setEnfocarMotivo(false)}
+          ref={alMontarMotivo}
           etiqueta="Motivo de la ausencia (obligatorio)"
           onChangeText={props.onMotivo}
           placeholder="Ej. Cita médica"

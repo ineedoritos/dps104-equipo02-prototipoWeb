@@ -44,7 +44,7 @@ export default function AsistenciaScreen() {
           tipo={a.enviando ? 'info' : 'exito'}
         />
         <View style={estilos.lista}>
-          {a.participantes.map((p) => {
+          {a.visibles.map((p) => {
             const estado = a.estadoDe(p.usuario_id);
             const meta = estado ? ESTADO_ASISTENCIA[estado] : null;
             return (
@@ -70,7 +70,7 @@ export default function AsistenciaScreen() {
       desplazable={false}
       onVolver={a.volver}
       pie={
-        a.participantes.length > 0 ? (
+        a.visibles.length > 0 ? (
           <>
             <Texto centrado cifras tono="suave" variante="leyenda">
               {conteo.presentes} presentes · {conteo.ausentes + conteo.justificadas} ausentes · {conteo.sinRegistro} sin registrar
@@ -96,7 +96,7 @@ export default function AsistenciaScreen() {
     >
       <FlatList
         contentContainerStyle={contenidoLista}
-        data={a.participantes}
+        data={a.visibles}
         keyboardShouldPersistTaps="handled"
         keyExtractor={(p) => p.id}
         ListEmptyComponent={
@@ -114,6 +114,20 @@ export default function AsistenciaScreen() {
             <Texto tono="suave" variante="leyenda">
               P presente · A ausente · J justificada. Toca un nombre para ver horas y validación.
             </Texto>
+            {a.puedeVerTodos ? (
+              // Viene de una solicitud de revision: solo se muestra a quien la pidio.
+              <>
+                <Aviso
+                  texto={
+                    a.nombreEnRevision
+                      ? `Corrigiendo la asistencia de ${a.nombreEnRevision} por su solicitud de revisión.`
+                      : 'La persona de esta solicitud ya no está activa en el grupo.'
+                  }
+                  tipo="info"
+                />
+                <Boton icono="gente" onPress={a.verTodos} tamano="sm" titulo="Ver toda la lista" variante="fantasma" />
+              </>
+            ) : null}
             {a.aviso ? <Aviso texto={a.aviso} tipo="exito" /> : null}
             {a.error ? <Aviso texto={a.error} tipo="error" /> : null}
           </View>

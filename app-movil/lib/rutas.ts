@@ -61,10 +61,17 @@ export const rutas = {
 
   jornada: ({ grupoId, jornadaId }: IdsJornada): Href =>
     ({ pathname: '/grupos/[grupoId]/jornadas/[jornadaId]', params: { grupoId, jornadaId } }) as Href,
-  asistencia: ({ grupoId, jornadaId }: IdsJornada, solicitudId?: string): Href =>
+  /**
+   * Con `revision`, la lista se abre enfocada en la persona que pidio la
+   * revision (sus ids viajan en la ruta para filtrar sin esperar otra consulta).
+   */
+  asistencia: (
+    { grupoId, jornadaId }: IdsJornada,
+    revision?: { solicitudId: string; participanteId: string },
+  ): Href =>
     ({
       pathname: '/grupos/[grupoId]/jornadas/[jornadaId]/asistencia',
-      params: { grupoId, jornadaId, ...(solicitudId ? { solicitudId } : {}) },
+      params: { grupoId, jornadaId, ...revision },
     }) as Href,
   fichaParticipante: ({ grupoId, jornadaId }: IdsJornada, participanteId: string): Href =>
     ({
