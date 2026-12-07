@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
 
 import { colores, espaciados, forma, fuentes, interlineado, radios, tamanos, tipografia } from '@/lib/tema';
+
+/** Instancia del TextInput interno (tiene `focus()`, `blur()`...). */
+export type CampoTextoRef = ComponentRef<typeof TextInput>;
 
 export interface CampoTextoProps extends Omit<TextInputProps, 'style'> {
   etiqueta: string;
@@ -11,6 +14,8 @@ export interface CampoTextoProps extends Omit<TextInputProps, 'style'> {
   accesorio?: ReactNode;
   multilinea?: boolean;
   estilo?: StyleProp<ViewStyle>;
+  /** Acceso al TextInput interno, por ejemplo para enfocarlo (React 19: ref es una prop). */
+  ref?: Ref<CampoTextoRef>;
 }
 
 export function CampoTexto({

@@ -12,7 +12,8 @@
 - Lista únicamente de integrantes activos con rol actual **`participante`** (sin responsables):
   - Nombre del participante.
   - Botones de estado `P` | `A` | `J`. En jornada manual, quienes no tienen registro empiezan con `P` en el borrador. Las marcas guardadas se conservan y los valores por defecto se registran al guardar la lista. En modo QR, quienes no tienen registro empiezan sin marca.
-  - Si `J` está seleccionado: campo obligatorio **`Motivo de la ausencia`** (texto breve informativo, sin adjuntos).
+  - Si `J` está seleccionado: campo obligatorio **`Motivo de la ausencia`** (texto breve informativo, sin adjuntos). Al tocar `J`, el campo recibe el foco y abre el teclado.
+- **[Media · `HU13`]** Si se abre desde una solicitud de revisión (**Corregir asistencia**), la lista muestra solo a quien la pidió, con un aviso y la acción **Ver toda la lista**. Mientras está filtrada, **Guardar asistencia** solo guarda a esa persona.
   - Si `P` está seleccionado y `jornada.control_horas === true`: resumen de horas (*ej. "Entrada 8:02 · Salida 12:00"*) + acción **`Registrar / Ajustar horas ›`** → `SCREEN-10`.
   - Si `jornada.control_horas === false`: ocultar cualquier campo o enlace de horas (`HU09 CA05`).
   - **[Media · `HU12`]** Si `requiere_validacion === true`: muestra badge `Pendiente` / `Aprobado` en cada participante con registro, botón **Aprobar** individual (oculto en el registro propio `validado_por <> participante_id` y deshabilitado si tiene entrada sin salida) y acción superior **Aprobar los completos (N)** con resumen de aprobados y omitidos. Si la jornada no exige validación, lo indica en la cabecera. Al editar asistencia u horas de un registro aprobado, regresa a `pendiente`.
