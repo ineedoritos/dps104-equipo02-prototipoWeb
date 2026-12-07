@@ -19,7 +19,7 @@ export default function TabsLayout() {
       tabBar={(props) => <BarraTabs {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Mis grupos' }} />
-      <Tabs.Screen name="historial" options={{ title: 'Mi historial' }} />
+      <Tabs.Screen name="historial" options={{ title: 'Mis asistencias' }} />
       <Tabs.Screen name="cuenta" options={{ title: 'Cuenta' }} />
     </Tabs>
   );

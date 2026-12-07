@@ -50,7 +50,7 @@ export default function ConfirmacionQRScreen() {
           <Boton
             icono="reloj"
             onPress={() => router.replace(rutas.miRegistro(ids))}
-            titulo="Ver mi registro"
+            titulo="Ver detalle de asistencia"
             variante="secundario"
           />
         </>

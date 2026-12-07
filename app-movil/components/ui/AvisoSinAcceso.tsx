@@ -26,7 +26,7 @@ export function AvisoSinAcceso({ texto, grupoIdHistorial }: AvisoSinAccesoProps)
             <Boton
               onPress={() => router.replace(rutas.historial(grupoIdHistorial))}
               tamano="sm"
-              titulo="Ir a Mi historial"
+              titulo="Ver mis asistencias"
             />
           ) : null}
           <Boton

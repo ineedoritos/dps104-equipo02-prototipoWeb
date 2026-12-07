@@ -27,7 +27,7 @@ export default function MiRegistroScreen() {
 
   if (!jornada || !grupo || !r.sesion) {
     return (
-      <Pantalla onVolver={r.volver} titulo="Mi registro">
+      <Pantalla onVolver={r.volver} titulo="Detalle de asistencia">
         <AvisoSinAcceso texto="Este registro no está disponible." />
       </Pantalla>
     );
@@ -39,7 +39,7 @@ export default function MiRegistroScreen() {
     <Pantalla
       onVolver={r.volver}
       pie={r.puedeSolicitar ? <Boton onPress={r.abrirDialogo} titulo="Solicitar revisión" /> : undefined}
-      titulo="Mi registro"
+      titulo="Detalle de asistencia"
     >
       <Texto variante="subencabezado">{jornada.titulo}</Texto>
       <Texto tono="suave" variante="cuerpoSm">

@@ -48,7 +48,7 @@ export function AccionesParticipante({
       <Boton
         icono="reloj"
         onPress={onVerRegistro}
-        titulo="Ver mi registro"
+        titulo="Ver detalle de asistencia"
         variante={puedeMarcar ? 'secundario' : 'primario'}
       />
     </>
