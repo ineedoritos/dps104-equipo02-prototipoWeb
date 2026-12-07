@@ -77,4 +77,5 @@ const estilos = StyleSheet.create({
   aviso: {
     padding: espaciados.lg,
   },
+  
 });

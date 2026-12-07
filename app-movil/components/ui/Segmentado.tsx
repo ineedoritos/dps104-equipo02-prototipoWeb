@@ -1,8 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Icono, TRAZO_ICONO, type NombreIcono } from '@/components/ui/Icono';
 import { hapticaSeleccion } from '@/lib/haptica';
 import { espaciados, forma, fuentes, radios, tamanos, tipografia } from '@/lib/tema';
+
+
+
+
+
+
 
 export interface OpcionSegmento<T extends string> {
   valor: T;
@@ -17,6 +22,7 @@ export interface SegmentadoProps<T extends string> {
   accessibilityLabel: string;
   /** `tab` cuando cambia de seccion (pestañas del grupo). */
   rol?: 'tab' | 'radio';
+  textoDesactivado?: boolean;
 }
 
 /**
@@ -29,7 +35,10 @@ export function Segmentado<T extends string>({
   onChange,
   accessibilityLabel,
   rol = 'radio',
+  textoDesactivado = false,
 }: SegmentadoProps<T>) {
+  const {width} = useWindowDimensions();
+  const isSmallScreen = width < 600;
   return (
     <View
       accessibilityLabel={accessibilityLabel}
@@ -59,13 +68,15 @@ export function Segmentado<T extends string>({
               <Icono
                 color={activa ? forma.ink : forma.muted}
                 nombre={opcion.icono}
-                tamano={18}
+                tamano={isSmallScreen ? 13 : 18}
                 trazo={activa ? TRAZO_ICONO.activo : TRAZO_ICONO.normal}
               />
             ) : null}
-            <Text numberOfLines={1} style={[estilos.texto, activa && estilos.textoActivo]}>
-              {opcion.etiqueta}
-            </Text>
+            {(isSmallScreen && textoDesactivado)? null : (
+              <Text numberOfLines={1} style={[estilos.texto, activa && estilos.textoActivo]}>
+                {opcion.etiqueta}
+              </Text>
+            )}
           </Pressable>
         );
       })}
