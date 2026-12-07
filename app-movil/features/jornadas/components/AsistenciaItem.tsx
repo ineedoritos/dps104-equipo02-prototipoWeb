@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CampoTexto } from '@/components/ui/CampoTexto';
@@ -48,6 +49,7 @@ function resumen({ jornada, estado, registro, faltaFoto }: AsistenciaItemProps):
  */
 export function AsistenciaItem(props: AsistenciaItemProps) {
   const { nombre, estado } = props;
+  const [enfocarMotivo, setEnfocarMotivo] = useState(false);
   const texto = resumen(props);
   return (
     <View style={estilos.tarjeta}>
@@ -84,6 +86,7 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
                 key={opcion.codigo}
                 onPress={() => {
                   hapticaSeleccion();
+                  setEnfocarMotivo(opcion.estado === 'justificada' && !activa);
                   props.onEstado(opcion.estado);
                 }}
                 style={[estilos.opcion, activa && { backgroundColor: colores.fondo }]}
@@ -99,7 +102,9 @@ export function AsistenciaItem(props: AsistenciaItemProps) {
 
       {estado === 'justificada' ? (
         <CampoTexto
-          etiqueta="Motivo de la ausencia"
+          autoFocus={enfocarMotivo}
+          onFocus={() => setEnfocarMotivo(false)}
+          etiqueta="Motivo de la ausencia (obligatorio)"
           onChangeText={props.onMotivo}
           placeholder="Ej. Cita médica"
           value={props.motivo}
