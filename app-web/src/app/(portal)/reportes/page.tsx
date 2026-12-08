@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, Eye, Search } from "lucide-react";
@@ -50,7 +51,7 @@ type ColumnaOrden =
   | "tasa"
   | "minutos_reconocidos";
 
-export default function ReportesPage() {
+function ReportesContenido() {
   const { contextoActivo } = useContextoPortal();
   const datos = useDatosPortal();
   const [filtro, setFiltro] = useState<FiltroPeriodoValor>(() =>
@@ -574,5 +575,13 @@ export default function ReportesPage() {
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+export default function ReportesPage() {
+  return (
+    <DatosListos>
+      <ReportesContenido />
+    </DatosListos>
   );
 }

@@ -13,8 +13,6 @@ import {
 
 import { usePortal } from "@/components/layout/contexto-portal";
 import { ListaNavegacion } from "@/components/layout/lista-navegacion";
-import { EstadoErrorVista } from "@/components/reportes/estados-vista";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,7 +27,7 @@ import { cn } from "@/lib/utils";
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const enGrupos = usePathname() === "/grupos";
-  const { contextoActivo, datos, estado, error, recargar, cerrarSesion } = usePortal();
+  const { contextoActivo, datos, cerrarSesion } = usePortal();
   const nombreCuenta = datos?.usuarios.find((u) => u.id === datos.usuarioId)?.nombre;
   const [saliendo, setSaliendo] = useState(false);
   const [colapsado, setColapsado] = useState(false);
@@ -127,7 +125,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             >
               <User aria-hidden="true" className="h-4 w-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-2xl bg-forma-paper shadow-none">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-0.5">
@@ -165,24 +163,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6 md:pb-10"
         >
-          {estado === "cargando" ? (
-            <div aria-busy="true" aria-label="Cargando tu información" className="space-y-4">
-              <Skeleton className="h-10 w-64 rounded-xl" />
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-24 w-full rounded-xl" />
-                ))}
-              </div>
-              <Skeleton className="h-64 w-full rounded-xl" />
-            </div>
-          ) : estado === "error" ? (
-            <EstadoErrorVista
-              mensaje={error ?? "No pudimos cargar tu información. Inténtalo de nuevo."}
-              alReintentar={recargar}
-            />
-          ) : (
-            children
-          )}
+          {children}
         </main>
         <div className="fixed inset-x-0 bottom-0 z-30 bg-forma-canvas px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <div className="mx-auto max-w-md">

@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardList, Clock3, HeartPulse, Users } from "lucide-react";
@@ -18,7 +19,7 @@ import {
   obtenerResumenDashboard,
 } from "@/lib/reportes";
 
-export default function DashboardPage() {
+function DashboardContenido() {
   const { contextoActivo } = useContextoPortal();
   const datos = useDatosPortal();
   const [filtro, setFiltro] = useState<FiltroPeriodoValor>(() =>
@@ -150,5 +151,13 @@ export default function DashboardPage() {
           </Button>
         </div>
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <DatosListos>
+      <DashboardContenido />
+    </DatosListos>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -43,7 +44,7 @@ const ETIQUETA_ESTADO: Record<EstadoJornadaDerivado, string> = {
   cancelada: "Cancelada · excluida de totales",
 };
 
-export default function JornadasPage() {
+function JornadasContenido() {
   const { contextoActivo } = useContextoPortal();
   const parametros = useSearchParams();
   const desde = parametros.get("desde") ?? "";
@@ -271,5 +272,13 @@ export default function JornadasPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function JornadasPage() {
+  return (
+    <DatosListos>
+      <JornadasContenido />
+    </DatosListos>
   );
 }
