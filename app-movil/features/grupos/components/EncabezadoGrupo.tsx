@@ -46,7 +46,7 @@ export function EncabezadoGrupo({ grupo, rol, seccion, onVolver, onCambiarSeccio
             opciones={SECCIONES_GRUPO}
             rol="tab"
             valor={seccion}
-            textoDesactivado={true}
+            textoDesactivado
           />
         ) : null}
       </View>
