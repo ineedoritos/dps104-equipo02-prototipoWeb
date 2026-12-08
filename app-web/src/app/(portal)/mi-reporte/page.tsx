@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { rutaPortal, useContextoPortal, useDatosPortal } from "@/components/layout/contexto-portal";
@@ -46,7 +47,7 @@ const BADGE_ESTADO: Record<
   ausente: { texto: "Ausente sin motivo", variante: "rose" },
 };
 
-export default function MiReportePage() {
+function MiReporteContenido() {
   const router = useRouter();
   const parametros = useSearchParams();
   const { contextoActivo } = useContextoPortal();
@@ -275,5 +276,13 @@ export default function MiReportePage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function MiReportePage() {
+  return (
+    <DatosListos>
+      <MiReporteContenido />
+    </DatosListos>
   );
 }

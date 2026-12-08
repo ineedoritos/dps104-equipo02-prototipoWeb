@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { use, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,12 +37,7 @@ const BADGE_ASISTENCIA: Record<
   ausente: { texto: "Ausente", variante: "rose" },
 };
 
-export default function DetalleJornadaPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = use(params);
+function DetalleJornadaContenido({ id }: { id: string }) {
   const { contextoActivo } = useContextoPortal();
   const parametros = useSearchParams();
   const filtros = Object.fromEntries(
@@ -284,5 +280,18 @@ export default function DetalleJornadaPage({
         </>
       )}
     </div>
+  );
+}
+
+export default function DetalleJornadaPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = use(params);
+  return (
+    <DatosListos>
+      <DetalleJornadaContenido id={id} />
+    </DatosListos>
   );
 }

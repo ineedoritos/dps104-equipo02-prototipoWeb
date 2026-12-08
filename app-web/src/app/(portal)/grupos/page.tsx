@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-export default function GruposPage() {
+function GruposContenido() {
   const router = useRouter();
   const { contextoActivo, contextos } = usePortal();
   const datos = useDatosPortal();
@@ -57,9 +58,10 @@ export default function GruposPage() {
 
   return (
     <div className="space-y-6">
+      <section aria-labelledby="titulo-grupos" className="flex flex-col gap-5 rounded-2xl bg-forma-paper p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
+        <div className="space-y-1">
+          <h1 id="titulo-grupos" className="text-balance text-[32px] leading-9 font-semibold tracking-[-1.6px] text-forma-ink">
             Seleccionar grupo
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -79,16 +81,17 @@ export default function GruposPage() {
       </div>
 
       <div className="relative max-w-md">
-        <Search aria-hidden="true" className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search aria-hidden="true" className="h-4 w-4 text-forma-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           type="search"
           placeholder="Buscar grupo por nombre o descripción..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          className="pl-10"
+          className="pl-11"
           aria-label="Buscar grupo"
         />
       </div>
+      </section>
 
       {gruposFiltrados.length === 0 ? (
         <Card>
@@ -133,5 +136,13 @@ export default function GruposPage() {
         </ul>
       )}
     </div>
+  );
+}
+
+export default function GruposPage() {
+  return (
+    <DatosListos>
+      <GruposContenido />
+    </DatosListos>
   );
 }

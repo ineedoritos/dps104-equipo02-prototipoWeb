@@ -1,5 +1,6 @@
 "use client";
 
+import { DatosListos } from "@/components/layout/datos-listos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, ClipboardCheck, MessageSquareWarning } from "lucide-react";
@@ -53,7 +54,7 @@ const TONO_SOLICITUD: Record<EstadoSolicitud, "peach" | "mint" | "rose"> = {
 };
 
 /** Validaciones, solicitudes y evidencias del grupo. Solo consulta: se resuelven en la app movil. */
-export default function AuditoriaPage() {
+function AuditoriaContenido() {
   const { contextoActivo } = useContextoPortal();
   const datos = useDatosPortal();
   const esResponsable = contextoActivo?.tipo === "grupo" && contextoActivo.rol === "responsable";
@@ -342,5 +343,13 @@ export default function AuditoriaPage() {
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+export default function AuditoriaPage() {
+  return (
+    <DatosListos>
+      <AuditoriaContenido />
+    </DatosListos>
   );
 }
