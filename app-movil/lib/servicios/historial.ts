@@ -1,6 +1,6 @@
-import { aErrorDominio } from '@/lib/errores';
+﻿import { aErrorDominio } from '@/lib/errores';
 import { usuarioActualId } from '@/lib/servicios/cuenta';
-import { aGrupo, aJornada, aRol, COLUMNAS_GRUPO, COLUMNAS_JORNADA } from '@/lib/servicios/mapeos';
+import { aGrupo, aJornada, aRol, COLUMNAS_GRUPO, COLUMNAS_JORNADA, type FilaGrupo, type FilaJornada } from '@/lib/servicios/mapeos';
 import { supabase } from '@/lib/supabase';
 import type { Asistencia, Grupo, IntegranteGrupo, Jornada } from '@/types/dominio';
 
@@ -29,19 +29,22 @@ export async function obtenerDatosHistorial(): Promise<DatosHistorial> {
 
   const grupos = new Map<string, Grupo>();
   // Incluye mis grupos sin registros todavia (la RLS puede ocultar los que deje).
-  for (const { grupo } of membresias.data) {
+  for (const fila of (membresias.data ?? []) as any[]) {
+    const grupo = fila.grupo as FilaGrupo | null;
     if (grupo) grupos.set(grupo.id, aGrupo(grupo));
   }
   const jornadas: Jornada[] = [];
-  const registros = asistencias.data.map(({ jornada, ...fila }) => {
+  const registros = ((asistencias.data ?? []) as any[]).map((fila) => {
+    const jornada = fila.jornada as any;
     const { grupo, ...filaJornada } = jornada;
-    grupos.set(grupo.id, aGrupo(grupo));
-    jornadas.push(aJornada(filaJornada));
-    return fila as Asistencia;
+    grupos.set(grupo.id, aGrupo(grupo as FilaGrupo));
+    jornadas.push(aJornada(filaJornada as FilaJornada));
+    const { jornada: _jornada, ...asistencia } = fila;
+    return asistencia as Asistencia;
   });
 
   return {
-    membresias: membresias.data.map(({ grupo: _grupo, ...m }) => ({ ...m, rol: aRol(m.rol) })),
+    membresias: ((membresias.data ?? []) as any[]).map(({ grupo: _grupo, ...m }) => ({ ...m, rol: aRol(String(m.rol)) } as IntegranteGrupo)),
     grupos: [...grupos.values()],
     jornadas,
     asistencias: registros,

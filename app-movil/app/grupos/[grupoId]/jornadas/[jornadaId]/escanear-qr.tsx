@@ -87,11 +87,16 @@ export default function EscanearQRScreen() {
             {q.ubicacionPendiente.ubicacion.longitud.toFixed(7)}
           </Texto>
           <Texto cifras variante="cuerpoSm">
-            Precisión: {q.ubicacionPendiente.ubicacion.precision_metros} m
+            Precision: {q.ubicacionPendiente.ubicacion.precision_metros} m
             {q.ubicacionPendiente.distanciaMetros != null
               ? ` · Distancia al punto: ${q.ubicacionPendiente.distanciaMetros} m`
               : ''}
           </Texto>
+          {q.ubicacionPendiente.distanciaMetros != null && q.jornada ? (
+            <Texto tono="suave" variante="leyenda">
+              Radio permitido: {q.jornada.radio_metros ?? 100} m.
+            </Texto>
+          ) : null}
         </Tarjeta>
       </Pantalla>
     );

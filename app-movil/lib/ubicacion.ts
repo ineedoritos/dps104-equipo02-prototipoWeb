@@ -96,6 +96,51 @@ export function distanciaMetros(a: Coordenadas, b: Coordenadas): number {
   return RADIO_TIERRA_METROS * c;
 }
 
+const DIRECCIONES_CARDINALES = [
+  'norte',
+  'noreste',
+  'este',
+  'sureste',
+  'sur',
+  'suroeste',
+  'oeste',
+  'noroeste',
+] as const;
+
+/** Direccion cardinal aproximada desde un punto hacia otro. */
+export function direccionCardinal(desde: Coordenadas, hacia: Coordenadas): string {
+  const aRad = (grados: number) => (grados * Math.PI) / 180;
+  const aGrados = (rad: number) => (rad * 180) / Math.PI;
+  const dLon = aRad(hacia.longitud - desde.longitud);
+  const lat1 = aRad(desde.latitud);
+  const lat2 = aRad(hacia.latitud);
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  const rumbo = (aGrados(Math.atan2(y, x)) + 360) % 360;
+  const indice = Math.round(rumbo / 45) % 8;
+  return DIRECCIONES_CARDINALES[indice];
+}
+
+/**
+ * Mensaje claro para orientar a la persona cuando esta fuera del radio.
+ * Indica cuantos metros faltan hacia el punto de referencia.
+ */
+export function indicacionFueraDeRadio(
+  actual: Coordenadas,
+  referencia: Coordenadas,
+  radioMetros: number,
+): { distanciaMetros: number; excesoMetros: number; direccion: string; mensaje: string } {
+  const distancia = Math.round(distanciaMetros(actual, referencia));
+  const exceso = Math.max(1, distancia - radioMetros);
+  const direccion = direccionCardinal(actual, referencia);
+  return {
+    distanciaMetros: distancia,
+    excesoMetros: exceso,
+    direccion,
+    mensaje: `Estas a ${distancia} m del punto de la jornada, fuera del radio permitido de ${radioMetros} m. Muevete aproximadamente ${exceso} m hacia el ${direccion} para acercarte al punto.`,
+  };
+}
+
 /**
  * Solicita permiso en primer plano y obtiene una lectura GPS puntual (HU11).
  * Nunca solicita permiso en segundo plano ni mantiene suscripciones activas.

@@ -1,6 +1,6 @@
-import { aErrorDominio } from '@/lib/errores';
+﻿import { aErrorDominio } from '@/lib/errores';
 import { validarRangoHorarioJornada } from '@/lib/horarioJornada';
-import { aJornada, COLUMNAS_JORNADA } from '@/lib/servicios/mapeos';
+import { aJornada, COLUMNAS_JORNADA, type FilaJornada } from '@/lib/servicios/mapeos';
 import { supabase } from '@/lib/supabase';
 import { ErrorDominio, type Jornada, type OrigenUbicacion } from '@/types/dominio';
 
@@ -41,28 +41,28 @@ export async function crearJornada(id: string, grupoId: string, datos: DatosJorn
   const grupo = await supabase
     .from('grupos')
     .select(
-      'modalidad_asistencia, control_horas, gps_habilitado, modo_fotos, requiere_validacion, notificaciones_habilitadas',
+      'modalidad_asistencia, control_horas, gps_habilitado, radio_metros, modo_fotos, requiere_validacion, notificaciones_habilitadas',
     )
     .eq('id', grupoId)
     .single();
   if (grupo.error) throw aErrorDominio(grupo.error);
 
+  const grupoData = grupo.data as any;
   const { data, error } = await supabase
     .from('jornadas')
-    .insert({ id, grupo_id: grupoId, ...grupo.data, ...columnas(datos, grupo.data.gps_habilitado) })
+    .insert({ id, grupo_id: grupoId, ...grupoData, ...columnas(datos, Boolean(grupoData.gps_habilitado)) } as any)
     .select(COLUMNAS_JORNADA)
     .single();
-  if (!error) return aJornada(data);
+  if (!error) return aJornada(data as unknown as FilaJornada);
 
-  // Pudo crearse y perderse la respuesta (mala señal o reintento).
+  // Pudo crearse y perderse la respuesta (mala se��al o reintento).
   const previa = await supabase.from('jornadas').select(COLUMNAS_JORNADA).eq('id', id).maybeSingle();
-  if (previa.data) return aJornada(previa.data);
+  if (previa.data) return aJornada(previa.data as unknown as FilaJornada);
   throw aErrorDominio(error);
 }
 
 async function actualizar(jornadaId: string, cambios: Partial<Jornada>): Promise<Jornada> {
-  const { data, error } = await supabase
-    .from('jornadas')
+  const { data, error } = await (supabase.from('jornadas') as any)
     .update(cambios)
     .eq('id', jornadaId)
     .eq('cancelada', false)
@@ -73,7 +73,7 @@ async function actualizar(jornadaId: string, cambios: Partial<Jornada>): Promise
   if (!data) {
     throw new ErrorDominio('ERR_NO_AUTORIZADO', 'No puedes cambiar esta jornada o ya fue cancelada.');
   }
-  return aJornada(data);
+  return aJornada(data as unknown as FilaJornada);
 }
 
 /** Con registros, el trigger deja fijo el horario (HU05 CA03). */

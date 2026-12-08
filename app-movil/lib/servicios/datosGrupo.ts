@@ -1,6 +1,6 @@
-import { aErrorDominio } from '@/lib/errores';
+﻿import { aErrorDominio } from '@/lib/errores';
 import { obtenerGrupoConRol, type GrupoConRol } from '@/lib/servicios/grupos';
-import { aJornada, aRol, COLUMNAS_JORNADA } from '@/lib/servicios/mapeos';
+import { aJornada, aRol, COLUMNAS_JORNADA, type FilaJornada } from '@/lib/servicios/mapeos';
 import { supabase } from '@/lib/supabase';
 import type { Asistencia, IntegranteConUsuario, Jornada } from '@/types/dominio';
 
@@ -43,12 +43,12 @@ export async function obtenerDatosDeGrupo(grupoId: string): Promise<DatosGrupo |
 
   return {
     ...base,
-    integrantes: integrantes.data.flatMap(({ usuario, rol, ...fila }) =>
-      usuario ? [{ ...fila, rol: aRol(rol), usuario }] : [],
-    ),
-    jornadas: jornadas.data.map(aJornada),
+    integrantes: (integrantes.data as any[]).flatMap(({ usuario, rol, ...fila }) =>
+      usuario ? [{ ...fila, rol: aRol(String(rol)), usuario }] : [],
+    ) as IntegranteConUsuario[],
+    jornadas: ((jornadas.data ?? []) as unknown as FilaJornada[]).map(aJornada),
     // Las columnas con `CHECK` llegan como `string`; la base garantiza sus valores.
-    asistencias: asistencias.data.map(({ jornadas: _jornada, ...fila }) => fila as Asistencia),
-    fotos: fotos.data.map(({ jornada_id, autor_id }) => ({ jornada_id, autor_id })),
+    asistencias: (asistencias.data ?? []).map(({ jornadas: _jornada, ...fila }) => fila as unknown as Asistencia),
+    fotos: (fotos.data ?? []).map((fila: any) => ({ jornada_id: fila.jornada_id, autor_id: fila.autor_id })),
   };
 }

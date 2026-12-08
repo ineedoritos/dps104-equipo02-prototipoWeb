@@ -28,6 +28,7 @@ export interface UbicacionJornadaProps {
   onSeleccionarLugar: (sugerencia: SugerenciaLugar) => void;
   onCapturar: () => void;
   onAbrirAjustes?: () => void;
+  radioMetros?: number;
   /** Solo en desarrollo: elegir el caso de prueba. */
   onCasosPrueba?: () => void;
 }
@@ -54,7 +55,7 @@ export function UbicacionJornada(props: UbicacionJornadaProps) {
   return (
     <>
       <Texto tono="suave" variante="cuerpoSm">
-        Los participantes deben estar a 100 m o menos de este punto al escanear el QR.
+        Los participantes deben estar a {props.radioMetros ?? 100} m o menos de este punto al escanear el QR.
       </Texto>
 
       <Tarjeta>

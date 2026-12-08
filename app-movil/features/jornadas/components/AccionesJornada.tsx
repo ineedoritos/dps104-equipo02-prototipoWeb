@@ -56,11 +56,11 @@ export function AccionesJornada(props: AccionesJornadaProps) {
               icono="lugar"
               onPress={props.onConfirmarUbicacionGPS}
               tamano="sm"
-              titulo="Confirmar ubicación con GPS"
+              titulo="Confirmar ubicacion con GPS"
               variante="secundario"
             />
           }
-          texto="Ubicación aproximada. Confírmala en el lugar con GPS para validar el radio de 100 m."
+          texto={`Ubicacion aproximada. Confirmala en el lugar con GPS para validar el radio de ${jornada.radio_metros ?? 100} m.`}
           tipo="info"
         />
       ) : null}

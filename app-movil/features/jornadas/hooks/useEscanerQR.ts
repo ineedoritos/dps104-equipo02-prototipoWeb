@@ -14,6 +14,7 @@ import { registrarAsistenciaQR } from '@/lib/servicios/qr';
 import {
   type CasoUbicacionSimulada,
   distanciaMetros,
+  indicacionFueraDeRadio,
   type LecturaUbicacion,
   obtenerUbicacionActual,
   obtenerUbicacionSimulada,
@@ -94,18 +95,20 @@ export function useEscanerQR() {
     setUbicacionPendiente(null);
     if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_FUERA_DE_RADIO') {
       setError({
-        titulo: 'Estás lejos del lugar de la jornada.',
-        texto: 'Acércate al punto de encuentro e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
+        titulo: 'Estas lejos del lugar de la jornada.',
+        texto:
+          err.message ||
+          'Acercate al punto de encuentro e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
       });
     } else if (err instanceof ErrorDominio && err.codigo === 'ERR_GPS_SIN_PRECISION') {
       setError({
-        titulo: 'No pudimos ubicarte con precisión.',
+        titulo: 'No pudimos ubicarte con precision.',
         texto: 'Sal a un lugar abierto e intenta de nuevo. Si no puedes, pide al responsable que registre tu asistencia.',
       });
     } else {
       setError({
-        titulo: 'No se registró la marca.',
-        texto: mensajeDeError(err, 'No pudimos validar el código. Intenta de nuevo.'),
+        titulo: 'No se registro la marca.',
+        texto: mensajeDeError(err, 'No pudimos validar el codigo. Intenta de nuevo.'),
       });
     }
   };
@@ -151,11 +154,10 @@ export function useEscanerQR() {
           );
         }
         const distancia = referencia ? Math.round(distanciaMetros(lectura, referencia)) : null;
-        if (distancia !== null && distancia > 100) {
-          throw new ErrorDominio(
-            'ERR_GPS_FUERA_DE_RADIO',
-            'Estás lejos del lugar de la jornada. Acércate al punto de encuentro e intenta de nuevo.',
-          );
+        const radio = jornada.radio_metros ?? 100;
+        if (referencia && distancia !== null && distancia > radio) {
+          const guia = indicacionFueraDeRadio(lectura, referencia, radio);
+          throw new ErrorDominio('ERR_GPS_FUERA_DE_RADIO', guia.mensaje);
         }
         hapticaToque();
         setUbicacionPendiente({

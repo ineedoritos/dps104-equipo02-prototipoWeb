@@ -40,6 +40,7 @@ export function useConfiguracionGrupo() {
         modalidad_asistencia: grupo.modalidad_asistencia,
         control_horas: grupo.control_horas,
         gps_habilitado: grupo.gps_habilitado,
+        radio_metros: grupo.radio_metros,
         modo_fotos: grupo.modo_fotos,
         requiere_validacion: grupo.requiere_validacion,
         notificaciones_habilitadas: grupo.notificaciones_habilitadas,
