@@ -28,6 +28,7 @@ export interface Grupo {
   modalidad_asistencia: ModalidadAsistencia;
   control_horas: boolean;
   gps_habilitado: boolean;
+  radio_metros: number;
   modo_fotos: ModoFotos;
   requiere_validacion: boolean;
   notificaciones_habilitadas: boolean;
@@ -59,6 +60,7 @@ export interface Jornada {
   modalidad_asistencia: ModalidadAsistencia;
   control_horas: boolean;
   gps_habilitado: boolean;
+  radio_metros: number;
   modo_fotos: ModoFotos;
   requiere_validacion: boolean;
   notificaciones_habilitadas: boolean;

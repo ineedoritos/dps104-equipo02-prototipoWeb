@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+
 import { Aviso } from '@/components/ui/Aviso';
 import { AvisoSinAcceso } from '@/components/ui/AvisoSinAcceso';
 import { Boton } from '@/components/ui/Boton';
@@ -10,6 +12,7 @@ import { Tarjeta } from '@/components/ui/Tarjeta';
 import { Texto } from '@/components/ui/Texto';
 import { SalirDelGrupo } from '@/features/grupos/components/SalirDelGrupo';
 import { useConfiguracionGrupo } from '@/features/grupos/hooks/useConfiguracionGrupo';
+import { espaciados } from '@/lib/tema';
 import type { ModalidadAsistencia, ModoFotos } from '@/types/dominio';
 
 const MODALIDADES: readonly OpcionSelector<ModalidadAsistencia>[] = [
@@ -18,10 +21,12 @@ const MODALIDADES: readonly OpcionSelector<ModalidadAsistencia>[] = [
 ];
 
 const MODOS_FOTO: readonly OpcionSelector<ModoFotos>[] = [
-  { valor: 'no_permitidas', etiqueta: 'Sin fotografías', descripcion: 'Nadie agrega fotos en las jornadas.' },
+  { valor: 'no_permitidas', etiqueta: 'Sin fotografias', descripcion: 'Nadie agrega fotos en las jornadas.' },
   { valor: 'opcionales', etiqueta: 'Opcionales', descripcion: 'Los integrantes pueden agregar fotos como evidencia.' },
   { valor: 'obligatorias', etiqueta: 'Obligatorias', descripcion: 'Se pide al menos una foto por integrante.' },
 ];
+
+const RADIOS_METROS = [50, 100, 150, 200, 300, 400] as const;
 
 /** 05 · Configuracion del grupo. */
 export default function ConfiguracionGrupoScreen() {
@@ -86,13 +91,34 @@ export default function ConfiguracionGrupoScreen() {
             deshabilitado={!esQR}
             descripcion={
               esQR
-                ? 'Al escanear, el participante debe estar a 100 m o menos del lugar.'
+                ? `Al escanear, el participante debe estar a ${valores.radio_metros} m o menos del lugar.`
                 : 'Disponible cuando la asistencia es por QR.'
             }
             onChange={(valor) => datos.cambiar('gps_habilitado', valor)}
-            titulo="Ubicación (solo con QR)"
+            titulo="Ubicacion (solo con QR)"
             valor={esQR && valores.gps_habilitado}
           />
+          {esQR ? (
+            <View style={{ gap: espaciados.sm, marginTop: espaciados.sm }}>
+              <Texto tono="suave" variante="leyenda">
+                Radio permitido
+              </Texto>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaciados.xs }}>
+                {RADIOS_METROS.map((radio) => (
+                  <Boton
+                    key={radio}
+                    onPress={() => datos.cambiar('radio_metros', radio)}
+                    tamano="sm"
+                    titulo={`${radio} m`}
+                    variante={valores.radio_metros === radio ? 'primario' : 'secundario'}
+                  />
+                ))}
+              </View>
+              <Texto tono="suave" variante="leyenda">
+                Aplica a jornadas nuevas. Si alguien queda fuera, la app le indica cuanto debe acercarse y hacia donde.
+              </Texto>
+            </View>
+          ) : null}
           <InterruptorFila
             descripcion="Avisa cambios de asistencia, horas y solicitudes de revisión."
             onChange={(valor) => datos.cambiar('notificaciones_habilitadas', valor)}

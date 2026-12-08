@@ -215,6 +215,7 @@ export type Database = {
           gps_habilitado: boolean
           id: string
           modalidad_asistencia: string
+          radio_metros: number
           modo_fotos: string
           nombre: string
           notificaciones_habilitadas: boolean
@@ -228,10 +229,10 @@ export type Database = {
           descripcion?: string | null
           gps_habilitado?: boolean
           id?: string
-          modalidad_asistencia?: string
-          modo_fotos?: string
+          
           nombre: string
           notificaciones_habilitadas?: boolean
+          radio_metros?: number
           requiere_validacion?: boolean
         }
         Update: {
@@ -241,10 +242,10 @@ export type Database = {
           descripcion?: string | null
           gps_habilitado?: boolean
           id?: string
-          modalidad_asistencia?: string
-          modo_fotos?: string
+          
           nombre?: string
           notificaciones_habilitadas?: boolean
+          radio_metros?: number
           requiere_validacion?: boolean
         }
         Relationships: [
@@ -339,6 +340,7 @@ export type Database = {
           modalidad_asistencia: string
           modo_fotos?: string
           notificaciones_habilitadas?: boolean
+          radio_metros?: number
           ref_direccion?: string | null
           ref_latitud?: number | null
           ref_longitud?: number | null
@@ -362,6 +364,7 @@ export type Database = {
           modalidad_asistencia?: string
           modo_fotos?: string
           notificaciones_habilitadas?: boolean
+          radio_metros?: number
           ref_direccion?: string | null
           ref_latitud?: number | null
           ref_longitud?: number | null
@@ -755,3 +758,6 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
+
+
