@@ -38,7 +38,7 @@ export function Segmentado<T extends string>({
   textoDesactivado = false,
 }: SegmentadoProps<T>) {
   const {width} = useWindowDimensions();
-  const isSmallScreen = width < 600;
+  const isSmallScreen = width < 320;
   return (
     <View
       accessibilityLabel={accessibilityLabel}
